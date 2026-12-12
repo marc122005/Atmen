@@ -1,0 +1,164 @@
+import { expect, type Page, test } from "@playwright/test";
+
+import ar from "../messages/ar.json" with { type: "json" };
+import en from "../messages/en.json" with { type: "json" };
+import { type Portal, PORTALS } from "../src/lib/portals";
+import {
+  createCode,
+  createPatient,
+  digits,
+  field,
+  finishSignUp,
+  PASSWORD,
+  press,
+  signIn,
+  startSignUp,
+  texts,
+  setUpAccounts,
+} from "./accounts";
+import { db } from "./database";
+
+setUpAccounts();
+
+const portalTexts = () => (test.info().project.name === "ar" ? ar : en).portals;
+
+const ROLE_OF = {
+  patient: "PATIENT",
+  doctor: "DOCTOR",
+  clinic: "CLINIC_OWNER",
+  admin: "ADMIN",
+} as const;
+
+/** Signs in as a patient, then changes the account like an admin would. */
+async function signInTo(page: Page, portal: Portal) {
+  const { email } = await createPatient(page);
+  await signIn(page, email);
+  await page.waitForURL("/patient");
+  await db.user.update({
+    where: { email },
+    data: { role: ROLE_OF[portal], twoFactorEnabled: true },
+  });
+}
+
+for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
+  test(`the ${portal} portal has every page, for its own people only`, async ({
+    page,
+  }) => {
+    await signInTo(page, portal);
+    const t = portalTexts();
+    const names: Record<string, string> = t[portal];
+    const sidebar = page.getByRole("navigation", { name: t.menu });
+
+    await page.goto("/start");
+    await page.waitForURL(PORTALS[portal].home);
+    for (const [key, path] of Object.entries(PORTALS[portal])) {
+      await sidebar
+        .getByRole("link", { name: names[key], exact: true })
+        .click();
+      await page.waitForURL(path);
+      await expect(
+        page.getByRole("heading", { level: 1, name: names[key], exact: true }),
+      ).toBeVisible();
+      await expect(sidebar.locator("[aria-current=page]")).toHaveText(
+        names[key]!,
+      );
+      const response = await page.request.get(path);
+      const caching = response.headers()["cache-control"];
+      // `next dev` always leaves out "private".
+      expect(caching).toContain("no-store");
+      if (process.env.CI) expect(caching).toContain("private");
+    }
+
+    for (const other of Object.values(PORTALS)) {
+      if (other.home === PORTALS[portal].home) continue;
+      await page.goto(other.settings);
+      await page.waitForURL(PORTALS[portal].home);
+    }
+  });
+}
+
+test("nobody gets in without signing in, or after signing out", async ({
+  page,
+}) => {
+  for (const { home } of Object.values(PORTALS)) {
+    await page.goto(home);
+    await page.waitForURL("/sign-in");
+  }
+  await signInTo(page, "patient");
+  await press(page, portalTexts().signOut);
+  await page.waitForURL("/sign-in");
+  await page.goto("/patient");
+  await page.waitForURL("/sign-in");
+});
+
+test("a new doctor sets up two-step sign-in, then only sees the review page", async ({
+  page,
+}) => {
+  const t = texts();
+  const email = await startSignUp(page, "DOCTOR");
+  await field(page, "specialtyId").click();
+  await page.getByRole("option").first().click();
+  await field(page, "licenseNumber").fill(`E2E-${digits(10)}`);
+  await finishSignUp(page, email);
+  await db.user.update({ where: { email }, data: { emailVerified: true } });
+
+  await signIn(page, email);
+  await page.waitForURL("/two-step/setup");
+  await page.goto("/doctor");
+  await page.waitForURL("/two-step/setup");
+  await field(page, "password").fill(PASSWORD);
+  await press(page, t.setup.continue);
+  const key = await page.locator("code").innerText();
+  await page.getByLabel(t.fields.code.label).fill(createCode(key));
+  await press(page, t.setup.turnOn);
+  await press(page, t.setup.finish);
+
+  await page.waitForURL("/under-review");
+  const { underReview } = portalTexts();
+  await expect(
+    page.getByRole("heading", { name: underReview.title }),
+  ).toBeVisible();
+  for (const path of Object.values(PORTALS.doctor)) {
+    await page.goto(path);
+    await page.waitForURL("/under-review");
+  }
+
+  await db.user.update({ where: { email }, data: { status: "APPROVED" } });
+  await page.goto("/under-review");
+  await page.waitForURL("/doctor");
+});
+
+test("someone idle is warned, can go on, and is signed out in the end", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await signInTo(page, "doctor");
+  const t = portalTexts();
+  const isLoaded = page.waitForResponse("**/api/auth/get-session");
+  await page.goto("/doctor");
+  await isLoaded;
+
+  const warning = page.getByRole("alertdialog", { name: t.idle.title });
+  await page.clock.fastForward("28:00");
+  await expect(warning).toBeHidden();
+  await page.clock.fastForward("01:10");
+  await expect(warning).toBeVisible();
+  await press(page, t.idle.continue);
+  await expect(warning).toBeHidden();
+
+  await page.clock.fastForward("31:00");
+  await page.waitForURL("/sign-in?session=expired");
+  await expect(page.getByText(texts().signIn.sessionExpired)).toBeVisible();
+  const session = await page.request.get("/api/auth/get-session");
+  expect(await session.json()).toBeNull();
+});
+
+test("the menu opens on a phone", async ({ page }) => {
+  await signInTo(page, "patient");
+  await page.setViewportSize({ width: 375, height: 812 });
+  const t = portalTexts();
+  await press(page, t.openMenu);
+  await page.getByRole("link", { name: t.patient.family }).click();
+  await page.waitForURL(PORTALS.patient.family);
+  await expect(page.getByRole("dialog")).toBeHidden();
+});

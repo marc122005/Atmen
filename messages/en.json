@@ -152,7 +152,8 @@
       "protected": "Protected with two-step verification",
       "emailConfirmed": "Your email is confirmed. You can sign in now.",
       "linkInvalid": "This link no longer works. Sign in and we will send you a new one.",
-      "passwordChanged": "Your password was changed. Sign in with the new one."
+      "passwordChanged": "Your password was changed. Sign in with the new one.",
+      "sessionExpired": "You were signed out because you were away for a while. Sign in again."
     },
     "tabs": {
       "label": "Account",
@@ -339,5 +340,85 @@
     "RED_SEA": "Red Sea",
     "NEW_VALLEY": "New Valley",
     "MATROUH": "Matrouh"
+  },
+  "portals": {
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "skip": "Skip to content",
+    "search": "Search",
+    "notifications": "Notifications",
+    "signOut": "Sign out",
+    "restricted": "Restricted access",
+    "patientAccount": "Patient account",
+    "doctorAccount": "Doctor account",
+    "clinicAccount": "Clinic account",
+    "adminAccount": "Admin account",
+    "patientSearch": "Search your records, doctors…",
+    "doctorSearch": "Search patients…",
+    "clinicSearch": "Search patients, doctors, invoices…",
+    "adminSearch": "Search users, clinics, logs…",
+    "memberRole": {
+      "OWNER": "Owner",
+      "DOCTOR": "Doctor",
+      "STAFF": "Staff"
+    },
+    "placeholder": {
+      "title": "Coming soon",
+      "body": "We are still building this page."
+    },
+    "idle": {
+      "title": "Are you still there?",
+      "body": "You will be signed out in a minute to keep medical data safe.",
+      "continue": "Continue"
+    },
+    "underReview": {
+      "title": "Your license is under review",
+      "body": "We are checking your license. Your account opens once it is approved."
+    },
+    "rejected": {
+      "title": "Your license was not approved",
+      "body": "We could not approve your license, so your account is not open."
+    },
+    "patient": {
+      "home": "Home",
+      "medicalHistory": "Medical history",
+      "aiAssistant": "AI assistant",
+      "book": "Book a doctor",
+      "labAnalyzer": "Lab analyzer",
+      "access": "Access & privacy",
+      "emergencyCard": "Emergency card",
+      "family": "Family",
+      "settings": "Settings"
+    },
+    "doctor": {
+      "home": "Today",
+      "schedule": "Schedule",
+      "requests": "Booking requests",
+      "patients": "My patients",
+      "patientRecord": "Patient record",
+      "aiAssistant": "AI clinical assistant",
+      "video": "Video visits",
+      "settings": "Profile & settings"
+    },
+    "clinic": {
+      "home": "Overview",
+      "calendar": "Calendar",
+      "doctors": "Doctors",
+      "patients": "Patients",
+      "finance": "Finance",
+      "aiAssistant": "AI assistant",
+      "tasks": "Tasks",
+      "settings": "Clinic settings"
+    },
+    "admin": {
+      "home": "Overview",
+      "verifications": "Verifications",
+      "users": "Users & roles",
+      "clinics": "Clinics & plans",
+      "aiSafety": "AI safety & audit",
+      "security": "Security",
+      "settings": "Settings"
+    }
   }
 }

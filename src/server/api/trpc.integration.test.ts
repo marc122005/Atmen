@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { db } from "~/server/db";
+import { needsTwoFactor } from "~/server/lib/permissions";
 import { clearAttempts } from "~/server/lib/ratelimit";
 import {
   catchEmails,
@@ -12,7 +13,7 @@ import {
 } from "~/server/test/auth-client";
 import { createTestClinic } from "~/server/test/clinics";
 import { setupTestDatabase } from "~/server/test/database";
-import type { Prisma } from "../../../generated/prisma/client";
+import type { AccountStatus, UserRole } from "../../../generated/prisma/enums";
 import {
   adminProcedure,
   clinicProcedure,
@@ -84,7 +85,8 @@ const callAs = async (browser: Browser) =>
 
 /** Signs up with a real password, then changes the account like an admin would. */
 async function signUp(
-  data: Partial<Pick<Prisma.UserUpdateInput, "role" | "status">>,
+  data: { role?: UserRole; status?: AccountStatus },
+  { twoFactorEnabled = needsTwoFactor(data.role ?? "PATIENT") } = {},
 ) {
   const email = "user@example.test";
   const browser = createBrowser();
@@ -97,6 +99,7 @@ async function signUp(
     data: { emailVerified: true, ...data },
   });
   await browser.post("/sign-in/email", { email, password: PASSWORD });
+  await db.user.update({ where: { email }, data: { twoFactorEnabled } });
   return { browser, userId: user.id, caller: await callAs(browser) };
 }
 
@@ -147,18 +150,25 @@ describe("roleProcedure", () => {
     const { caller } = await signUp({ role: "DOCTOR", status: "APPROVED" });
     expect(await caller.doctor()).toBe("DOCTOR");
   });
-});
 
-describe("adminProcedure", () => {
-  it("needs two-factor sign-in (AUTH-04)", async () => {
-    const { browser, userId, caller } = await signUp({ role: "ADMIN" });
-    await expect(caller.admin()).rejects.toMatchObject(FORBIDDEN);
-    await db.user.update({
-      where: { id: userId },
-      data: { twoFactorEnabled: true },
-    });
-    expect(await (await callAs(browser)).admin()).toBe("ok");
-  });
+  it.each([
+    ["DOCTOR", "doctor"],
+    ["ADMIN", "admin"],
+  ] as const)(
+    "needs two-factor sign-in from a %s (AUTH-04)",
+    async (role, procedure) => {
+      const { browser, userId, caller } = await signUp(
+        { role, status: "APPROVED" },
+        { twoFactorEnabled: false },
+      );
+      await expect(caller[procedure]()).rejects.toMatchObject(FORBIDDEN);
+      await db.user.update({
+        where: { id: userId },
+        data: { twoFactorEnabled: true },
+      });
+      await expect((await callAs(browser))[procedure]()).resolves.toBeTruthy();
+    },
+  );
 });
 
 describe("clinicProcedure", () => {
