@@ -869,7 +869,8 @@ model Appointment {
   urgencyNote      String?           @map("urgency_note")
   feePiasters      Int?              @map("fee_piasters")
   bookedById       String            @map("booked_by_id") @db.Uuid
-  idempotencyKey   String?           @unique @map("idempotency_key")
+  /// Unique among appointments that are not deleted (partial unique index in SQL).
+  idempotencyKey   String?           @map("idempotency_key")
   /// Another time the doctor suggests for a request.
   proposedStartsAt DateTime?         @map("proposed_starts_at") @db.Timestamptz(3)
   cancelledById    String?           @map("cancelled_by_id") @db.Uuid
@@ -1122,8 +1123,9 @@ model MedicalRecord {
   doctorId        String?           @map("doctor_id") @db.Uuid
   clinicId        String?           @map("clinic_id") @db.Uuid
   appointmentId   String?           @map("appointment_id") @db.Uuid
-  /// The older version this one corrects. Each record is corrected at most once, so versions form one line.
-  supersedesId    String?           @unique @map("supersedes_id") @db.Uuid
+  /// The older version this one corrects. Each record is corrected at most once (partial unique index
+  /// in SQL), so versions form one line.
+  supersedesId    String?           @map("supersedes_id") @db.Uuid
   /// Required for a correction (CHECK in SQL).
   amendmentReason String?           @map("amendment_reason")
   verifiedById    String?           @map("verified_by_id") @db.Uuid
@@ -1164,6 +1166,7 @@ model MedicalRecord {
   @@unique([id, patientId])
   @@index([patientId, occurredAt])
   @@index([patientId, scope, occurredAt])
+  @@index([supersedesId])
   @@index([doctorId])
   @@index([clinicId])
   @@index([appointmentId])
@@ -1929,7 +1932,7 @@ model Invoice {
   patientId        String?       @map("patient_id") @db.Uuid
   clinicPatientId  String?       @map("clinic_patient_id") @db.Uuid
   appointmentId    String?       @map("appointment_id") @db.Uuid
-  /// Unique inside the clinic, not across Atmen.
+  /// Unique inside the clinic among invoices that are not deleted (partial unique index in SQL).
   number           String
   status           InvoiceStatus @default(DRAFT)
   subtotalPiasters Int           @map("subtotal_piasters")
@@ -1955,7 +1958,6 @@ model Invoice {
   payments      Payment[]
   refunds       Refund[]
 
-  @@unique([clinicId, number])
   @@unique([clinicId, id])
   @@index([clinicId, status])
   @@index([clinicId, issuedAt])

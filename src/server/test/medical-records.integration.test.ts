@@ -108,11 +108,11 @@ describe("medical records never change (DATA-06)", () => {
       ).resolves.toMatchObject(data);
   });
 
-  it("refuses really deleting a record", async () => {
+  it("refuses really deleting a record, even with raw SQL", async () => {
     const { id } = await createRecord();
-    await expect(db.medicalRecord.delete({ where: { id } })).rejects.toThrow(
-      NO_DELETE,
-    );
+    await expect(
+      db.$executeRaw`DELETE FROM medical_records WHERE id = ${id}::uuid`,
+    ).rejects.toThrow(NO_DELETE);
   });
 
   it("protects the details of every type too", async () => {
