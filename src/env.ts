@@ -3,6 +3,14 @@ import { z } from "zod";
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 
+const KEY_BYTES = 32;
+const encryptionKey = z
+  .base64()
+  .refine(
+    (key) => Buffer.from(key, "base64").length === KEY_BYTES,
+    `Expected ${KEY_BYTES} random bytes as base64`,
+  );
+
 /**
  * Every environment variable is declared here and validated when Next.js starts or builds (ENV-01).
  * There is no skip flag on purpose: a missing variable must always fail the build.
@@ -19,6 +27,10 @@ export const env = createEnv({
     DIRECT_URL: postgresUrl,
     /** Signs session cookies and encrypts 2FA secrets. Changing it signs everyone out. */
     BETTER_AUTH_SECRET: z.string().min(32),
+    /** Encrypts sensitive fields (src/server/lib/encryption.ts). Without it that data is lost (ENV-04). */
+    ENCRYPTION_KEY_V1: encryptionKey,
+    /** Makes encrypted fields searchable. Changing it breaks every search and unique check. */
+    HMAC_KEY: encryptionKey,
     SUPABASE_URL: z.url({ protocol: /^https?$/ }),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   },

@@ -5,6 +5,8 @@ const validEnv = {
     "postgresql://postgres.pooler-dev:postgres@127.0.0.1:54329/postgres?pgbouncer=true",
   DIRECT_URL: "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
   BETTER_AUTH_SECRET: "a-test-secret-of-at-least-32-characters",
+  ENCRYPTION_KEY_V1: Buffer.alloc(32, 1).toString("base64"),
+  HMAC_KEY: Buffer.alloc(32, 2).toString("base64"),
   SUPABASE_URL: "http://127.0.0.1:54321",
   SUPABASE_SERVICE_ROLE_KEY: "test-key",
 };
@@ -48,6 +50,12 @@ describe("env", () => {
     vi.stubEnv("BETTER_AUTH_SECRET", "short");
 
     await expect(loadEnv()).rejects.toThrow("BETTER_AUTH_SECRET");
+  });
+
+  it("rejects an encryption key of the wrong size", async () => {
+    vi.stubEnv("ENCRYPTION_KEY_V1", Buffer.alloc(16).toString("base64"));
+
+    await expect(loadEnv()).rejects.toThrow("ENCRYPTION_KEY_V1");
   });
 
   it("rejects a database URL that is not Postgres", async () => {
