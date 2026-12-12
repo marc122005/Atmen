@@ -190,23 +190,25 @@ erDiagram
 
 | الجدول | الأعمدة | المفاتيح والـ constraints |
 | --- | --- | --- |
-| `medical_records` | patient\_id, type (`record_type`), scope (`record_scope`), occurred\_at, title, summary?, details\_enc?, source (`record_source`), sensitivity (`record_sensitivity`), status (`record_status`), doctor\_id?, clinic\_id?, appointment\_id?, supersedes\_id?, amendment\_reason?, verified\_by\_id?, verified\_at?, created\_by\_id, deleted\_at? | PK id · FK → patients, doctors, clinics, appointments · FK supersedes\_id → medical\_records · UQ supersedes\_id · CHECK amendment\_reason موجود لو supersedes\_id موجود · IDX (patient\_id, occurred\_at) · IDX (patient\_id, scope, occurred\_at) |
+| `medical_records` | patient\_id, type (`record_type`), scope (`record_scope`), occurred\_at, title, summary?, details\_enc?, source (`record_source`), sensitivity (`record_sensitivity`), status (`record_status`), doctor\_id?, clinic\_id?, appointment\_id?, supersedes\_id?, amendment\_reason?, verified\_by\_id?, verified\_at?, created\_by\_id, deleted\_at? | PK id · FK → patients, doctors, clinics, appointments · FK (supersedes\_id, patient\_id) → medical\_records · UQ supersedes\_id · UQ (id, patient\_id) للـ composite FKs · CHECK amendment\_reason موجود لو supersedes\_id موجود · CHECK supersedes\_id <> id · CHECK summary فاضي لو sensitivity = RESTRICTED · IDX (patient\_id, occurred\_at) · IDX (patient\_id, scope, occurred\_at) |
 | `diagnoses` | record\_id, name, icd10\_code?, clinical\_status (`diagnosis_status`), severity?, onset\_date? | PK/FK record\_id → medical\_records |
 | `lab_reports` | record\_id, lab\_name?, collected\_at?, reported\_at? | PK/FK record\_id → medical\_records |
-| `lab_results` | lab\_report\_id, patient\_id, test\_name, test\_code?, value\_numeric? (numeric), value\_text?, unit?, ref\_low?, ref\_high?, ref\_text?, flag (`lab_flag`), confirmed\_by\_patient, sort\_order | PK id · FK lab\_report\_id → lab\_reports · FK → patients · IDX lab\_report\_id · IDX (patient\_id, test\_code) |
+| `lab_results` | lab\_report\_id, patient\_id, test\_name, test\_code?, value\_numeric? (numeric), value\_text?, unit?, ref\_low?, ref\_high?, ref\_text?, flag (`lab_flag`), confirmed\_by\_patient, sort\_order | PK id · FK lab\_report\_id → lab\_reports · FK (lab\_report\_id, patient\_id) → medical\_records · FK → patients · IDX lab\_report\_id · IDX (patient\_id, test\_code) |
 | `imaging_studies` | record\_id, modality (`imaging_modality`), body\_part?, study\_uid?, report\_text? | PK/FK record\_id → medical\_records |
 | `prescriptions` | record\_id, prescriber\_doctor\_id, issued\_at, valid\_until?, notes? | PK/FK record\_id → medical\_records · FK prescriber\_doctor\_id → doctors |
 | `prescription_items` | prescription\_id, drug\_name, strength?, form?, dose?, route?, frequency?, duration\_days?, instructions? | PK id · FK prescription\_id → prescriptions |
 | `allergies` | record\_id, allergen, category (`allergy_category`), reaction?, severity (`allergy_severity`), is\_active | PK/FK record\_id → medical\_records |
 | `medications` | record\_id, drug\_name, dose?, frequency?, started\_on?, stopped\_on?, is\_active, prescription\_item\_id? | PK/FK record\_id → medical\_records · FK → prescription\_items |
 | `clinical_notes` | record\_id, note\_text?, private\_note\_enc? | PK/FK record\_id → medical\_records |
-| `amendment_requests` | record\_id, patient\_id, requested\_by\_id, reason, status (`amendment_status`), reviewed\_by\_id?, reviewed\_at?, resulting\_record\_id? | PK id · FK record\_id, resulting\_record\_id → medical\_records · FK → patients · FK requested\_by\_id, reviewed\_by\_id → users |
-| `files` | owner\_user\_id, patient\_id?, clinic\_id?, bucket, storage\_key, original\_name?, mime\_type, size\_bytes (bigint), sha256, purpose (`file_purpose`), status (`file_status`), deleted\_at? | PK id · FK → users, patients, clinics · UQ (bucket, storage\_key) · IDX patient\_id |
+| `amendment_requests` | record\_id, patient\_id, requested\_by\_id, reason, status (`amendment_status`), reviewed\_by\_id?, reviewed\_at?, resulting\_record\_id? | PK id · FK (record\_id, patient\_id) و (resulting\_record\_id, patient\_id) → medical\_records · FK → patients · FK requested\_by\_id, reviewed\_by\_id → users |
+| `files` | owner\_user\_id, patient\_id?, clinic\_id?, bucket, storage\_key, original\_name?, mime\_type, size\_bytes (bigint), sha256, purpose (`file_purpose`), status (`file_status`), deleted\_at? | PK id · FK → users, patients, clinics · UQ (bucket, storage\_key) · CHECK size\_bytes >= 0 · IDX patient\_id |
 | `record_files` | record\_id, file\_id | PK (record\_id, file\_id) · FK → medical\_records · FK → files |
 | `family_links` | patient\_id, relative\_patient\_id, relationship (`family_relationship`), proxy\_access (`proxy_access`), status (`link_status`), invited\_by\_id | PK id · FK patient\_id, relative\_patient\_id → patients · UQ (patient\_id, relative\_patient\_id) · CHECK patient\_id <> relative\_patient\_id |
 | `family_history_entries` | patient\_id, relationship (`family_relationship`), condition\_name, icd10\_code?, notes?, created\_by\_id | PK id · FK → patients · IDX patient\_id |
 
 - **التصحيح (`DATA-06`):** الصف القديم بياخد `status = SUPERSEDED` والجديد بيشاور عليه بـ `supersedes_id`. ده التحديث الوحيد المسموح على الصف القديم، وبيحصل جوه نفس الـ transaction.
+- **التفاصيل محمية كمان:** الجداول الفرعية و `lab_results` و `prescription_items` و `record_files` مابيتعدلوش ومابيتمسحوش. فإيقاف دوا أو إن تشخيص خف بيبقى نسخة جديدة من السجل، وكده التاريخ بيبيّن إمتى وليه.
+- **مفيش خلط بين مرضى:** التصحيح ونتيجة التحليل وطلب التعديل لازم يبقوا لنفس مريض السجل، والداتابيز بترفض غير كده.
 - **`scope`** هو اللي الـ consent بيتقارن بيه. تشخيص نفسي مثلاً `type = DIAGNOSIS` بس `scope = MENTAL_HEALTH` و `sensitivity = RESTRICTED`، وتفاصيله في `details_enc` بدل `summary` (`PRIV-02`).
 - **`lab_results.patient_id`** متكرر عن قصد، عشان سؤال زي "السكر عندي اتغير إزاي؟" يبقى query واحدة على `(patient_id, test_code)`.
 - **الحساسية والأدوية الحالية** بتتقري من `allergies` و `medications` (`is_active = true`)، وكارت الطوارئ بيعرضها من هنا من غير ما يتنسخوا.
@@ -522,27 +524,30 @@ CREATE INDEX document_chunks_embedding_hnsw
 
 في `schema.prisma` العمود بيتكتب `embedding Unsupported("vector(1024)")`، والـ queries بتاعته بتتكتب TypedSQL. الـ 1024 هو بُعد الـ embedding model اللي اخترناه (BGE-M3).
 
-### منع تعديل السجل الطبي (مُفضّل)
+### منع تعديل السجل الطبي
 
 ```sql
--- Only status may change (ACTIVE -> SUPERSEDED / ENTERED_IN_ERROR).
--- Everything else needs a new amendment row (DATA-06).
-CREATE FUNCTION medical_records_no_edit() RETURNS trigger AS $$
+-- Refuses DELETE, and any UPDATE that changes a column not listed in the arguments (DATA-06).
+CREATE FUNCTION forbid_medical_content_change() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
-  IF (NEW.patient_id, NEW.type, NEW.scope, NEW.occurred_at,
-      NEW.title, NEW.summary, NEW.details_enc)
-     IS DISTINCT FROM
-     (OLD.patient_id, OLD.type, OLD.scope, OLD.occurred_at,
-      OLD.title, OLD.summary, OLD.details_enc) THEN
-    RAISE EXCEPTION 'medical_records are append-only; create an amendment';
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION '% rows are never deleted', TG_TABLE_NAME;
+  END IF;
+  IF to_jsonb(NEW) - TG_ARGV IS DISTINCT FROM to_jsonb(OLD) - TG_ARGV THEN
+    RAISE EXCEPTION '% content never changes; add a corrected record instead', TG_TABLE_NAME;
   END IF;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
-CREATE TRIGGER medical_records_append_only
-  BEFORE UPDATE ON medical_records
-  FOR EACH ROW EXECUTE FUNCTION medical_records_no_edit();
+CREATE TRIGGER medical_records_no_edit BEFORE UPDATE OR DELETE ON medical_records
+  FOR EACH ROW EXECUTE FUNCTION forbid_medical_content_change(
+    'status', 'verified_by_id', 'verified_at', 'deleted_at', 'updated_at');
+
+-- The same on every table with a record's details, where only updated_at may change.
+CREATE TRIGGER diagnoses_no_edit BEFORE UPDATE OR DELETE ON diagnoses
+  FOR EACH ROW EXECUTE FUNCTION forbid_medical_content_change('updated_at');
 ```
 
 `DATA-06` مش بيطلب trigger، بس بيخلّي القاعدة دي ماتتكسرش حتى لو حد نسيها في الكود.
