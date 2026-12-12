@@ -1,0 +1,39 @@
+import { createEnv } from "@t3-oss/env-nextjs";
+import { z } from "zod";
+
+const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
+
+/**
+ * Every environment variable is declared here and validated when Next.js starts or builds (ENV-01).
+ * There is no skip flag on purpose: a missing variable must always fail the build.
+ * Secrets belong in `server`; the types reject a NEXT_PUBLIC_ prefix there (ENV-02).
+ */
+export const env = createEnv({
+  server: {
+    NODE_ENV: z
+      .enum(["development", "test", "production"])
+      .default("development"),
+    /** Transaction pooler, used by the app. */
+    DATABASE_URL: postgresUrl,
+    /** Session pooler or direct connection, used by Prisma Migrate only. */
+    DIRECT_URL: postgresUrl,
+    SUPABASE_URL: z.url({ protocol: /^https?$/ }),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  },
+  client: {},
+  experimental__runtimeEnv: {},
+  emptyStringAsUndefined: true,
+  onValidationError: (issues) => {
+    const details = issues
+      .map(({ path = [], message }) => {
+        const name = path
+          .map((part) => String(typeof part === "object" ? part.key : part))
+          .join(".");
+        return `  - ${name}: ${message}`;
+      })
+      .join("\n");
+    throw new Error(
+      `Invalid environment variables (see .env.example):\n${details}`,
+    );
+  },
+});

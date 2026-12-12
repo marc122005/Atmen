@@ -5,9 +5,15 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { env } from "~/env";
 import { PrismaClient } from "../../generated/prisma/client";
 
+// node-postgres waits forever by default, which would hang requests when the database is down.
+const CONNECTION_TIMEOUT_MS = 5_000;
+
 const createPrismaClient = () =>
   new PrismaClient({
-    adapter: new PrismaPg({ connectionString: env.DATABASE_URL }),
+    adapter: new PrismaPg({
+      connectionString: env.DATABASE_URL,
+      connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
+    }),
     log: env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 
