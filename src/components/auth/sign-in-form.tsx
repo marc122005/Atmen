@@ -33,7 +33,7 @@ export function SignInForm({ accountType }: { accountType: AccountType }) {
   });
 
   const enter = () => {
-    router.replace(ROUTES.home);
+    router.replace(ROUTES.start);
     router.refresh();
   };
 

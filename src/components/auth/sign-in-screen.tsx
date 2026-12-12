@@ -11,7 +11,8 @@ import { SignInForm } from "~/components/auth/sign-in-form";
 import { ROUTES } from "~/lib/routes";
 import type { AccountType } from "~/schemas/auth";
 
-type Notice = "linkInvalid" | "emailConfirmed" | "passwordChanged";
+type Notice =
+  "sessionExpired" | "linkInvalid" | "emailConfirmed" | "passwordChanged";
 
 export function SignInScreen({ notice }: { notice: Notice | null }) {
   const t = useTranslations("auth.signIn");

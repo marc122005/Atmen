@@ -1,105 +1,21 @@
-import { createHmac, randomInt, randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
 
-import { expect, type Page, test } from "@playwright/test";
+import {
+  createCode,
+  createPatient,
+  digits,
+  field,
+  finishSignUp,
+  PASSWORD,
+  press,
+  signIn,
+  startSignUp,
+  texts,
+  setUpAccounts,
+} from "./accounts";
+import { db } from "./database";
 
-import ar from "../messages/ar.json" with { type: "json" };
-import en from "../messages/en.json" with { type: "json" };
-import { db, deleteAccounts } from "./database";
-
-const PASSWORD = "correct horse";
-const digits = (length: number) =>
-  Array.from({ length }, () => randomInt(10)).join("");
-
-let emails: string[];
-const newEmail = () => {
-  const email = `e2e-${randomUUID()}@example.test`;
-  emails.push(email);
-  return email;
-};
-
-test.beforeEach(async ({ context }) => {
-  emails = [];
-  // Attempts are limited for each address, so every test comes from its own.
-  await context.setExtraHTTPHeaders({
-    "X-Forwarded-For": `198.51.${randomInt(256)}.${randomInt(256)}`,
-  });
-});
-test.afterEach(() => deleteAccounts(emails));
-test.afterAll(() => db.$disconnect());
-
-/** The texts of the language this test runs in. */
-const texts = () => (test.info().project.name === "ar" ? ar : en).auth;
-
-const field = (
-  page: Page,
-  name: Exclude<keyof typeof en.auth.fields, "agreesToTerms">,
-) => page.getByLabel(texts().fields[name].label, { exact: true });
-
-const press = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true }).click();
-
-async function startSignUp(
-  page: Page,
-  type: keyof typeof en.auth.accountTypes,
-) {
-  const t = texts();
-  const email = newEmail();
-  await page.goto("/sign-up");
-  await page.getByText(t.signUp.about[type]).click();
-  await field(page, "name").fill("Test Person");
-  await field(page, "email").fill(email);
-  await field(page, "newPassword").fill(PASSWORD);
-  await page.getByRole("checkbox").click();
-  return email;
-}
-
-async function finishSignUp(page: Page, email: string) {
-  const t = texts();
-  await press(page, t.signUp.submit);
-  await expect(
-    page.getByRole("heading", { name: t.checkEmail.title }),
-  ).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
-  return db.user.findUniqueOrThrow({
-    where: { email },
-    include: { patient: true, doctor: true, clinicsOwned: true },
-  });
-}
-
-/** Stands in for opening the link in the email. */
-const confirmEmail = (email: string) =>
-  db.user.update({ where: { email }, data: { emailVerified: true } });
-
-async function createPatient(page: Page) {
-  const email = await startSignUp(page, "PATIENT");
-  await field(page, "nationalId").fill(`2${digits(13)}`);
-  await field(page, "phone").fill("01002219044");
-  await field(page, "dateOfBirth").fill("1992-03-14");
-  const user = await finishSignUp(page, email);
-  await confirmEmail(email);
-  return { email, user };
-}
-
-async function signIn(page: Page, email: string, password = PASSWORD) {
-  await page.goto("/sign-in");
-  await field(page, "email").fill(email);
-  await field(page, "password").fill(password);
-  await press(page, texts().signIn.submit.PATIENT);
-}
-
-/** What an authenticator app shows (RFC 6238). */
-function createCode(key: string) {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const bits = [...key]
-    .map((letter) => alphabet.indexOf(letter).toString(2).padStart(5, "0"))
-    .join("");
-  const bytes = (bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
-  const hash = createHmac("sha1", Buffer.from(bytes)).update(counter).digest();
-  const value = hash.readUInt32BE(hash.at(-1)! & 15) & 0x7fffffff;
-  return String(value % 1_000_000).padStart(6, "0");
-}
+setUpAccounts();
 
 test("a patient creates an account and signs in", async ({ page }) => {
   const { email, user } = await createPatient(page);
@@ -108,7 +24,7 @@ test("a patient creates an account and signs in", async ({ page }) => {
   await signIn(page, email, "wrong password");
   await expect(page.getByText(texts().errors.SIGN_IN_FAILED)).toBeVisible();
   await signIn(page, email);
-  await page.waitForURL("/");
+  await page.waitForURL("/patient");
   const session = await page.request.get("/api/auth/get-session");
   expect(await session.json()).toMatchObject({ user: { email } });
 });
@@ -167,7 +83,7 @@ test("two-step verification is turned on and then asked for", async ({
   const t = texts();
   const { email } = await createPatient(page);
   await signIn(page, email);
-  await page.waitForURL("/");
+  await page.waitForURL("/patient");
 
   await page.goto("/two-step/setup");
   await field(page, "password").fill(PASSWORD);
@@ -188,7 +104,7 @@ test("two-step verification is turned on and then asked for", async ({
   await expect(page.getByText(t.errors.CODE_FAILED)).toBeVisible();
   await page.getByLabel(t.fields.code.label).fill(createCode(key));
   await press(page, t.twoStep.submit);
-  await page.waitForURL("/");
+  await page.waitForURL("/patient");
 
   await page.context().clearCookies({ name: /session|two_factor/ });
   await signIn(page, email);
@@ -196,7 +112,7 @@ test("two-step verification is turned on and then asked for", async ({
   await press(page, t.twoStep.useBackup);
   await field(page, "backupCode").fill(backupCode);
   await press(page, t.twoStep.submit);
-  await page.waitForURL("/");
+  await page.waitForURL("/patient");
 });
 
 test("a forgotten password is replaced", async ({ page }) => {
@@ -223,7 +139,7 @@ test("a forgotten password is replaced", async ({ page }) => {
   await press(page, t.reset.submit);
   await expect(page.getByText(t.signIn.passwordChanged)).toBeVisible();
   await signIn(page, email, "another password");
-  await page.waitForURL("/");
+  await page.waitForURL("/patient");
 
   // It works once.
   await page.goto(

@@ -29,5 +29,8 @@ export const ROLE_IN_CLINIC = {
   STAFF: "CLINIC_STAFF",
 } as const satisfies Record<ClinicMemberRole, UserRole>;
 
+/** Who can't work without two-factor sign-in (AUTH-04). Patients may choose. */
+export const needsTwoFactor = (role: UserRole) => role !== "PATIENT";
+
 export const can = (role: UserRole, action: Action) =>
   (PERMISSIONS[role] as readonly Action[]).includes(action);

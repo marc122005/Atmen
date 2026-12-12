@@ -1,0 +1,105 @@
+import { createHmac, randomInt, randomUUID } from "node:crypto";
+
+import { expect, type Page, test } from "@playwright/test";
+
+import ar from "../messages/ar.json" with { type: "json" };
+import en from "../messages/en.json" with { type: "json" };
+import { db, deleteAccounts } from "./database";
+
+export const PASSWORD = "correct horse";
+export const digits = (length: number) =>
+  Array.from({ length }, () => randomInt(10)).join("");
+
+let emails: string[];
+const newEmail = () => {
+  const email = `e2e-${randomUUID()}@example.test`;
+  emails.push(email);
+  return email;
+};
+
+/** Gives each test its own accounts and address, and cleans up after it. */
+export function setUpAccounts() {
+  test.beforeEach(async ({ context }) => {
+    emails = [];
+    // Attempts are limited for each address, so every test comes from its own.
+    await context.setExtraHTTPHeaders({
+      "X-Forwarded-For": `198.51.${randomInt(256)}.${randomInt(256)}`,
+    });
+  });
+  test.afterEach(() => deleteAccounts(emails));
+  test.afterAll(() => db.$disconnect());
+}
+
+/** The texts of the language this test runs in. */
+export const texts = () => (test.info().project.name === "ar" ? ar : en).auth;
+
+export const field = (
+  page: Page,
+  name: Exclude<keyof typeof en.auth.fields, "agreesToTerms">,
+) => page.getByLabel(texts().fields[name].label, { exact: true });
+
+export const press = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true }).click();
+
+export async function startSignUp(
+  page: Page,
+  type: keyof typeof en.auth.accountTypes,
+) {
+  const t = texts();
+  const email = newEmail();
+  await page.goto("/sign-up");
+  await page.getByText(t.signUp.about[type]).click();
+  await field(page, "name").fill("Test Person");
+  await field(page, "email").fill(email);
+  await field(page, "newPassword").fill(PASSWORD);
+  await page.getByRole("checkbox").click();
+  return email;
+}
+
+export async function finishSignUp(page: Page, email: string) {
+  const t = texts();
+  await press(page, t.signUp.submit);
+  await expect(
+    page.getByRole("heading", { name: t.checkEmail.title }),
+  ).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
+  return db.user.findUniqueOrThrow({
+    where: { email },
+    include: { patient: true, doctor: true, clinicsOwned: true },
+  });
+}
+
+/** Stands in for opening the link in the email. */
+const confirmEmail = (email: string) =>
+  db.user.update({ where: { email }, data: { emailVerified: true } });
+
+export async function createPatient(page: Page) {
+  const email = await startSignUp(page, "PATIENT");
+  await field(page, "nationalId").fill(`2${digits(13)}`);
+  await field(page, "phone").fill("01002219044");
+  await field(page, "dateOfBirth").fill("1992-03-14");
+  const user = await finishSignUp(page, email);
+  await confirmEmail(email);
+  return { email, user };
+}
+
+export async function signIn(page: Page, email: string, password = PASSWORD) {
+  await page.goto("/sign-in");
+  await field(page, "email").fill(email);
+  await field(page, "password").fill(password);
+  await press(page, texts().signIn.submit.PATIENT);
+}
+
+/** What an authenticator app shows (RFC 6238). */
+export function createCode(key: string) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...key]
+    .map((letter) => alphabet.indexOf(letter).toString(2).padStart(5, "0"))
+    .join("");
+  const bytes = (bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hash = createHmac("sha1", Buffer.from(bytes)).update(counter).digest();
+  const value = hash.readUInt32BE(hash.at(-1)! & 15) & 0x7fffffff;
+  return String(value % 1_000_000).padStart(6, "0");
+}

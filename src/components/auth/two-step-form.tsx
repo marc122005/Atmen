@@ -72,7 +72,7 @@ function CodeForm({ method }: { method: Method }) {
       setIsSending(false);
       return;
     }
-    router.replace(ROUTES.home);
+    router.replace(ROUTES.start);
     router.refresh();
   });
 

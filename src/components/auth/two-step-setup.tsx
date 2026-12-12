@@ -155,7 +155,7 @@ function BackupCodesStep({ codes }: { codes: string[] }) {
         <Button variant="outline" size="lg" onClick={copy}>
           <span aria-live="polite">{t(isCopied ? "copied" : "copy")}</span>
         </Button>
-        <Button size="lg" onClick={() => router.replace(ROUTES.home)}>
+        <Button size="lg" onClick={() => router.replace(ROUTES.start)}>
           {t("finish")}
         </Button>
       </div>
