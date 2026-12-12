@@ -1,0 +1,101 @@
+{
+  "metadata": {
+    "title": "Atmen | أطمن"
+  },
+  "devUi": {
+    "eyebrow": "Design system",
+    "title": "Atmen UI, <em>in one place</em>",
+    "intro": "Every token and base component from the approved design.",
+    "logo": {
+      "title": "Logo"
+    },
+    "colors": {
+      "title": "Colors",
+      "emerald": "Emerald",
+      "emeraldHover": "Emerald hover",
+      "sage": "Sage",
+      "mint": "Mint",
+      "cream": "Cream",
+      "sand": "Sand",
+      "terracotta": "Terracotta",
+      "terracottaText": "Terracotta text",
+      "terracottaSoft": "Terracotta soft",
+      "amberSoft": "Amber soft",
+      "amberText": "Amber text",
+      "aiCard": "AI card",
+      "ink": "Ink",
+      "mutedInk": "Muted ink",
+      "border": "Border",
+      "adminSurface": "Admin surface"
+    },
+    "typography": {
+      "title": "Typography",
+      "heading": "Care that feels <em>personal</em>",
+      "body": "Verified doctors and your whole medical file in one place.",
+      "note": "Plus Jakarta Sans, small muted text"
+    },
+    "formats": {
+      "title": "Numbers, dates and money",
+      "sample": "Sample",
+      "number": "Number",
+      "percent": "Percent",
+      "date": "Date",
+      "time": "Time",
+      "money": "Money",
+      "moneyWithPiasters": "Money with piasters",
+      "refund": "Refund",
+      "plural": "Plural",
+      "visits": "{count, plural, =0 {No visits} one {# visit} other {# visits}}"
+    },
+    "buttons": {
+      "title": "Buttons",
+      "book": "Book a doctor",
+      "upload": "Upload a lab",
+      "explain": "Explain my cholesterol",
+      "reject": "Reject",
+      "notNow": "Not now",
+      "history": "See history",
+      "notifications": "Notifications",
+      "small": "Small",
+      "default": "Default",
+      "large": "Large",
+      "disabled": "Disabled"
+    },
+    "inputs": {
+      "title": "Inputs",
+      "fullName": "Full name",
+      "fullNamePlaceholder": "Salma Hassan",
+      "nationalId": "National ID",
+      "nationalIdError": "Enter all 14 digits.",
+      "mrn": "MRN"
+    },
+    "badges": {
+      "title": "Badges",
+      "confirmed": "Confirmed",
+      "patientAccount": "Patient account",
+      "slow": "Slow · 6 s",
+      "high": "A bit high",
+      "draft": "Draft"
+    },
+    "cards": {
+      "title": "Cards",
+      "requestTitle": "Access request",
+      "requestFrom": "Dr. Nadia El-Sayed · Giza Eye Center",
+      "waiting": "Waiting",
+      "requestBody": "Wants to see your <strong>scans and medicines</strong> for <strong>48 hours</strong> before your visit.",
+      "allow": "Allow",
+      "aiTitle": "Atmen AI says",
+      "aiChip": "AI",
+      "aiBody": "Your LDL went from <strong>128</strong> to <strong>142</strong> since October. Ask Dr. Tarek about it on Wednesday.",
+      "aiSource": "Al-Borg Lab · {date}",
+      "aiDisclaimer": "This is not a diagnosis. Ask your doctor."
+    },
+    "alerts": {
+      "title": "Alerts",
+      "allergyTitle": "Allergy on file: Penicillin",
+      "allergyBody": "Every doctor you allow will see this first.",
+      "slowTitle": "The lab reader is slow right now",
+      "nationalId": "We check your National ID once to make sure the file is yours."
+    }
+  }
+}

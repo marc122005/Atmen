@@ -1,4 +1,6 @@
 allowBuilds:
+  "@parcel/watcher": false # next-intl dev dependency; ships a prebuilt binary
   "@prisma/engines": true
+  "@swc/core": false # same
   esbuild: true
   prisma: true

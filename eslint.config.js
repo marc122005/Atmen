@@ -3,6 +3,22 @@ import prettier from "eslint-config-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
+/** Tailwind classes tied to the left or right side, with any variant: "md:hover:-ml-2". */
+const PHYSICAL_CLASS =
+  /(^|[\s:!])-?((scroll-)?[mp][lr]-|(left|right)-(\d|\[|\(|auto|full|px)|(text|float|clear)-(left|right)\b|border-[lr]\b|rounded-([lr]|[tb][lr])\b)/;
+
+/**
+ * Rejects a pattern in plain strings and template strings, which is where class names live.
+ *
+ * @param {RegExp} pattern
+ * @param {string} message
+ */
+const forbidInStrings = (pattern, message) =>
+  ["Literal[value=", "TemplateElement[value.raw="].map((node) => ({
+    selector: `${node}${pattern}]`,
+    message,
+  }));
+
 export default defineConfig(
   globalIgnores([
     ".next",
@@ -31,7 +47,7 @@ export default defineConfig(
       "@typescript-eslint/no-import-type-side-effects": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
-        { argsIgnorePattern: "^_" },
+        { argsIgnorePattern: "^_", ignoreRestSiblings: true },
       ],
       "@typescript-eslint/require-await": "off",
       "@typescript-eslint/no-misused-promises": [
@@ -41,16 +57,18 @@ export default defineConfig(
     },
   },
   {
-    // UI-01: colors come from the tokens in globals.css only.
     files: ["src/**/*.tsx"],
     rules: {
       "no-restricted-syntax": [
         "error",
-        ...["Literal[value=", "TemplateElement[value.raw="].map((node) => ({
-          selector: `${node}/#([0-9a-f]{6}|[0-9a-f]{3})\\b/i]`,
-          message:
-            "Use a color token from globals.css, not a hex color (UI-01).",
-        })),
+        ...forbidInStrings(
+          /#([0-9a-f]{6}|[0-9a-f]{3})\b/i,
+          "Use a color token from globals.css, not a hex color (UI-01).",
+        ),
+        ...forbidInStrings(
+          PHYSICAL_CLASS,
+          "This class does not flip in Arabic. Use ms/me, ps/pe, start/end, text-start/end, border-s/e or rounded-s/e (UI-08).",
+        ),
       ],
     },
   },

@@ -1,30 +1,38 @@
-import { BrandLogo } from "~/components/brand/brand-logo";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 
+import { BrandLogo } from "~/components/brand/brand-logo";
+import type { Locale } from "~/i18n/config";
+import { LOCALES, TEXT_DIRECTION } from "~/i18n/config";
+
+import { emphasis } from "./rich-text";
 import { Section } from "./section";
 
 const SWATCHES = [
-  { name: "Emerald", className: "bg-emerald" },
-  { name: "Emerald hover", className: "bg-primary-hover" },
-  { name: "Sage", className: "bg-sage" },
-  { name: "Mint", className: "bg-mint" },
-  { name: "Cream", className: "bg-cream" },
-  { name: "Sand", className: "bg-sand" },
-  { name: "Terracotta", className: "bg-terracotta" },
-  { name: "Terracotta text", className: "bg-destructive" },
-  { name: "Terracotta soft", className: "bg-destructive-soft" },
-  { name: "Amber soft", className: "bg-warning" },
-  { name: "Amber text", className: "bg-warning-foreground" },
-  { name: "AI card", className: "bg-ai" },
-  { name: "Ink", className: "bg-ink" },
-  { name: "Muted ink", className: "bg-muted-foreground" },
-  { name: "Border", className: "bg-border" },
-  { name: "Admin surface", className: "bg-admin-surface" },
-];
+  { key: "emerald", className: "bg-emerald" },
+  { key: "emeraldHover", className: "bg-primary-hover" },
+  { key: "sage", className: "bg-sage" },
+  { key: "mint", className: "bg-mint" },
+  { key: "cream", className: "bg-cream" },
+  { key: "sand", className: "bg-sand" },
+  { key: "terracotta", className: "bg-terracotta" },
+  { key: "terracottaText", className: "bg-destructive" },
+  { key: "terracottaSoft", className: "bg-destructive-soft" },
+  { key: "amberSoft", className: "bg-warning" },
+  { key: "amberText", className: "bg-warning-foreground" },
+  { key: "aiCard", className: "bg-ai" },
+  { key: "ink", className: "bg-ink" },
+  { key: "mutedInk", className: "bg-muted-foreground" },
+  { key: "border", className: "bg-border" },
+  { key: "adminSurface", className: "bg-admin-surface" },
+] as const;
 
 export function FoundationsSection() {
+  const t = useTranslations("devUi");
+
   return (
     <>
-      <Section title="Logo">
+      <Section title={t("logo.title")}>
         <div className="flex flex-wrap gap-4">
           <div className="rounded-xl border bg-card p-6">
             <BrandLogo />
@@ -35,46 +43,41 @@ export function FoundationsSection() {
         </div>
       </Section>
 
-      <Section title="Colors">
+      <Section title={t("colors.title")}>
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
-          {SWATCHES.map(({ name, className }) => (
-            <li key={name} className="flex flex-col gap-2 text-xs">
+          {SWATCHES.map(({ key, className }) => (
+            <li key={key} className="flex flex-col gap-2 text-xs">
               <span className={`h-16 rounded-md border ${className}`} />
-              {name}
+              {t(`colors.${key}`)}
             </li>
           ))}
         </ul>
       </Section>
 
-      <Section title="Typography">
+      <Section title={t("typography.title")}>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-3 rounded-xl border bg-card p-6">
-            <h3 className="text-3xl">
-              Care that feels <em>personal</em>
-            </h3>
-            <p>
-              Verified doctors and your whole medical file in one place. 12,450
-              EGP
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Plus Jakarta Sans, small muted text
-            </p>
-          </div>
-          <div
-            lang="ar"
-            dir="rtl"
-            className="flex flex-col gap-3 rounded-xl border bg-card p-6"
-          >
-            <h3 className="text-3xl">
-              رعاية تحس إنها <em>ليك</em>
-            </h3>
-            <p>دكاترة موثّقين وملفك الطبي كله في مكان واحد. 12,450 ج.م</p>
-            <p className="text-sm text-muted-foreground">
-              خط Tajawal، نص صغير بلون هادي
-            </p>
-          </div>
+          {LOCALES.map((locale) => (
+            <TypeSample key={locale} locale={locale} />
+          ))}
         </div>
       </Section>
     </>
+  );
+}
+
+/** Always shows its own language, so both fonts can be compared side by side. */
+async function TypeSample({ locale }: { locale: Locale }) {
+  const t = await getTranslations({ locale, namespace: "devUi.typography" });
+
+  return (
+    <div
+      lang={locale}
+      dir={TEXT_DIRECTION[locale]}
+      className="flex flex-col gap-3 rounded-xl border bg-card p-6"
+    >
+      <h3 className="text-3xl">{t.rich("heading", emphasis)}</h3>
+      <p>{t("body")}</p>
+      <p className="text-sm text-muted-foreground">{t("note")}</p>
+    </div>
   );
 }
