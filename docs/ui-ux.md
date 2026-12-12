@@ -32,8 +32,10 @@
 | Cream (page bg) | `#FAF8F4` · Sand `#F2EDE4` |
 | Terracotta (alerts, emergency) | `#C86D51` · dark `#A2492D` (use for small text) · soft `#FBECE7` |
 | Ink (text) | `#142620` · muted `#52675F` |
+| Terracotta border (alerts, Reject button) | `#F0CFC4` |
+| Amber (warning badges) | `#8A5A00` text on `#FBF1DC` |
 | Borders | `#E5E0D6` · `#D8D1C5` · `#C8D9D1` |
-| Admin sidebar | `#142620` (darker "control room") |
+| Admin sidebar | `#142620` (darker "control room") · raised surface `#22382F` · text mint `#A7D7C5` |
 | Fonts | **Plus Jakarta Sans** (English) + **Tajawal** (Arabic), headings 800 weight, tight letter-spacing; emphasized heading word in italic emerald |
 | Shape | Cards radius 18–28px, pill buttons (999px), min touch target 44px, very soft shadows |
 | AI content | Light green card (`#F1F7F3`, border `#C8D9D1`) + "AI" chip + source citations + "not a diagnosis" note. The assistant is called **Atmen AI** |

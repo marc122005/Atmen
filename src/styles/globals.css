@@ -1,1 +1,152 @@
 @import "tailwindcss";
+
+/* Light theme only. Without this, shadcn's dark: classes would follow the OS setting. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens from docs/ui-ux.md. This is the only file allowed to contain hex colors (UI-01).
+ * Contrast of every text pair is checked in tokens.test.ts (UI-03).
+ */
+:root {
+  --emerald: #00573f;
+  --emerald-hover: #003e2d;
+  --sage: #ddf1e8;
+  --mint: #a7d7c5;
+  --cream: #faf8f4;
+  --sand: #f2ede4;
+  --white: #ffffff;
+
+  /* Alerts and emergencies. --terracotta is for shapes and large numbers, never small text. */
+  --terracotta: #c86d51;
+  --terracotta-text: #a2492d;
+  --terracotta-soft: #fbece7;
+  --terracotta-border: #f0cfc4;
+
+  --amber-text: #8a5a00;
+  --amber-soft: #fbf1dc;
+
+  --ink: #142620;
+  --ink-muted: #52675f;
+
+  --border-soft: #e5e0d6;
+  --border-strong: #d8d1c5;
+  --border-green: #c8d9d1;
+
+  --admin: #142620;
+  --admin-surface: #22382f;
+  --ai: #f1f7f3;
+}
+
+:root,
+:lang(en) {
+  --tracking-heading: -0.03em;
+  --tracking-eyebrow: 0.08em;
+}
+
+/* Arabic letters are joined: letter-spacing breaks them apart. */
+:lang(ar) {
+  --tracking-heading: 0em;
+  --tracking-eyebrow: 0em;
+}
+
+@theme inline {
+  /* Removes Tailwind's default palette, so only the tokens below exist. */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Brand */
+  --color-emerald: var(--emerald);
+  --color-sage: var(--sage);
+  --color-mint: var(--mint);
+  --color-cream: var(--cream);
+  --color-sand: var(--sand);
+  --color-white: var(--white);
+  --color-terracotta: var(--terracotta);
+  --color-ink: var(--ink);
+
+  /* Roles used by shadcn/ui */
+  --color-background: var(--cream);
+  --color-foreground: var(--ink);
+  --color-card: var(--white);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--white);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--emerald);
+  --color-primary-hover: var(--emerald-hover);
+  --color-primary-foreground: var(--white);
+  --color-secondary: var(--sand);
+  --color-secondary-foreground: var(--ink-muted);
+  --color-muted: var(--sand);
+  --color-muted-foreground: var(--ink-muted);
+  --color-accent: var(--sage);
+  --color-accent-foreground: var(--emerald);
+  --color-success: var(--sage);
+  --color-success-foreground: var(--emerald);
+  --color-warning: var(--amber-soft);
+  --color-warning-foreground: var(--amber-text);
+  --color-destructive: var(--terracotta-text);
+  --color-destructive-soft: var(--terracotta-soft);
+  --color-destructive-border: var(--terracotta-border);
+  --color-border: var(--border-soft);
+  --color-input: var(--border-strong);
+  --color-ring: var(--emerald);
+
+  /* AI answers */
+  --color-ai: var(--ai);
+  --color-ai-border: var(--border-green);
+
+  /* Admin console */
+  --color-admin: var(--admin);
+  --color-admin-surface: var(--admin-surface);
+  --color-admin-foreground: var(--mint);
+
+  /* Plus Jakarta Sans has no Arabic letters, so Arabic falls through to Tajawal. */
+  --font-sans:
+    var(--font-jakarta), var(--font-tajawal), ui-sans-serif, system-ui,
+    sans-serif;
+
+  --tracking-tight: var(--tracking-heading);
+  --tracking-wide: var(--tracking-eyebrow);
+
+  /* md: inputs · lg: alerts · xl: cards · 2xl and 3xl: large panels. Buttons use rounded-full. */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.125rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.75rem;
+
+  --shadow-card: 0 2px 10px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+@layer base {
+  * {
+    border-color: var(--border-soft);
+  }
+
+  body {
+    background-color: var(--cream);
+    color: var(--ink);
+    font-family:
+      var(--font-jakarta), var(--font-tajawal), ui-sans-serif, system-ui,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 800;
+    letter-spacing: var(--tracking-heading);
+  }
+
+  /* The emphasized word in a heading: italic emerald in English, emerald only in Arabic. */
+  :is(h1, h2, h3) em {
+    color: var(--emerald);
+  }
+
+  em:lang(ar) {
+    font-style: normal;
+  }
+}
