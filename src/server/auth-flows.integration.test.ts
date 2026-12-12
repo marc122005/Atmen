@@ -1,0 +1,382 @@
+import { symmetricDecrypt } from "better-auth/crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { env } from "~/env";
+import { SESSION_IDLE_SECONDS } from "~/lib/constants";
+import { auth } from "~/server/auth";
+import { db } from "~/server/db";
+import { changeUserRole, suspendUser } from "~/server/services/account";
+import {
+  catchEmails,
+  createBrowser,
+  getLinkPath,
+  type SentEmail,
+} from "~/server/test/auth-client";
+import { setupTestDatabase } from "~/server/test/database";
+import type { UserRole } from "../../generated/prisma/enums";
+
+// Next.js only allows `after` inside a request. Here the task has already started.
+vi.mock("next/server", () => ({ after: vi.fn() }));
+
+setupTestDatabase();
+
+const EMAIL = "person@example.test";
+const PASSWORD = "correct horse";
+const ACTOR = {
+  actorUserId: null,
+  actorRole: "ADMIN",
+  ip: null,
+  userAgent: null,
+} as const;
+
+let emails: SentEmail[];
+beforeEach(() => {
+  emails = catchEmails();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const signUp = (changes: object = {}, browser = createBrowser()) =>
+  browser.post("/sign-up/email", {
+    name: "Test",
+    email: EMAIL,
+    password: PASSWORD,
+    accountType: "PATIENT",
+    ...changes,
+  });
+
+const signIn = (browser = createBrowser(), changes: object = {}) =>
+  browser.post("/sign-in/email", {
+    email: EMAIL,
+    password: PASSWORD,
+    ...changes,
+  });
+
+const findUser = () => db.user.findUniqueOrThrow({ where: { email: EMAIL } });
+
+/** An account with a confirmed email. */
+async function createAccount(role: UserRole = "PATIENT") {
+  await signUp();
+  return db.user.update({
+    where: { email: EMAIL },
+    data: { emailVerified: true, role },
+  });
+}
+
+const readAudit = () =>
+  db.auditLog.findMany({
+    orderBy: { createdAt: "asc" },
+    select: { action: true, actorUserId: true, actorRole: true },
+  });
+
+describe("sign-up (AUTH-02, AUTH-03)", () => {
+  it.each([
+    ["PATIENT", "PATIENT", "APPROVED"],
+    ["DOCTOR", "DOCTOR", "PENDING"],
+    ["CLINIC", "CLINIC_OWNER", "PENDING"],
+  ])("as %s creates a %s who is %s", async (accountType, role, status) => {
+    expect((await signUp({ accountType })).status).toBe(200);
+    expect(await findUser()).toMatchObject({
+      role,
+      status,
+      emailVerified: false,
+    });
+    expect(await db.session.count()).toBe(0);
+  });
+
+  it.each([
+    { accountType: "ADMIN" },
+    { accountType: "CLINIC_STAFF" },
+    { accountType: undefined },
+    { password: "1234567" },
+    { phoneHash: "x" },
+  ])("refuses %j", async (changes) => {
+    expect((await signUp(changes)).status).toBe(400);
+    expect(await db.user.count()).toBe(0);
+  });
+
+  it("ignores a role or status in the request", async () => {
+    await signUp({
+      accountType: "DOCTOR",
+      role: "ADMIN",
+      status: "APPROVED",
+      emailVerified: true,
+    });
+    expect(await findUser()).toMatchObject({
+      role: "DOCTOR",
+      status: "PENDING",
+      emailVerified: false,
+    });
+  });
+
+  it("answers the same when the email already has an account", async () => {
+    const first = await signUp();
+    const second = await signUp({ password: "another password" });
+    expect(second.status).toBe(first.status);
+    expect(second.body).toEqual(first.body);
+    expect(await db.user.count()).toBe(1);
+  });
+
+  it("sends the confirmation email in the language being used", async () => {
+    const browser = createBrowser();
+    browser.cookies.set("NEXT_LOCALE", "en");
+    await signUp({}, browser);
+    expect(emails).toMatchObject([
+      { to: EMAIL, subject: "Confirm your email" },
+    ]);
+    expect((await findUser()).locale).toBe("en");
+  });
+});
+
+describe("sign-in", () => {
+  it("works once the email is confirmed, and ends with sign-out", async () => {
+    await signUp();
+    const browser = createBrowser();
+    expect((await signIn(browser)).status).toBe(401);
+    // Signing in sent the link again.
+    expect(emails).toHaveLength(2);
+
+    await browser.get(getLinkPath(emails[1]));
+    expect((await signIn(browser)).status).toBe(200);
+    expect(await browser.isSignedIn()).toBe(true);
+    expect((await findUser()).lastLoginAt).not.toBeNull();
+
+    expect((await browser.post("/sign-out")).status).toBe(200);
+    expect(await browser.isSignedIn()).toBe(false);
+    expect(await db.session.count()).toBe(0);
+  });
+
+  it("gives one answer for every failure (AUTH-09)", async () => {
+    await createAccount();
+    const failures = [
+      await signIn(undefined, { password: "wrong password" }),
+      await signIn(undefined, { email: "nobody@example.test" }),
+      await signIn(undefined, { email: "not an email" }),
+      await signIn(undefined, { password: "x".repeat(500) }),
+      await signIn(undefined, { password: undefined }),
+      await createBrowser().post("/passkey/verify-authentication", {
+        response: {},
+      }),
+    ];
+    await db.user.updateMany({ data: { emailVerified: false } });
+    failures.push(await signIn());
+    await db.user.updateMany({
+      data: { emailVerified: true, status: "SUSPENDED" },
+    });
+    failures.push(await signIn());
+
+    for (const failure of failures) {
+      expect(failure.status).toBe(401);
+      expect(failure.body).toEqual(failures[0]!.body);
+      expect(failure.setCookies.join()).not.toMatch(/session_token=[^;]/);
+    }
+  });
+
+  it("keeps the cookie away from scripts and other sites (AUTH-08)", async () => {
+    await createAccount();
+    const { setCookies } = await signIn();
+    const cookie = setCookies.find((text) => text.includes("session_token"));
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+  });
+
+  it("refuses requests from another site", async () => {
+    await createAccount();
+    const browser = createBrowser({ Origin: "https://evil.example" });
+    browser.cookies.set("any", "cookie");
+    expect((await signIn(browser)).status).toBeGreaterThanOrEqual(400);
+    expect(await db.session.count()).toBe(0);
+  });
+});
+
+describe("audit of sign-ins (AUDIT-01)", () => {
+  it("records good and bad ones, with who and from where", async () => {
+    const { id } = await createAccount("DOCTOR");
+    await signIn(undefined, { password: "wrong password" });
+    await signIn(undefined, { email: "nobody@example.test" });
+    await signIn();
+    const actor = { actorUserId: id, actorRole: "DOCTOR" };
+    expect(await readAudit()).toEqual([
+      { action: "LOGIN_FAILED", ...actor },
+      { action: "LOGIN_FAILED", actorUserId: null, actorRole: null },
+      { action: "LOGIN_SUCCEEDED", ...actor },
+    ]);
+    const [entry] = await db.auditLog.findMany();
+    expect(entry).toMatchObject({
+      ip: "203.0.113.7",
+      userAgent: "Test browser",
+      resourceType: "session",
+    });
+  });
+});
+
+describe("two-factor", () => {
+  const getCode = async () => {
+    const { secret } = await db.twoFactor.findFirstOrThrow();
+    const plain = await symmetricDecrypt({
+      key: env.BETTER_AUTH_SECRET,
+      data: secret,
+    });
+    const { code } = await auth.api.generateTOTP({ body: { secret: plain } });
+    return code;
+  };
+
+  it("needs the code, and only then counts as signed in", async () => {
+    await createAccount("DOCTOR");
+    const setup = createBrowser();
+    await signIn(setup);
+    await setup.post("/two-factor/enable", { password: PASSWORD });
+    const enabled = await setup.post("/two-factor/verify-totp", {
+      code: await getCode(),
+    });
+    expect(enabled.status).toBe(200);
+    expect(await findUser()).toMatchObject({ twoFactorEnabled: true });
+    // Turning it on is not a sign-in.
+    expect(await readAudit()).toMatchObject([{ action: "LOGIN_SUCCEEDED" }]);
+
+    const browser = createBrowser();
+    const firstStep = await signIn(browser);
+    expect(firstStep.body).toMatchObject({ twoFactorRedirect: true });
+    expect(await browser.isSignedIn()).toBe(false);
+    expect(await readAudit()).toHaveLength(1);
+
+    const wrong = await browser.post("/two-factor/verify-totp", {
+      code: "000000",
+    });
+    expect(wrong.status).toBe(401);
+    const right = await browser.post("/two-factor/verify-totp", {
+      code: await getCode(),
+    });
+    expect(right.status).toBe(200);
+    expect(await browser.isSignedIn()).toBe(true);
+
+    const { id } = await findUser();
+    expect(await readAudit()).toMatchObject([
+      { action: "LOGIN_SUCCEEDED" },
+      { action: "LOGIN_FAILED", actorUserId: id },
+      { action: "LOGIN_SUCCEEDED", actorUserId: id },
+    ]);
+  });
+});
+
+describe("idle sign-out on the server (AUTH-05)", () => {
+  const roles = Object.keys(SESSION_IDLE_SECONDS) as UserRole[];
+  const MINUTE = 60_000;
+
+  it.each(
+    roles.flatMap((role) => [
+      { role, rememberMe: true },
+      { role, rememberMe: false },
+    ]),
+  )("$role, keep me signed in: $rememberMe", async ({ role, rememberMe }) => {
+    await createAccount(role);
+    const limit = SESSION_IDLE_SECONDS[role] * 1_000;
+    const browser = createBrowser();
+    // Only the clock is fake, so the database still works.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    await signIn(browser, { rememberMe });
+
+    // Used again and again, it lasts much longer than the limit.
+    for (let use = 0; use < 4; use++) {
+      vi.setSystemTime(Date.now() + limit - MINUTE);
+      expect(await browser.isSignedIn()).toBe(true);
+    }
+    vi.setSystemTime(Date.now() + limit + MINUTE);
+    expect(await browser.isSignedIn()).toBe(false);
+    expect(await db.session.count()).toBe(0);
+  });
+
+  it("can be checked without extending it", async () => {
+    await createAccount("DOCTOR");
+    const browser = createBrowser();
+    await signIn(browser, { rememberMe: false });
+    const before = await db.session.findFirstOrThrow();
+    await browser.get("/get-session?disableRefresh=true");
+    const after = await db.session.findFirstOrThrow();
+    expect(after.expiresAt).toEqual(before.expiresAt);
+  });
+});
+
+describe("closing other sessions (AUTH-10)", () => {
+  const signInTwice = async () => {
+    const user = await createAccount();
+    const [here, there] = [createBrowser(), createBrowser()];
+    await signIn(here);
+    await signIn(there);
+    return { user, here, there };
+  };
+
+  it("when the password is changed, even if the request says not to", async () => {
+    const { here, there } = await signInTwice();
+    const changed = await here.post("/change-password", {
+      currentPassword: PASSWORD,
+      newPassword: "a new password",
+      revokeOtherSessions: false,
+    });
+    expect(changed.status).toBe(200);
+    expect(await here.isSignedIn()).toBe(true);
+    expect(await there.isSignedIn()).toBe(false);
+    expect((await signIn()).status).toBe(401);
+    // A password change is not a sign-in: two good ones, then the failed one.
+    expect(await readAudit()).toHaveLength(3);
+  });
+
+  it("when the password is reset with the emailed link", async () => {
+    const { here, there } = await signInTwice();
+    emails.length = 0;
+    const visitor = createBrowser();
+    await visitor.post("/request-password-reset", {
+      email: EMAIL,
+      redirectTo: "/reset",
+    });
+    const token = /reset-password\/([^?]+)/.exec(getLinkPath(emails[0]))?.[1];
+    const reset = { token, newPassword: "a new password" };
+    expect((await visitor.post("/reset-password", reset)).status).toBe(200);
+    expect(await here.isSignedIn()).toBe(false);
+    expect(await there.isSignedIn()).toBe(false);
+    expect(
+      (await signIn(undefined, { password: "a new password" })).status,
+    ).toBe(200);
+    // The link works once.
+    expect((await visitor.post("/reset-password", reset)).status).toBe(400);
+  });
+
+  it("answers a reset for an unknown email the same way", async () => {
+    await createAccount();
+    emails.length = 0;
+    const ask = (email: string) =>
+      createBrowser().post("/request-password-reset", { email });
+    const known = await ask(EMAIL);
+    const unknown = await ask("nobody@example.test");
+    expect(unknown.status).toBe(known.status);
+    expect(unknown.body).toEqual(known.body);
+    expect(emails).toHaveLength(1);
+  });
+
+  it("when the role changes", async () => {
+    const { user, here, there } = await signInTwice();
+    await changeUserRole(user.id, "ADMIN", ACTOR);
+    expect(await here.isSignedIn()).toBe(false);
+    expect(await there.isSignedIn()).toBe(false);
+    expect((await findUser()).role).toBe("ADMIN");
+    const entry = await db.auditLog.findFirst({
+      where: { action: "ROLE_CHANGED" },
+    });
+    expect(entry).toMatchObject({
+      resourceId: user.id,
+      metadata: { previousRole: "PATIENT", newRole: "ADMIN" },
+    });
+  });
+
+  it("when the account is suspended, and it can't sign in again", async () => {
+    const { user, here } = await signInTwice();
+    await suspendUser(user.id, ACTOR);
+    expect(await here.isSignedIn()).toBe(false);
+    expect((await signIn()).status).toBe(401);
+    expect(
+      await db.auditLog.count({ where: { action: "ACCOUNT_SUSPENDED" } }),
+    ).toBe(1);
+  });
+});
