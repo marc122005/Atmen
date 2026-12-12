@@ -12,7 +12,8 @@ export async function resetDatabase() {
       -- %I quotes each name.
       string_agg(format('%I.%I', schemaname, tablename), ', ') AS tables
     FROM pg_tables
-    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
+    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'
+      AND tablename NOT LIKE 'audit\\_logs%'`;
 
   if (!target.database.endsWith("_test"))
     throw new Error("Refusing to empty a database that is not a test database");
@@ -22,6 +23,13 @@ export async function resetDatabase() {
   await db.$executeRawUnsafe(
     `TRUNCATE TABLE ${target.tables} RESTART IDENTITY CASCADE`,
   );
+
+  // The audit log refuses to be emptied (AUDIT-03), so tests unlock it for a moment.
+  await db.$transaction([
+    db.$executeRaw`GRANT TRUNCATE ON audit_logs TO CURRENT_USER`,
+    db.$executeRaw`TRUNCATE TABLE audit_logs`,
+    db.$executeRaw`REVOKE TRUNCATE ON audit_logs FROM CURRENT_USER`,
+  ]);
 }
 
 /**

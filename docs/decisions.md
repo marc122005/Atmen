@@ -16,7 +16,7 @@ Status: **PROPOSED**. Review each row, change what you disagree with, then set S
 | 10 | Email provider | ______ (e.g. Resend) | PROPOSED | |
 | 11 | Locale in URLs | Locale stored in a cookie (`NEXT_LOCALE`, one year), not in the URL. Arabic is the default. Both languages use Western digits (12,450), as in the approved screens. | DECIDED | 2026-12-12 |
 | 12 | Break-glass access: who can use it | Logged-in APPROVED doctors only, with a written reason, 60 minutes, Emergency Profile only. | PROPOSED | |
-| 13 | Prisma + partitioned audit_logs drift | Verify in task 1.5 that `prisma migrate dev` shows no drift after the partition SQL. | DECIDED | 2026-12-12 |
+| 13 | Prisma + partitioned audit_logs drift | Verified in task 1.5 (Prisma 7.10): no drift after the partition SQL, so `audit_logs` stays in the Prisma schema. | DECIDED | 2026-12-12 |
 | 14 | Database host | **Supabase** (managed Postgres 17 + Storage). Prisma connects as a dedicated `prisma` user: app uses the transaction pooler (port 6543, `?pgbouncer=true`), migrations use the session pooler (port 5432). Data API turned off; RLS enabled on every table with no policies. Separate Supabase projects for dev and production (the existing "marc122005's Project" belongs to another app and is not used). Local dev with the Supabase CLI. | DECIDED | 2026-12-11 |
 | 15 | Auth provider with Supabase | Keep **Better Auth** (Engineering Rules AUTH-01..11). Supabase Auth is not used. | DECIDED | 2026-12-12 |
 | 16 | Account statuses (`users.status`) | PENDING, APPROVED, REJECTED, SUSPENDED. A license keeps its own separate status on the doctor or clinic. Closing an account (PRIV-07) has no status yet; add one in a new migration when that is built. | DECIDED | 2026-12-12 |

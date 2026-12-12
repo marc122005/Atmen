@@ -89,6 +89,11 @@ model User {
   familyLinksInvited          FamilyLink[]
   familyHistoryEntriesCreated FamilyHistoryEntry[]
 
+  consentsRequested  Consent[]          @relation("ConsentRequestedBy")
+  consentsRevoked    Consent[]          @relation("ConsentRevokedBy")
+  breakGlassAccesses BreakGlassAccess[] @relation("BreakGlassAccessor")
+  breakGlassReviews  BreakGlassAccess[] @relation("BreakGlassReviewedBy")
+
   @@map("users")
 }
 
@@ -297,6 +302,11 @@ model Patient {
   familyLinksFrom      FamilyLink[]         @relation("FamilyLinkRelative")
   familyHistoryEntries FamilyHistoryEntry[]
 
+  consents           Consent[]
+  emergencyProfile   EmergencyProfile?
+  emergencyContacts  EmergencyContact[]
+  breakGlassAccesses BreakGlassAccess[]
+
   @@index([phoneHash])
   @@index([createdById])
   @@map("patients")
@@ -333,6 +343,9 @@ model Doctor {
 
   medicalRecords MedicalRecord[]
   prescriptions  Prescription[]
+
+  consents                  Consent[]
+  emergencyProfilesVerified EmergencyProfile[]
 
   @@index([verifiedById])
   @@map("doctors")
@@ -473,6 +486,8 @@ model Clinic {
   logo           File?           @relation("ClinicLogo", fields: [logoFileId], references: [id], onDelete: Restrict)
   files          File[]          @relation("ClinicFiles")
   medicalRecords MedicalRecord[]
+
+  consents Consent[]
 
   @@index([ownerUserId])
   @@index([verifiedById])
@@ -1295,4 +1310,211 @@ model FamilyHistoryEntry {
   @@index([patientId])
   @@index([createdById])
   @@map("family_history_entries")
+}
+
+// ---------- 6. Consent, emergency access and the audit log ----------
+
+enum GranteeType {
+  DOCTOR
+  CLINIC
+
+  @@map("grantee_type")
+}
+
+enum ConsentStatus {
+  REQUESTED
+  ACTIVE
+  REJECTED
+  REVOKED
+  EXPIRED
+
+  @@map("consent_status")
+}
+
+enum ResuscitationStatus {
+  FULL_CODE
+  DNR
+  UNKNOWN
+
+  @@map("resuscitation_status")
+}
+
+enum BreakGlassMethod {
+  QR
+  NFC
+  IN_APP
+
+  @@map("break_glass_method")
+}
+
+enum ReviewStatus {
+  PENDING_REVIEW
+  JUSTIFIED
+  UNJUSTIFIED
+
+  @@map("review_status")
+}
+
+enum AuditAction {
+  RECORD_VIEWED
+  RECORD_CREATED
+  RECORD_AMENDED
+  RECORD_EXPORTED
+  FILE_URL_ISSUED
+  AI_QUERY
+  CONSENT_REQUESTED
+  CONSENT_GRANTED
+  CONSENT_REJECTED
+  CONSENT_REVOKED
+  ROLE_CHANGED
+  ACCOUNT_SUSPENDED
+  BREAK_GLASS_OPENED
+  LOGIN_SUCCEEDED
+  LOGIN_FAILED
+
+  @@map("audit_action")
+}
+
+/// A patient letting one doctor or one clinic see parts of their file for a limited time.
+/// ACTIVE is not enough to give access: `expiresAt` must also be checked on every request, because
+/// the status only changes later (AUTHZ-03). One open consent per patient and grantee (SQL index).
+model Consent {
+  id                    String        @id @default(uuid(7)) @db.Uuid
+  patientId             String        @map("patient_id") @db.Uuid
+  granteeType           GranteeType   @map("grantee_type")
+  /// Exactly one of these two is set, matching `granteeType` (CHECK in SQL).
+  granteeDoctorId       String?       @map("grantee_doctor_id") @db.Uuid
+  granteeClinicId       String?       @map("grantee_clinic_id") @db.Uuid
+  requestedById         String        @map("requested_by_id") @db.Uuid
+  status                ConsentStatus @default(REQUESTED)
+  scopes                RecordScope[]
+  purpose               String?
+  requestedDurationDays Int?          @map("requested_duration_days")
+  requestedAt           DateTime      @default(now()) @map("requested_at") @db.Timestamptz(3)
+  respondedAt           DateTime?     @map("responded_at") @db.Timestamptz(3)
+  /// Both are required once the consent is ACTIVE (CHECK in SQL).
+  startsAt              DateTime?     @map("starts_at") @db.Timestamptz(3)
+  expiresAt             DateTime?     @map("expires_at") @db.Timestamptz(3)
+  revokedAt             DateTime?     @map("revoked_at") @db.Timestamptz(3)
+  revokedById           String?       @map("revoked_by_id") @db.Uuid
+  revokeReason          String?       @map("revoke_reason")
+  deletedAt             DateTime?     @map("deleted_at") @db.Timestamptz(3)
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient       Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  granteeDoctor Doctor? @relation(fields: [granteeDoctorId], references: [id], onDelete: Restrict)
+  granteeClinic Clinic? @relation(fields: [granteeClinicId], references: [id], onDelete: Restrict)
+  requestedBy   User    @relation("ConsentRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  revokedBy     User?   @relation("ConsentRevokedBy", fields: [revokedById], references: [id], onDelete: Restrict)
+
+  @@index([patientId, status])
+  @@index([granteeDoctorId, status, expiresAt])
+  @@index([granteeClinicId, status, expiresAt])
+  @@index([requestedById])
+  @@index([revokedById])
+  @@map("consents")
+}
+
+/// The emergency card: all that break-glass access ever shows (AUDIT-07). Allergies and current
+/// medications are read from the medical records, not copied here.
+model EmergencyProfile {
+  patientId           String              @id @map("patient_id") @db.Uuid
+  bloodType           BloodType?          @map("blood_type")
+  resuscitationStatus ResuscitationStatus @default(UNKNOWN) @map("resuscitation_status")
+  /// Null means the patient has not answered.
+  organDonor          Boolean?            @map("organ_donor")
+  baselineConditions  String?             @map("baseline_conditions")
+  notes               String?
+  /// HMAC of the random token in the QR code, to find the card after a scan.
+  qrTokenHash         String              @unique @map("qr_token_hash")
+  /// The same token, encrypted, `v1:iv:tag:ciphertext`, so the patient can see their QR code again.
+  qrTokenEnc          String              @map("qr_token_enc")
+  nfcTagId            String?             @unique @map("nfc_tag_id")
+  verifiedByDoctorId  String?             @map("verified_by_doctor_id") @db.Uuid
+  verifiedAt          DateTime?           @map("verified_at") @db.Timestamptz(3)
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient          Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  verifiedByDoctor Doctor? @relation(fields: [verifiedByDoctorId], references: [id], onDelete: Restrict)
+
+  @@index([verifiedByDoctorId])
+  @@map("emergency_profiles")
+}
+
+model EmergencyContact {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  patientId    String   @map("patient_id") @db.Uuid
+  name         String
+  relationship String
+  /// Encrypted, `v1:iv:tag:ciphertext` (PRIV-03).
+  phoneEnc     String   @map("phone_enc")
+  /// Who to call first: the lowest number.
+  priority     Int
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([patientId])
+  @@map("emergency_contacts")
+}
+
+/// Someone opening an emergency card without consent. It ends at `expiresAt`, and an admin reviews it.
+model BreakGlassAccess {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  patientId       String           @map("patient_id") @db.Uuid
+  /// Empty for someone without an account, who then leaves their name (CHECK in SQL).
+  accessorUserId  String?          @map("accessor_user_id") @db.Uuid
+  accessorName    String?          @map("accessor_name")
+  accessorLicense String?          @map("accessor_license")
+  method          BreakGlassMethod
+  reason          String
+  startedAt       DateTime         @default(now()) @map("started_at") @db.Timestamptz(3)
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(3)
+  ip              String?          @db.Inet
+  userAgent       String?          @map("user_agent")
+  reviewStatus    ReviewStatus     @default(PENDING_REVIEW) @map("review_status")
+  reviewedById    String?          @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime?        @map("reviewed_at") @db.Timestamptz(3)
+  reviewNotes     String?          @map("review_notes")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient    Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  accessor   User?   @relation("BreakGlassAccessor", fields: [accessorUserId], references: [id], onDelete: Restrict)
+  reviewedBy User?   @relation("BreakGlassReviewedBy", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([patientId, startedAt])
+  @@index([reviewStatus])
+  @@index([accessorUserId])
+  @@index([reviewedById])
+  @@map("break_glass_accesses")
+}
+
+/// Who did what, and to whose data. Insert-only: Postgres refuses every change (AUDIT-03).
+/// Split into one table per month in SQL, which is why `createdAt` is part of the key (AUDIT-04).
+/// No relations and no `updatedAt` on purpose: an entry stays as it was, whatever happens to the account.
+model AuditLog {
+  id           String      @default(uuid(7)) @db.Uuid
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  actorUserId  String?     @map("actor_user_id") @db.Uuid
+  actorRole    UserRole?   @map("actor_role")
+  action       AuditAction
+  patientId    String?     @map("patient_id") @db.Uuid
+  clinicId     String?     @map("clinic_id") @db.Uuid
+  resourceType String      @map("resource_type")
+  resourceId   String?     @map("resource_id") @db.Uuid
+  ip           String?     @db.Inet
+  userAgent    String?     @map("user_agent")
+  /// Never medical or personal data (AUDIT-02).
+  metadata     Json        @default("{}")
+  prevHash     String?     @map("prev_hash")
+  hash         String?
+
+  @@id([id, createdAt])
+  @@index([patientId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("audit_logs")
 }

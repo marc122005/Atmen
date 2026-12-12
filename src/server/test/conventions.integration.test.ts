@@ -22,18 +22,24 @@ describe("database conventions", () => {
         "amendment_requests",
         "appointments",
         "areas",
+        "audit_logs",
+        "audit_logs_default",
         "availability_exceptions",
         "availability_rules",
+        "break_glass_accesses",
         "clinic_branches",
         "clinic_invitations",
         "clinic_members",
         "clinic_patients",
         "clinical_notes",
         "clinics",
+        "consents",
         "diagnoses",
         "doctor_reviews",
         "doctor_specialties",
         "doctors",
+        "emergency_contacts",
+        "emergency_profiles",
         "family_history_entries",
         "family_links",
         "files",
@@ -94,6 +100,8 @@ describe("database conventions", () => {
     const rows = await db.$queryRaw<Names>`
       SELECT t.tablename AS name FROM pg_tables t
       WHERE t.schemaname = 'public' AND t.tablename <> '_prisma_migrations'
+        -- Audit entries never change, so they have no updated_at.
+        AND t.tablename NOT LIKE 'audit\\_logs%'
         AND (
           SELECT count(*) FROM information_schema.columns c
           WHERE c.table_schema = 'public' AND c.table_name = t.tablename
