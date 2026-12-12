@@ -73,6 +73,14 @@ model User {
   doctorsVerified              Doctor[]              @relation("DoctorVerifiedBy")
   verificationRequestsReviewed VerificationRequest[]
 
+  clinicsOwned          Clinic[]           @relation("ClinicOwner")
+  clinicsVerified       Clinic[]           @relation("ClinicVerifiedBy")
+  clinicMemberships     ClinicMember[]
+  clinicInvitationsSent ClinicInvitation[]
+  clinicPatientsCreated ClinicPatient[]
+  appointmentsBooked    Appointment[]      @relation("AppointmentBookedBy")
+  appointmentsCancelled Appointment[]      @relation("AppointmentCancelledBy")
+
   @@map("users")
 }
 
@@ -83,14 +91,16 @@ model Session {
   expiresAt      DateTime @map("expires_at") @db.Timestamptz(3)
   ipAddress      String?  @map("ip_address")
   userAgent      String?  @map("user_agent")
-  /// The clinic the user is working in. Task 1.3 adds the foreign key, once `clinics` exists.
+  /// The clinic the user is working in.
   activeClinicId String?  @map("active_clinic_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeClinic Clinic? @relation(fields: [activeClinicId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([activeClinicId])
   @@map("sessions")
 }
 
@@ -267,6 +277,10 @@ model Patient {
   user      User? @relation(fields: [userId], references: [id], onDelete: Restrict)
   createdBy User  @relation("PatientCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
+  clinicPatients ClinicPatient[]
+  appointments   Appointment[]
+  reviews        DoctorReview[]
+
   @@index([phoneHash])
   @@index([createdById])
   @@map("patients")
@@ -295,6 +309,11 @@ model Doctor {
   verifiedBy           User?                 @relation("DoctorVerifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
   specialties          DoctorSpecialty[]
   verificationRequests VerificationRequest[]
+
+  availabilityRules      AvailabilityRule[]
+  availabilityExceptions AvailabilityException[]
+  appointments           Appointment[]
+  reviews                DoctorReview[]
 
   @@index([verifiedById])
   @@map("doctors")
@@ -339,6 +358,8 @@ model Area {
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  clinicBranches ClinicBranch[]
+
   @@unique([governorate, slug])
   @@map("areas")
 }
@@ -348,7 +369,6 @@ model VerificationRequest {
   id            String              @id @default(uuid(7)) @db.Uuid
   subjectType   VerificationSubject @map("subject_type")
   doctorId      String?             @map("doctor_id") @db.Uuid
-  /// Task 1.3 adds the foreign key, once `clinics` exists.
   clinicId      String?             @map("clinic_id") @db.Uuid
   /// The foreign key is added with the `files` table.
   licenseFileId String              @map("license_file_id") @db.Uuid
@@ -361,6 +381,7 @@ model VerificationRequest {
   updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   doctor     Doctor? @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  clinic     Clinic? @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   reviewedBy User?   @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
 
   @@index([status, submittedAt])
@@ -369,4 +390,391 @@ model VerificationRequest {
   @@index([licenseFileId])
   @@index([reviewedById])
   @@map("verification_requests")
+}
+
+// ---------- 3. Clinics ----------
+// Foreign keys that include the clinic, such as [clinicId, branchId], stop a row of one clinic from
+// pointing at a branch, room or patient of another clinic. They need the matching @@unique([clinicId, id]).
+
+/// What someone does inside one clinic. `User.role` only decides which portal they open.
+enum ClinicMemberRole {
+  OWNER
+  DOCTOR
+  STAFF
+
+  @@map("clinic_member_role")
+}
+
+enum MemberStatus {
+  INVITED
+  ACTIVE
+  REMOVED
+
+  @@map("member_status")
+}
+
+enum LinkStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+
+  @@map("link_status")
+}
+
+model Clinic {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  ownerUserId        String             @map("owner_user_id") @db.Uuid
+  nameAr             String             @map("name_ar")
+  nameEn             String             @map("name_en")
+  licenseNumber      String             @unique @map("license_number")
+  verificationStatus VerificationStatus @default(PENDING) @map("verification_status")
+  /// Public contact details of the business, so not encrypted.
+  phone              String?
+  email              String?
+  /// The foreign key is added with the `files` table.
+  logoFileId         String?            @map("logo_file_id") @db.Uuid
+  aiSettings         Json               @default("{}") @map("ai_settings")
+  verifiedAt         DateTime?          @map("verified_at") @db.Timestamptz(3)
+  verifiedById       String?            @map("verified_by_id") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner                User                  @relation("ClinicOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  verifiedBy           User?                 @relation("ClinicVerifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
+  branches             ClinicBranch[]
+  rooms                Room[]
+  members              ClinicMember[]
+  invitations          ClinicInvitation[]
+  patients             ClinicPatient[]
+  verificationRequests VerificationRequest[]
+  activeSessions       Session[]
+  availabilityRules    AvailabilityRule[]
+  appointments         Appointment[]
+
+  @@index([ownerUserId])
+  @@index([verifiedById])
+  @@index([logoFileId])
+  @@map("clinics")
+}
+
+/// At most one main branch per clinic (partial unique index in SQL).
+model ClinicBranch {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  clinicId     String   @map("clinic_id") @db.Uuid
+  name         String
+  areaId       String   @map("area_id") @db.Uuid
+  addressLine  String   @map("address_line")
+  latitude     Decimal? @db.Decimal(9, 6)
+  longitude    Decimal? @db.Decimal(9, 6)
+  /// Public, so not encrypted.
+  phone        String?
+  /// Opening hours, for display only. Bookable hours are in AvailabilityRule.
+  workingHours Json     @default("{}") @map("working_hours")
+  timezone     String   @default("Africa/Cairo")
+  isMain       Boolean  @default(false) @map("is_main")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic            Clinic             @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  area              Area               @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  rooms             Room[]
+  defaultForMembers ClinicMember[]
+  availabilityRules AvailabilityRule[]
+  appointments      Appointment[]
+
+  @@unique([clinicId, id])
+  @@index([areaId])
+  @@map("clinic_branches")
+}
+
+model Room {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  clinicId  String   @map("clinic_id") @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  name      String
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  branch       ClinicBranch  @relation(fields: [clinicId, branchId], references: [clinicId, id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@unique([branchId, name])
+  @@unique([branchId, id])
+  @@index([clinicId, branchId])
+  @@map("rooms")
+}
+
+model ClinicMember {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  clinicId        String           @map("clinic_id") @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  memberRole      ClinicMemberRole @map("member_role")
+  status          MemberStatus     @default(INVITED)
+  defaultBranchId String?          @map("default_branch_id") @db.Uuid
+  jobTitle        String?          @map("job_title")
+  /// The agreed salary. What was really paid goes in `expenses`.
+  salaryPiasters  Int?             @map("salary_piasters")
+  joinedAt        DateTime?        @map("joined_at") @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic        Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  defaultBranch ClinicBranch? @relation(fields: [clinicId, defaultBranchId], references: [clinicId, id], onDelete: Restrict)
+
+  @@unique([clinicId, userId])
+  @@index([userId])
+  @@index([clinicId, defaultBranchId])
+  @@map("clinic_members")
+}
+
+model ClinicInvitation {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  clinicId    String           @map("clinic_id") @db.Uuid
+  email       String
+  memberRole  ClinicMemberRole @map("member_role")
+  /// Only the hash: the token itself exists nowhere but in the email.
+  tokenHash   String           @unique @map("token_hash")
+  expiresAt   DateTime         @map("expires_at") @db.Timestamptz(3)
+  acceptedAt  DateTime?        @map("accepted_at") @db.Timestamptz(3)
+  invitedById String           @map("invited_by_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic    Clinic @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  invitedBy User   @relation(fields: [invitedById], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, email])
+  @@index([invitedById])
+  @@map("clinic_invitations")
+}
+
+/// What a clinic wrote down when registering a patient. It sees this without consent, and nothing
+/// more of the medical file (AUTHZ-07). A clinic links each patient once (partial unique index in SQL).
+model ClinicPatient {
+  id                    String     @id @default(uuid(7)) @db.Uuid
+  clinicId              String     @map("clinic_id") @db.Uuid
+  /// Set when the person also has a medical file on Atmen.
+  patientId             String?    @map("patient_id") @db.Uuid
+  fileNumber            String?    @map("file_number")
+  fullName              String     @map("full_name")
+  /// Encrypted, `v1:iv:tag:ciphertext` (PRIV-03).
+  phoneEnc              String?    @map("phone_enc")
+  phoneHash             String?    @map("phone_hash")
+  dateOfBirth           DateTime?  @map("date_of_birth") @db.Date
+  sex                   Sex?
+  allergiesNote         String?    @map("allergies_note")
+  chronicConditionsNote String?    @map("chronic_conditions_note")
+  /// Stays PENDING for someone without an Atmen file: the other values need `patientId` (CHECK in SQL).
+  linkStatus            LinkStatus @default(PENDING) @map("link_status")
+  createdById           String     @map("created_by_id") @db.Uuid
+  createdAt             DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient      Patient?      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  createdBy    User          @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@unique([clinicId, fileNumber])
+  @@unique([clinicId, id])
+  @@index([clinicId, phoneHash])
+  @@index([patientId])
+  @@index([createdById])
+  @@map("clinic_patients")
+}
+
+// ---------- 4. Appointments ----------
+
+enum VisitType {
+  IN_CLINIC
+  TELEHEALTH
+
+  @@map("visit_type")
+}
+
+enum ExceptionType {
+  TIME_OFF
+  EXTRA_HOURS
+
+  @@map("exception_type")
+}
+
+/// REQUESTED, CONFIRMED, CHECKED_IN and IN_PROGRESS hold the doctor's time (docs/decisions.md #3).
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  CHECKED_IN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  DECLINED
+  NO_SHOW
+
+  @@map("appointment_status")
+}
+
+enum BookingSource {
+  PATIENT_APP
+  AI_AGENT
+  CLINIC_DESK
+  DOCTOR
+
+  @@map("booking_source")
+}
+
+enum UrgencyLevel {
+  ROUTINE
+  SOON
+  URGENT
+
+  @@map("urgency_level")
+}
+
+/// Weekly working hours on the local clock, never UTC, so they survive clock changes (TIME-07).
+model AvailabilityRule {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  doctorId      String    @map("doctor_id") @db.Uuid
+  clinicId      String?   @map("clinic_id") @db.Uuid
+  branchId      String?   @map("branch_id") @db.Uuid
+  visitType     VisitType @map("visit_type")
+  /// 0 for Sunday to 6 for Saturday, as in src/lib/time.ts.
+  weekday       Int       @db.SmallInt
+  startTime     DateTime  @map("start_time") @db.Time(0)
+  /// 00:00 means midnight at the end of the day, because Prisma can't write 24:00.
+  /// Hours that pass midnight are two rules.
+  endTime       DateTime  @map("end_time") @db.Time(0)
+  slotMinutes   Int       @map("slot_minutes")
+  bufferMinutes Int       @default(0) @map("buffer_minutes")
+  timezone      String    @default("Africa/Cairo")
+  validFrom     DateTime  @map("valid_from") @db.Date
+  validTo       DateTime? @map("valid_to") @db.Date
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  doctor Doctor        @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  clinic Clinic?       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  branch ClinicBranch? @relation(fields: [clinicId, branchId], references: [clinicId, id], onDelete: Restrict)
+
+  @@index([doctorId, weekday])
+  @@index([clinicId, branchId])
+  @@map("availability_rules")
+}
+
+/// A one-time change to the weekly hours, such as a holiday or an extra evening.
+model AvailabilityException {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  doctorId  String        @map("doctor_id") @db.Uuid
+  startsAt  DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime      @map("ends_at") @db.Timestamptz(3)
+  type      ExceptionType
+  reason    String?
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+
+  @@index([doctorId, startsAt])
+  @@map("availability_exceptions")
+}
+
+/// Postgres refuses two active appointments that overlap for one doctor: see
+/// `no_overlapping_appointments` in the migration (TIME-01).
+model Appointment {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  doctorId         String            @map("doctor_id") @db.Uuid
+  /// At least one of patientId and clinicPatientId is set (CHECK in SQL).
+  patientId        String?           @map("patient_id") @db.Uuid
+  clinicPatientId  String?           @map("clinic_patient_id") @db.Uuid
+  clinicId         String?           @map("clinic_id") @db.Uuid
+  branchId         String?           @map("branch_id") @db.Uuid
+  roomId           String?           @map("room_id") @db.Uuid
+  /// The foreign key is added with the `clinic_services` table.
+  serviceId        String?           @map("service_id") @db.Uuid
+  visitType        VisitType         @map("visit_type")
+  status           AppointmentStatus @default(REQUESTED)
+  source           BookingSource
+  startsAt         DateTime          @map("starts_at") @db.Timestamptz(3)
+  /// Includes the break after the visit, so that can't be booked either (TIME-02).
+  endsAt           DateTime          @map("ends_at") @db.Timestamptz(3)
+  reason           String?
+  urgency          UrgencyLevel?
+  urgencyNote      String?           @map("urgency_note")
+  feePiasters      Int?              @map("fee_piasters")
+  bookedById       String            @map("booked_by_id") @db.Uuid
+  idempotencyKey   String?           @unique @map("idempotency_key")
+  /// Another time the doctor suggests for a request.
+  proposedStartsAt DateTime?         @map("proposed_starts_at") @db.Timestamptz(3)
+  cancelledById    String?           @map("cancelled_by_id") @db.Uuid
+  cancelledAt      DateTime?         @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason     String?           @map("cancel_reason")
+  checkedInAt      DateTime?         @map("checked_in_at") @db.Timestamptz(3)
+  queueNumber      Int?              @map("queue_number")
+  reminderSentAt   DateTime?         @map("reminder_sent_at") @db.Timestamptz(3)
+  deletedAt        DateTime?         @map("deleted_at") @db.Timestamptz(3)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  doctor        Doctor         @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  patient       Patient?       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  clinicPatient ClinicPatient? @relation(fields: [clinicId, clinicPatientId], references: [clinicId, id], onDelete: Restrict)
+  clinic        Clinic?        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  branch        ClinicBranch?  @relation(fields: [clinicId, branchId], references: [clinicId, id], onDelete: Restrict)
+  room          Room?          @relation(fields: [branchId, roomId], references: [branchId, id], onDelete: Restrict)
+  bookedBy      User           @relation("AppointmentBookedBy", fields: [bookedById], references: [id], onDelete: Restrict)
+  cancelledBy   User?          @relation("AppointmentCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  videoSession  VideoSession?
+  review        DoctorReview?
+
+  @@index([doctorId, startsAt])
+  @@index([patientId, startsAt])
+  @@index([clinicId, startsAt])
+  @@index([clinicId, status])
+  @@index([clinicId, clinicPatientId])
+  @@index([clinicId, branchId])
+  @@index([branchId, roomId])
+  @@index([serviceId])
+  @@index([bookedById])
+  @@index([cancelledById])
+  @@map("appointments")
+}
+
+model VideoSession {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  appointmentId  String    @unique @map("appointment_id") @db.Uuid
+  /// Becomes an enum once the provider is chosen (docs/decisions.md #8).
+  provider       String
+  providerRoomId String    @map("provider_room_id")
+  startedAt      DateTime? @map("started_at") @db.Timestamptz(3)
+  endedAt        DateTime? @map("ended_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  @@map("video_sessions")
+}
+
+/// One review per appointment.
+model DoctorReview {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  doctorId      String   @map("doctor_id") @db.Uuid
+  patientId     String   @map("patient_id") @db.Uuid
+  appointmentId String   @unique @map("appointment_id") @db.Uuid
+  rating        Int      @db.SmallInt
+  comment       String?
+  isHidden      Boolean  @default(false) @map("is_hidden")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  doctor      Doctor      @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  patient     Patient     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  @@index([doctorId])
+  @@index([patientId])
+  @@map("doctor_reviews")
 }

@@ -519,7 +519,7 @@ Tests (TIME-10): normal day, DST start day, DST end day, buffer, exception day.
 ### 4.4 \[حساس\] خدمة الحجز وشاشة Smart booking
 
 ```text
-Create src/server/services/booking.ts: book({ patientId, doctorId, startsAt, type, idempotencyKey }): validates the slot, computes ends_at including buffer (TIME-02), inserts in a $transaction. If the exclusion constraint fails return CONFLICT (TIME-04). Doctors approve requests or auto-confirm based on a setting.
+Create src/server/services/booking.ts: book({ patientId, doctorId, startsAt, type, idempotencyKey }): validates the slot, computes ends_at including buffer (TIME-02), inserts in a $transaction. If the exclusion constraint fails (23P01) return CONFLICT (TIME-04). Two simultaneous bookings can also end in a deadlock (Prisma P2034): retry once, then return CONFLICT if the slot is taken. Doctors approve requests or auto-confirm based on a setting.
 Patient Smart booking screen (manual mode for now): pick specialty/area -> doctor -> day -> slot -> confirm. On CONFLICT show "الميعاد ده اتحجز، اختار ميعاد تاني" and refresh slots.
 Test: two parallel book() calls for the same slot -> exactly one succeeds.
 ```
