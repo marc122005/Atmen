@@ -48,10 +48,10 @@ erDiagram
 | --- | --- | --- |
 | `users` | name, email, email\_verified, image?, phone\_enc?, phone\_hash?, role (`user_role`), status (`account_status`), locale, two\_factor\_enabled, last\_login\_at? | PK id · UQ email · UQ phone\_hash |
 | `sessions` | user\_id, token, expires\_at, ip\_address?, user\_agent?, active\_clinic\_id? | FK user\_id → users (cascade) · FK active\_clinic\_id → clinics · UQ token · IDX user\_id |
-| `accounts` | user\_id, account\_id, provider\_id, password?, access\_token?, refresh\_token?, access\_token\_expires\_at? | FK user\_id → users (cascade) · UQ (provider\_id, account\_id) |
+| `accounts` | user\_id, account\_id, provider\_id, password?, access\_token?, refresh\_token?, id\_token?, access\_token\_expires\_at?, refresh\_token\_expires\_at?, scope? | FK user\_id → users (cascade) · UQ (provider\_id, account\_id) · IDX user\_id |
 | `verifications` | identifier, value, expires\_at | IDX identifier · مالوش FK (OTP و reset tokens) |
-| `two_factors` | user\_id, secret, backup\_codes | FK user\_id → users (cascade) · UQ user\_id |
-| `passkeys` | user\_id, name?, public\_key, credential\_id, counter, device\_type, backed\_up, transports? | FK user\_id → users (cascade) · UQ credential\_id |
+| `two_factors` | user\_id, secret, backup\_codes, verified, failed\_verification\_count, locked\_until? | FK user\_id → users (cascade) · UQ user\_id |
+| `passkeys` | user\_id, name?, public\_key, credential\_id, counter, device\_type, backed\_up, transports?, aaguid? | FK user\_id → users (cascade) · UQ credential\_id · IDX user\_id |
 
 - `users.role` هو الـ portal اللي الـ user بيدخله. الدور جوه عيادة معيّنة بيتحفظ في `clinic_members.member_role`، لأن الدكتور ممكن يبقى عضو في أكتر من عيادة (`AUTHZ-05`).
 - `users.status` هو حالة الحساب (`PENDING` لحد ما الأدمن يوافق على الرخصة، `SUSPENDED` لو اتوقف). حالة الرخصة نفسها في `doctors` و `clinics`.
@@ -335,7 +335,8 @@ erDiagram
 | Enum | القيم | بيستخدمه |
 | --- | --- | --- |
 | `user_role` | PATIENT, DOCTOR, CLINIC\_OWNER, CLINIC\_STAFF, ADMIN | users |
-| `account_status` | PENDING, ACTIVE, SUSPENDED, DEACTIVATED | users |
+| `account_status` | PENDING, APPROVED, REJECTED, SUSPENDED | users |
+| `locale` | ar, en | users |
 | `sex` | MALE, FEMALE | patients, clinic\_patients |
 | `blood_type` | A\_POS, A\_NEG, B\_POS, B\_NEG, AB\_POS, AB\_NEG, O\_POS, O\_NEG | patients, emergency\_profiles |
 | `verification_status` | PENDING, APPROVED, REJECTED, REVOKED | doctors, clinics, verification\_requests |

@@ -12,5 +12,7 @@ export default defineConfig({
     // Migrations need a session, so they use DIRECT_URL and not the transaction pooler.
     // Read directly (not with env()) so `prisma generate` works without a database.
     url: process.env.DIRECT_URL ?? "",
+    // Only `prisma migrate dev` uses this, and it only runs locally (DATA-09).
+    shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL,
   },
 });

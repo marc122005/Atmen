@@ -17,6 +17,8 @@ export const env = createEnv({
     DATABASE_URL: postgresUrl,
     /** Session pooler or direct connection, used by Prisma Migrate only. */
     DIRECT_URL: postgresUrl,
+    /** Signs session cookies and encrypts 2FA secrets. Changing it signs everyone out. */
+    BETTER_AUTH_SECRET: z.string().min(32),
     SUPABASE_URL: z.url({ protocol: /^https?$/ }),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   },
