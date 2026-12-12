@@ -19,26 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    services:
-      postgres:
-        # Same major version as Supabase, with pgvector. Thrown away after each run.
-        image: pgvector/pgvector:0.8.2-pg17
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
     # Placeholders that satisfy src/env.ts. Real secrets never belong in this file (GIT-08).
     env:
       NEXT_TELEMETRY_DISABLED: 1
-      LOCAL_ADMIN_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
-      DATABASE_URL: postgresql://prisma:prisma@localhost:5432/postgres
-      DIRECT_URL: postgresql://prisma:prisma@localhost:5432/postgres
-      TEST_DATABASE_URL: postgresql://prisma:prisma@localhost:5432/atmen_test
+      DATABASE_URL: postgresql://prisma:prisma@localhost:54322/postgres
+      DIRECT_URL: postgresql://prisma:prisma@localhost:54322/postgres
+      TEST_DATABASE_URL: postgresql://prisma:prisma@localhost:54322/atmen_test
       BETTER_AUTH_SECRET: ci-placeholder-that-is-at-least-32-characters
       BETTER_AUTH_URL: http://localhost:3000
       RESEND_API_KEY: ci-placeholder
@@ -49,6 +35,7 @@ jobs:
       ENCRYPTION_KEY_V1: Y2ktcGxhY2Vob2xkZXItZW5jcnlwdGlvbi1rZXktLS0=
       HMAC_KEY: Y2ktcGxhY2Vob2xkZXItaG1hYy1rZXktLS0tLS0tLS0=
       SUPABASE_URL: http://localhost:54321
+      # The key of the local storage, read below once it runs.
       SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
 
     steps:
@@ -67,6 +54,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      # The same local Supabase as on our computers, without the parts the tests don't use.
+      - run: pnpm db:start --exclude studio,mailpit,postgres-meta,supavisor,imgproxy,edge-runtime,logflare,vector
+      - run: echo "SUPABASE_SERVICE_ROLE_KEY=$(docker exec supabase_storage_atmen printenv SERVICE_KEY)" >> "$GITHUB_ENV"
       - run: pnpm db:setup
       - run: pnpm test:integration
       - run: pnpm build

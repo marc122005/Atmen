@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { toWesternDigits } from "~/lib/digits";
 import { toCairo } from "~/lib/time";
+import { ticketSchema } from "~/schemas/file";
 import { nationalIdSchema, phoneSchema } from "~/schemas/patient";
 
 /** What people can sign up as. Staff are invited, and admins are created by an admin (AUTH-02). */
@@ -25,7 +26,11 @@ const birthDateSchema = z.iso
   .refine(
     (date) => date >= OLDEST_BIRTH_DATE && date <= toCairo(new Date()).date,
   );
-const licenseNumberSchema = text(50).transform(toWesternDigits);
+const licenseFields = {
+  licenseNumber: text(50).transform(toWesternDigits),
+  /** What the server gave for a license it has checked (src/server/services/file.ts). */
+  licenseFile: ticketSchema,
+};
 
 const accountFields = {
   name: text(100),
@@ -47,14 +52,14 @@ export const signUpSchema = z.discriminatedUnion("accountType", [
     accountType: z.literal("DOCTOR"),
     ...accountFields,
     specialtyId: z.uuid(),
-    licenseNumber: licenseNumberSchema,
+    ...licenseFields,
   }),
   z.object({
     accountType: z.literal("CLINIC"),
     ...accountFields,
     clinicNameAr: text(150),
     clinicNameEn: text(150),
-    licenseNumber: licenseNumberSchema,
+    ...licenseFields,
     areaId: z.uuid(),
     addressLine: text(300),
   }),

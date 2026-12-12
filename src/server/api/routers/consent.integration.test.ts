@@ -12,6 +12,7 @@ import {
   signUpBody,
 } from "~/server/test/auth-client";
 import { setupTestDatabase } from "~/server/test/database";
+import { deleteStoredFiles, uploadLicense } from "~/server/test/files";
 
 setupTestDatabase();
 
@@ -19,7 +20,10 @@ beforeEach(() => {
   clearAttempts();
   catchEmails();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await deleteStoredFiles();
+});
 
 /** Signs up and in for real, with an approved account. */
 async function signUp(email: string, changes: object = {}) {
@@ -46,6 +50,7 @@ describe("consent router", () => {
       accountType: "DOCTOR",
       specialtyId,
       licenseNumber: "D-1",
+      licenseFile: await uploadLicense(),
     });
     await db.user.update({
       where: { id: doctor.userId },

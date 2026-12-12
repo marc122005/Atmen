@@ -20,6 +20,7 @@ const doctor = {
   accountType: "DOCTOR",
   specialtyId: "0198c5a0-0000-7000-8000-000000000001",
   licenseNumber: "١٢٣",
+  licenseFile: "ticket",
 };
 
 describe("signUpSchema", () => {
@@ -28,6 +29,7 @@ describe("signUpSchema", () => {
       ...doctor,
       name: "Test Person",
       licenseNumber: "123",
+      licenseFile: "ticket",
     });
   });
 

@@ -8,16 +8,20 @@ import { db } from "~/server/db";
 import type { Transaction } from "~/server/lib/audit";
 import { blindIndex, decrypt, encrypt } from "~/server/lib/encryption";
 import { logger } from "~/server/lib/logger";
+import { isLicenseUsable, saveLicense } from "~/server/services/file";
 import { Prisma } from "../../../generated/prisma/client";
 
 type Doctor = Extract<SignUp, { accountType: "DOCTOR" }>;
 type Clinic = Extract<SignUp, { accountType: "CLINIC" }>;
 type Patient = Extract<SignUp, { accountType: "PATIENT" }>;
 
+export type SignUpProblem =
+  "LICENSE_TAKEN" | "LICENSE_FILE_EXPIRED" | "INVALID_SIGN_UP";
+
 /** What is wrong with a sign-up that has the right form, or null. Never says anything about the email. */
 export async function findSignUpProblem(
   signUp: SignUp,
-): Promise<"LICENSE_TAKEN" | "INVALID_SIGN_UP" | null> {
+): Promise<SignUpProblem | null> {
   if (signUp.accountType === "PATIENT") return null;
   const { licenseNumber } = signUp;
   const [place, taken] =
@@ -31,7 +35,10 @@ export async function findSignUpProblem(
           db.clinic.count({ where: { licenseNumber } }),
         ]);
   if (!place) return "INVALID_SIGN_UP";
-  return taken ? "LICENSE_TAKEN" : null;
+  if (taken) return "LICENSE_TAKEN";
+  return (await isLicenseUsable(signUp.licenseFile))
+    ? null
+    : "LICENSE_FILE_EXPIRED";
 }
 
 /** Saves what a new user told us about themselves, in the transaction that creates the user. */
@@ -79,13 +86,17 @@ async function createPatient(
 async function createDoctor(
   tx: Transaction,
   userId: string,
-  { licenseNumber, specialtyId }: Doctor,
+  { licenseNumber, licenseFile, specialtyId }: Doctor,
 ) {
+  const licenseFileId = await saveLicense(tx, userId, licenseFile);
   await tx.doctor.create({
     data: {
       userId,
       licenseNumber,
       specialties: { create: { specialtyId, isPrimary: true } },
+      verificationRequests: {
+        create: { subjectType: "DOCTOR", licenseFileId },
+      },
     },
     select: { id: true },
   });
@@ -94,12 +105,20 @@ async function createDoctor(
 async function createClinic(
   tx: Transaction,
   userId: string,
-  { clinicNameAr, clinicNameEn, licenseNumber, areaId, addressLine }: Clinic,
+  {
+    clinicNameAr,
+    clinicNameEn,
+    licenseNumber,
+    licenseFile,
+    areaId,
+    addressLine,
+  }: Clinic,
 ) {
   const area = await tx.area.findUniqueOrThrow({
     where: { id: areaId },
     select: { nameAr: true },
   });
+  const licenseFileId = await saveLicense(tx, userId, licenseFile);
   await tx.clinic.create({
     data: {
       ownerUserId: userId,
@@ -116,6 +135,9 @@ async function createClinic(
       },
       branches: {
         create: { name: area.nameAr, areaId, addressLine, isMain: true },
+      },
+      verificationRequests: {
+        create: { subjectType: "CLINIC", licenseFileId },
       },
     },
     select: { id: true },

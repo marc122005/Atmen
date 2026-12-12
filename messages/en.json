@@ -178,8 +178,6 @@
       "agree": "I agree to the Terms and Privacy Policy. My medical data is encrypted and only shared with my approval.",
       "agreeProfessional": "I agree to the Terms and Privacy Policy, and these details are correct.",
       "submit": "Continue and confirm my email",
-      "licenseFile": "License file",
-      "licenseFileNote": "Uploading the file is coming soon.",
       "area": "Choose an area",
       "specialty": "Choose a specialty"
     },
@@ -299,6 +297,10 @@
       "backupCode": {
         "label": "Backup code",
         "error": "Enter a backup code."
+      },
+      "licenseFile": {
+        "label": "License file",
+        "error": "Add your license file."
       }
     },
     "errors": {
@@ -309,7 +311,8 @@
       "INVALID_PASSWORD": "This password is not correct.",
       "LICENSE_TAKEN": "This license number already has an account.",
       "PASSKEY_FAILED": "The passkey didn't work. Use your password instead.",
-      "unexpected": "Something went wrong. Try again."
+      "unexpected": "Something went wrong. Try again.",
+      "LICENSE_FILE_EXPIRED": "The license file is too old or was already used. Upload it again."
     }
   },
   "governorates": {
@@ -419,6 +422,21 @@
       "aiSafety": "AI safety & audit",
       "security": "Security",
       "settings": "Settings"
+    }
+  },
+  "fileUpload": {
+    "hint": "{types}, up to {size} MB",
+    "uploading": "Uploading: {percent}",
+    "checking": "Checking the file…",
+    "done": "Uploaded",
+    "choose": "Choose file",
+    "replace": "Choose another",
+    "problems": {
+      "type": "This file type doesn't work. Use {types}.",
+      "size": "The file is empty or too big. The limit is {size} MB.",
+      "WRONG_FILE": "This file is damaged, or is not really {types}. Choose another one.",
+      "TOO_MANY_UPLOADS": "Too many files. Wait 15 minutes, then try again.",
+      "failed": "The upload didn't work. Try again."
     }
   }
 }

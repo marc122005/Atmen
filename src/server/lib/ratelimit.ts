@@ -15,7 +15,8 @@ export const WINDOW_MINUTES = 15;
 const WINDOW_MS = WINDOW_MINUTES * 60_000;
 const REDIS_TIMEOUT_MS = 2_000;
 
-type LimitedAction = "sign-in" | "code" | "password-reset" | "sign-up";
+type LimitedAction =
+  "sign-in" | "code" | "password-reset" | "sign-up" | "license-upload";
 
 type Store = {
   /** Counts one attempt. False when there were too many already. */

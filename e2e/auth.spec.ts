@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 import {
+  addLicense,
+  chooseFile,
   createCode,
   createPatient,
-  digits,
   field,
   finishSignUp,
   PASSWORD,
@@ -11,6 +12,7 @@ import {
   signIn,
   startSignUp,
   texts,
+  uploadTexts,
   setUpAccounts,
 } from "./accounts";
 import { db } from "./database";
@@ -33,7 +35,7 @@ test("a doctor creates an account", async ({ page }) => {
   const email = await startSignUp(page, "DOCTOR");
   await field(page, "specialtyId").click();
   await page.getByRole("option").first().click();
-  await field(page, "licenseNumber").fill(`E2E-${digits(10)}`);
+  await addLicense(page);
   const user = await finishSignUp(page, email);
   expect(user).toMatchObject({ role: "DOCTOR", status: "PENDING" });
   expect(user.doctor).not.toBeNull();
@@ -46,10 +48,35 @@ test("a clinic creates an account", async ({ page }) => {
   await field(page, "areaId").click();
   await page.getByRole("option").first().click();
   await field(page, "addressLine").fill("1 Test Street");
-  await field(page, "licenseNumber").fill(`E2E-${digits(10)}`);
+  await addLicense(page);
   const user = await finishSignUp(page, email);
   expect(user).toMatchObject({ role: "CLINIC_OWNER", status: "PENDING" });
   expect(user.clinicsOwned).toHaveLength(1);
+});
+
+test("a license that is not a real document is refused", async ({ page }) => {
+  const t = uploadTexts();
+  await startSignUp(page, "DOCTOR");
+  const types = "PDF, JPG, PNG";
+  await chooseFile(page, "MZ", {
+    name: "license.exe",
+    mimeType: "application/x-msdownload",
+  });
+  await expect(
+    page.getByText(t.problems.type.replace("{types}", types)),
+  ).toBeVisible();
+
+  // The same program, called .pdf.
+  await chooseFile(page, "MZ\x90\0\x03\0\0\0\x04\0\0\0\xff\xff\0\0");
+  await expect(
+    page.getByText(t.problems.WRONG_FILE.replace("{types}", types)),
+  ).toBeVisible();
+  await press(page, texts().signUp.submit);
+  await expect(page.getByText(texts().fields.licenseFile.error)).toBeVisible();
+
+  await addLicense(page);
+  await expect(page.getByText("license.pdf")).toBeVisible();
+  await expect(page.getByText(texts().fields.licenseFile.error)).toBeHidden();
 });
 
 test("a form with mistakes explains each one and sends nothing", async ({

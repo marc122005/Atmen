@@ -4,9 +4,9 @@ import ar from "../messages/ar.json" with { type: "json" };
 import en from "../messages/en.json" with { type: "json" };
 import { type Portal, PORTALS } from "../src/lib/portals";
 import {
+  addLicense,
   createCode,
   createPatient,
-  digits,
   field,
   finishSignUp,
   PASSWORD,
@@ -98,7 +98,7 @@ test("a new doctor sets up two-step sign-in, then only sees the review page", as
   const email = await startSignUp(page, "DOCTOR");
   await field(page, "specialtyId").click();
   await page.getByRole("option").first().click();
-  await field(page, "licenseNumber").fill(`E2E-${digits(10)}`);
+  await addLicense(page);
   await finishSignUp(page, email);
   await db.user.update({ where: { email }, data: { emailVerified: true } });
 

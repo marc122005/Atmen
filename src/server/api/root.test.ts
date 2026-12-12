@@ -6,6 +6,7 @@ import { appRouter } from "./root";
 // Only the list of procedures is needed here, not the database.
 vi.mock("~/server/auth", () => ({ auth: {} }));
 vi.mock("~/server/lib/clinic-db", () => ({}));
+vi.mock("~/server/services/file", () => ({}));
 vi.mock("~/server/db", () => ({ db: {} }));
 
 const FROM_SESSION = ["userId", "clinicId", "role"];
