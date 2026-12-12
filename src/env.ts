@@ -27,6 +27,11 @@ export const env = createEnv({
     DIRECT_URL: postgresUrl,
     /** Signs session cookies and encrypts 2FA secrets. Changing it signs everyone out. */
     BETTER_AUTH_SECRET: z.string().min(32),
+    /** Where the app is served. Links in emails start with it, never with what a request claims. */
+    BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }),
+    RESEND_API_KEY: z.string().min(1),
+    /** Such as `Atmen <no-reply@example.com>`. Resend only sends from a domain verified there. */
+    EMAIL_FROM: z.string().includes("@"),
     /** Encrypts sensitive fields (src/server/lib/encryption.ts). Without it that data is lost (ENV-04). */
     ENCRYPTION_KEY_V1: encryptionKey,
     /** Makes encrypted fields searchable. Changing it breaks every search and unique check. */

@@ -13,7 +13,7 @@ Status: **PROPOSED**. Review each row, change what you disagree with, then set S
 | 7 | Python AI service | FastAPI service for document extraction + chunk/embed (ARCH-07). Agents stay in Next.js with the AI SDK. | DECIDED | 2026-12-12 |
 | 8 | Telehealth video provider | ______ (e.g. Daily, LiveKit or Jitsi) | PROPOSED | |
 | 9 | WhatsApp / SMS provider | ______ (must have a sandbox for testing) | PROPOSED | |
-| 10 | Email provider | ______ (e.g. Resend) | PROPOSED | |
+| 10 | Email provider | **Resend** | DECIDED | 2026-12-12 |
 | 11 | Locale in URLs | Locale stored in a cookie (`NEXT_LOCALE`, one year), not in the URL. Arabic is the default. Both languages use Western digits (12,450), as in the approved screens. | DECIDED | 2026-12-12 |
 | 12 | Break-glass access: who can use it | Logged-in APPROVED doctors only, with a written reason, 60 minutes, Emergency Profile only. | PROPOSED | |
 | 13 | Prisma + partitioned audit_logs drift | Verified in task 1.5 (Prisma 7.10): no drift after the partition SQL, so `audit_logs` stays in the Prisma schema. | DECIDED | 2026-12-12 |

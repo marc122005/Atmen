@@ -97,5 +97,19 @@
       "slowTitle": "The lab reader is slow right now",
       "nationalId": "We check your National ID once to make sure the file is yours."
     }
+  },
+  "emails": {
+    "verifyEmail": {
+      "subject": "Confirm your email",
+      "body": "Open this link to confirm your email and activate your Atmen account. It works for one hour.",
+      "action": "Confirm my email",
+      "ignore": "If you didn't create an account, ignore this email."
+    },
+    "resetPassword": {
+      "subject": "Reset your password",
+      "body": "Open this link to choose a new password for your Atmen account. It works for one hour.",
+      "action": "Choose a new password",
+      "ignore": "If you didn't ask for this, ignore this email. Your password stays the same."
+    }
   }
 }
