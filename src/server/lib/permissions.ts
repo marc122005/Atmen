@@ -1,0 +1,33 @@
+import "server-only";
+
+import type {
+  ClinicMemberRole,
+  UserRole,
+} from "../../../generated/prisma/enums";
+
+/**
+ * Everything that depends on someone's role, in one place (AUTHZ-01). Add an action together with the
+ * feature that needs it. It never replaces `assertConsent` for a patient's data (AUTHZ-03).
+ */
+const PERMISSIONS = {
+  PATIENT: ["consents:manage"],
+  DOCTOR: ["records:create"],
+  CLINIC_OWNER: ["members:manage", "patients:check-in"],
+  CLINIC_STAFF: ["patients:check-in"],
+  ADMIN: ["licenses:review"],
+} as const satisfies Record<UserRole, readonly string[]>;
+
+export type Action = (typeof PERMISSIONS)[UserRole][number];
+
+/**
+ * What someone counts as inside one clinic. It can differ from their account's role: a doctor with a
+ * private clinic is its owner (docs/decisions.md #2).
+ */
+export const ROLE_IN_CLINIC = {
+  OWNER: "CLINIC_OWNER",
+  DOCTOR: "DOCTOR",
+  STAFF: "CLINIC_STAFF",
+} as const satisfies Record<ClinicMemberRole, UserRole>;
+
+export const can = (role: UserRole, action: Action) =>
+  (PERMISSIONS[role] as readonly Action[]).includes(action);
