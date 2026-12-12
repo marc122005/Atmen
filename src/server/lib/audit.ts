@@ -35,6 +35,12 @@ type AuditEntry = Pick<
     metadata?: AuditMetadata;
   };
 
+/** Who is doing something, and from where. Procedures have it as `ctx.actor`. */
+export type Actor = Pick<
+  AuditEntry,
+  "actorUserId" | "actorRole" | "ip" | "userAgent"
+>;
+
 export type Transaction = Omit<
   typeof db,
   "$connect" | "$disconnect" | "$on" | "$transaction" | "$extends"

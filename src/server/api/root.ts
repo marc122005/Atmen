@@ -1,9 +1,12 @@
 import "server-only";
 
+import { consentRouter } from "~/server/api/routers/consent";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 /** Primary tRPC router. Register every router from src/server/api/routers here. */
-export const appRouter = createTRPCRouter({});
+export const appRouter = createTRPCRouter({
+  consent: consentRouter,
+});
 
 export type AppRouter = typeof appRouter;
 

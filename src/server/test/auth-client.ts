@@ -47,6 +47,14 @@ export function createBrowser(headers: Record<string, string> = {}) {
   };
 }
 
+/** The headers of a request that this browser sends. */
+export const getHeaders = ({
+  cookies,
+}: Pick<ReturnType<typeof createBrowser>, "cookies">) =>
+  new Headers({
+    Cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join("; "),
+  });
+
 /** A complete patient sign-up. Pass the fields of another account type to change it. */
 export const signUpBody = (changes: object = {}) => ({
   accountType: "PATIENT",

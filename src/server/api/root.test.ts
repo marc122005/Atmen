@@ -38,9 +38,14 @@ describe("inputs", () => {
   });
 
   it("never take who is asking from the request (API-03)", () => {
-    const procedures = Object.entries<{ _def: { inputs: z.ZodType[] } }>(
-      appRouter._def.procedures,
+    // One flat list, with names like "consent.approve". tRPC's type says it is nested.
+    const procedures = Object.entries(
+      appRouter._def.procedures as unknown as Record<
+        string,
+        { _def: { inputs: z.ZodType[] } }
+      >,
     );
+    expect(procedures.map(([name]) => name)).toContain("consent.approve");
     const wrong = procedures.filter(([, { _def }]) =>
       _def.inputs.some((input) => findForbiddenFields(input).length > 0),
     );

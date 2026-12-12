@@ -5,11 +5,13 @@ import {
   initTRPC,
   TRPCError,
 } from "@trpc/server";
+import { getIP } from "better-auth/api";
 import superjson from "superjson";
 import { z, ZodError } from "zod";
 
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
+import type { Actor } from "~/server/lib/audit";
 import { createClinicDb } from "~/server/lib/clinic-db";
 import { getPublicMessage, mapError } from "~/server/lib/map-error";
 import {
@@ -71,11 +73,19 @@ export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
   // Suspending someone already signs them out. This is in case that ever fails.
   if (!session || session.user.status === "SUSPENDED")
     throw new TRPCError({ code: "UNAUTHORIZED" });
+  const { id, role } = session.user;
   return next({
     ctx: {
       session,
-      userId: session.user.id,
-      role: session.user.role,
+      userId: id,
+      role,
+      /** For services and the audit log. */
+      actor: {
+        actorUserId: id,
+        actorRole: role,
+        ip: getIP(ctx.headers, auth.options),
+        userAgent: ctx.headers.get("user-agent"),
+      } satisfies Actor,
     },
   });
 });

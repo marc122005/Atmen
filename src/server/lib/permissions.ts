@@ -11,7 +11,7 @@ import type {
  */
 const PERMISSIONS = {
   PATIENT: ["consents:manage"],
-  DOCTOR: ["records:create"],
+  DOCTOR: ["records:create", "consents:request"],
   CLINIC_OWNER: ["members:manage", "patients:check-in"],
   CLINIC_STAFF: ["patients:check-in"],
   ADMIN: ["licenses:review"],
