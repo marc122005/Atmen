@@ -41,6 +41,20 @@ export default defineConfig(
     },
   },
   {
+    // UI-01: colors come from the tokens in globals.css only.
+    files: ["src/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...["Literal[value=", "TemplateElement[value.raw="].map((node) => ({
+          selector: `${node}/#([0-9a-f]{6}|[0-9a-f]{3})\\b/i]`,
+          message:
+            "Use a color token from globals.css, not a hex color (UI-01).",
+        })),
+      ],
+    },
+  },
+  {
     linterOptions: { reportUnusedDisableDirectives: true },
     rules: {
       "import/no-anonymous-default-export": "off",
