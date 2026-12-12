@@ -177,7 +177,7 @@ src/
    | الحقل | يتشفّر؟ | blind index؟ |
    | --- | --- | --- |
    | الرقم القومي | أيوه | أيوه |
-   | رقم الموبايل | أيوه | أيوه (للـ login) |
+   | رقم الموبايل | أيوه | أيوه (للبحث ومنع التكرار) |
    | ملاحظات الطبيب الخاصة | أيوه | لأ |
    | تفاصيل الصحة النفسية والسجلات المعزولة | أيوه | لأ |
    | التشخيصات، نتايج التحاليل، الأدوية | لأ (محتاجين فلترة و RAG) | لأ |
@@ -271,7 +271,8 @@ ALTER TABLE appointments
     doctor_id WITH =,
     tstzrange(starts_at, ends_at, '[)') WITH &&
   )
-  WHERE (status IN ('REQUESTED', 'CONFIRMED') AND deleted_at IS NULL);
+  WHERE (status IN ('REQUESTED', 'CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS')
+         AND deleted_at IS NULL);
 ```
 
 2. **`TIME-02` إلزامي:** الـ `ends_at` اللي بيتحفظ شامل الـ buffer time، عشان الـ constraint يحميه هو كمان.

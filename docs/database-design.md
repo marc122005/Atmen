@@ -263,7 +263,7 @@ erDiagram
 
 | الجدول | الأعمدة | المفاتيح والـ constraints |
 | --- | --- | --- |
-| `document_chunks` | patient\_id, record\_id, scope (`record_scope`), chunk\_index, content, embedding (`vector(n)`), embedding\_model, token\_count | PK id · FK → patients · FK record\_id → medical\_records (cascade) · UQ (record\_id, chunk\_index) · IDX (patient\_id, scope) · HNSW على embedding |
+| `document_chunks` | patient\_id, record\_id, scope (`record_scope`), chunk\_index, content, embedding (`vector(1024)`), embedding\_model, token\_count | PK id · FK → patients · FK record\_id → medical\_records (cascade) · UQ (record\_id, chunk\_index) · IDX (patient\_id, scope) · HNSW على embedding |
 | `document_analyses` | patient\_id, file\_id, status (`analysis_status`), model, extracted (jsonb), summary\_ar?, summary\_en?, abnormal\_count, needs\_doctor, result\_record\_id?, confirmed\_at?, error\_code? | PK id · FK → patients, files · FK result\_record\_id → medical\_records · IDX (patient\_id, status) |
 | `ai_conversations` | user\_id, mode (`ai_mode`), subject\_patient\_id?, clinic\_id?, title? | PK id · FK → users · FK subject\_patient\_id → patients · FK → clinics · IDX (user\_id, created\_at) |
 | `ai_messages` | conversation\_id, role (`ai_message_role`), content, model?, prompt\_version?, retrieved\_chunk\_ids (uuid\[\]), latency\_ms?, tokens\_in?, tokens\_out?, is\_emergency\_redirect, safety\_flags (jsonb)?, rating? | PK id · FK → ai\_conversations (cascade) · IDX (conversation\_id, created\_at) |
@@ -408,7 +408,7 @@ ALTER TABLE appointments
          AND deleted_at IS NULL);
 ```
 
-الـ constraint ده زايد على `TIME-01` حالتين: `CHECKED_IN` و `IN_PROGRESS`. من غيرهم، أول ما المريض يعمل check-in ميعاده بيخرج من الحماية وحد تاني يقدر يحجز نفس الوقت.
+الـ constraint ده (زي `TIME-01`) شامل `CHECKED_IN` و `IN_PROGRESS`. من غيرهم، أول ما المريض يعمل check-in ميعاده بيخرج من الحماية وحد تاني يقدر يحجز نفس الوقت.
 
 ### الـ Audit log: partitions و insert-only
 
@@ -513,7 +513,7 @@ CREATE INDEX document_chunks_embedding_hnsw
   ON document_chunks USING hnsw (embedding vector_cosine_ops);
 ```
 
-في `schema.prisma` العمود بيتكتب `embedding Unsupported("vector(n)")`، والـ queries بتاعته بتتكتب TypedSQL. الـ `n` بيتحدد لما نختار الـ embedding model.
+في `schema.prisma` العمود بيتكتب `embedding Unsupported("vector(1024)")`، والـ queries بتاعته بتتكتب TypedSQL. الـ 1024 هو بُعد الـ embedding model اللي اخترناه (BGE-M3).
 
 ### منع تعديل السجل الطبي (مُفضّل)
 
@@ -546,12 +546,12 @@ CREATE TRIGGER medical_records_append_only
 
 | الموضوع | المشكلة | الاقتراح | مين يقرر |
 | --- | --- | --- | --- |
-| الـ login بالموبايل | الـ phone plugin بتاع Better Auth بيحفظ الرقم من غير تشفير، و `PRIV-03` بيقول متشفّر + blind index | نسيب الـ plugin، ونعمل endpoint بتدوّر بـ `phone_hash` وبعدين تكمّل OTP عن طريق Better Auth | Steven |
-| دكتور عنده عيادة خاصة | الـ role بتاعه DOCTOR، بس محتاج يدير فلوس ومواعيد عيادة | يسجّل العيادة من الـ Doctor Portal، ويبقى `clinic_members.member_role = OWNER` من غير ما الـ `users.role` يتغير | الفريق |
-| حالات الـ exclusion constraint | `TIME-01` فيه REQUESTED و CONFIRMED بس | نضيف CHECKED\_IN و IN\_PROGRESS، ونحدّث القاعدة في الـ Engineering Rules | Steven أو Youssef |
+| الـ login بالموبايل | الـ phone plugin بتاع Better Auth بيحفظ الرقم من غير تشفير، و `PRIV-03` بيقول متشفّر + blind index | اتحسم 2026-12-12 (`decisions.md` #1): الـ login بالإيميل بس، والموبايل متشفّر ويُستخدم للـ OTP. الـ login بالموبايل متأجل | Steven |
+| دكتور عنده عيادة خاصة | الـ role بتاعه DOCTOR، بس محتاج يدير فلوس ومواعيد عيادة | اتحسم 2026-12-12 (`decisions.md` #2): يسجّل العيادة من الـ Doctor Portal، ويبقى `clinic_members.member_role = OWNER` من غير ما الـ `users.role` يتغير | الفريق |
+| حالات الـ exclusion constraint | `TIME-01` فيه REQUESTED و CONFIRMED بس | اتحسم 2026-12-12 (`decisions.md` #3): ضفنا CHECKED\_IN و IN\_PROGRESS، والقاعدة اتحدّثت في الـ Engineering Rules | Steven أو Youssef |
 | Prisma والـ partitions | Prisma مابيدعمش partitioning، وممكن `migrate dev` يشوف الـ partitions كـ drift | نجرّب في أول أسبوع. لو طلع drift، نشيل `audit_logs` من الـ schema ونكتب فيه بـ TypedSQL من `server/lib/audit.ts` | Youssef |
-| الـ embedding model | بيحدد `vector(n)`، وتغييره بعدين معناه re-embedding لكل الـ chunks | يتحدد قبل Phase 4، ويكون بيدعم العربي ومابيعملش training على الداتا (`PRIV-06`) | Paula و John |
+| الـ embedding model | بيحدد `vector(n)`، وتغييره بعدين معناه re-embedding لكل الـ chunks | اتحسم 2026-12-12 (`decisions.md` #6): BGE-M3 جوه خدمة الـ Python، و `vector(1024)` | Paula و John |
 | مزوّد الـ telehealth | `video_sessions.provider` محتاج خدمة محددة للفيديو المشفّر | يتاخد قرار قبل شاشة Video visit في Phase 4 | Marc |
-| حجز الأوض | مفيش حاجة بتمنع دكتورين ياخدوا نفس الأوضة في نفس الوقت | exclusion constraint تاني على `room_id` لو العيادات محتاجاه، وإلا تفضل تحذير في الـ UI | الفريق |
+| حجز الأوض | مفيش حاجة بتمنع دكتورين ياخدوا نفس الأوضة في نفس الوقت | اتحسم 2026-12-12 (`decisions.md` #4): متأجل، والـ UI بيعرض تحذير بس | الفريق |
 
 بعد ما القرارات دي تتاخد، الخطوة الجاية هي كتابة `schema.prisma` وأول migration من الوثيقة دي.
