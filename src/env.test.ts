@@ -8,6 +8,8 @@ const validEnv = {
   BETTER_AUTH_URL: "http://localhost:3000",
   RESEND_API_KEY: "test-key",
   EMAIL_FROM: "Atmen <no-reply@example.test>",
+  UPSTASH_REDIS_REST_URL: "http://localhost:8079",
+  UPSTASH_REDIS_REST_TOKEN: "test-token",
   ENCRYPTION_KEY_V1: Buffer.alloc(32, 1).toString("base64"),
   HMAC_KEY: Buffer.alloc(32, 2).toString("base64"),
   SUPABASE_URL: "http://127.0.0.1:54321",

@@ -111,5 +111,8 @@
       "action": "Choose a new password",
       "ignore": "If you didn't ask for this, ignore this email. Your password stays the same."
     }
+  },
+  "errors": {
+    "tooManyAttempts": "Too many attempts. Wait {minutes} minutes, then try again."
   }
 }
