@@ -5,7 +5,8 @@ AI-powered healthcare platform connecting patients, doctors, clinics and adminis
 ## Before writing code
 1. Review `docs/decisions.md` and mark every row DECIDED (task 0.1).
 2. Make sure Node.js (LTS), pnpm, Git and Docker Desktop are installed.
-3. Open this folder in a terminal and run `claude`.
+3. Copy `.env.example` to `.env`, then run `pnpm install`, `pnpm db:start`, `pnpm db:setup` and `pnpm db:migrate`.
+4. Open this folder in a terminal and run `claude`.
 
 ## How we build
 - The task plan is `docs/implementation-plan.md`. Work one task at a time, in order, one Claude Code session per task.
