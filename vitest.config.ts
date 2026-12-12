@@ -5,6 +5,8 @@ import { defineConfig } from "vitest/config";
 const fromRoot = (path: string) =>
   fileURLToPath(new URL(path, import.meta.url));
 
+const INTEGRATION_TESTS = "src/**/*.integration.test.ts";
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -13,5 +15,26 @@ export default defineConfig({
       "server-only": fromRoot("./node_modules/server-only/empty.js"),
     },
   },
-  test: { include: ["src/**/*.test.ts"] },
+  test: {
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["src/**/*.test.ts"],
+          exclude: [INTEGRATION_TESTS],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "integration",
+          include: [INTEGRATION_TESTS],
+          setupFiles: ["src/server/test/setup.ts"],
+          // All files share one database, so they run one after another.
+          fileParallelism: false,
+        },
+      },
+    ],
+  },
 });
