@@ -47,6 +47,19 @@ export function createBrowser(headers: Record<string, string> = {}) {
   };
 }
 
+/** A complete patient sign-up. Pass the fields of another account type to change it. */
+export const signUpBody = (changes: object = {}) => ({
+  accountType: "PATIENT",
+  name: "Test",
+  email: "person@example.test",
+  password: "correct horse",
+  agreesToTerms: true,
+  nationalId: "29203141234567",
+  phone: "01002219044",
+  dateOfBirth: "1992-03-14",
+  ...changes,
+});
+
 export type SentEmail = { to: string; subject: string; text: string };
 
 /** Catches emails instead of sending them. Call inside beforeEach. */

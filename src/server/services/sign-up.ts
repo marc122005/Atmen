@@ -1,0 +1,151 @@
+import "server-only";
+
+import { randomInt } from "node:crypto";
+
+import { toCairo } from "~/lib/time";
+import type { SignUp } from "~/schemas/auth";
+import { db } from "~/server/db";
+import type { Transaction } from "~/server/lib/audit";
+import { blindIndex, decrypt, encrypt } from "~/server/lib/encryption";
+import { logger } from "~/server/lib/logger";
+import { Prisma } from "../../../generated/prisma/client";
+
+type Doctor = Extract<SignUp, { accountType: "DOCTOR" }>;
+type Clinic = Extract<SignUp, { accountType: "CLINIC" }>;
+type Patient = Extract<SignUp, { accountType: "PATIENT" }>;
+
+/** What is wrong with a sign-up that has the right form, or null. Never says anything about the email. */
+export async function findSignUpProblem(
+  signUp: SignUp,
+): Promise<"LICENSE_TAKEN" | "INVALID_SIGN_UP" | null> {
+  if (signUp.accountType === "PATIENT") return null;
+  const { licenseNumber } = signUp;
+  const [place, taken] =
+    signUp.accountType === "DOCTOR"
+      ? await Promise.all([
+          db.specialty.count({ where: { id: signUp.specialtyId } }),
+          db.doctor.count({ where: { licenseNumber } }),
+        ])
+      : await Promise.all([
+          db.area.count({ where: { id: signUp.areaId } }),
+          db.clinic.count({ where: { licenseNumber } }),
+        ]);
+  if (!place) return "INVALID_SIGN_UP";
+  return taken ? "LICENSE_TAKEN" : null;
+}
+
+/** Saves what a new user told us about themselves, in the transaction that creates the user. */
+export async function createProfile(
+  tx: Transaction,
+  userId: string,
+  signUp: SignUp,
+) {
+  if (signUp.accountType === "PATIENT")
+    return createPatient(tx, userId, signUp);
+  if (signUp.accountType === "DOCTOR") return createDoctor(tx, userId, signUp);
+  return createClinic(tx, userId, signUp);
+}
+
+/** The 13th digit of an Egyptian national ID is odd for men and even for women. */
+export const getSex = (nationalId: string) =>
+  Number(nationalId[12]) % 2 === 1 ? "MALE" : "FEMALE";
+
+/** Random, because a counter would show how many patients there are. */
+const createMrn = () =>
+  `MRN-${toCairo(new Date()).date.slice(0, 4)}-${String(randomInt(10 ** 8)).padStart(8, "0")}`;
+
+async function createPatient(
+  tx: Transaction,
+  userId: string,
+  { name, nationalId, phone, dateOfBirth }: Patient,
+) {
+  await tx.patient.create({
+    data: {
+      userId,
+      createdById: userId,
+      mrn: createMrn(),
+      fullName: name,
+      // Its hash is added by claimNationalId.
+      nationalIdEnc: encrypt(nationalId),
+      phoneEnc: encrypt(phone),
+      phoneHash: blindIndex(phone, "digits"),
+      dateOfBirth: new Date(dateOfBirth),
+      sex: getSex(nationalId),
+    },
+    select: { id: true },
+  });
+}
+
+async function createDoctor(
+  tx: Transaction,
+  userId: string,
+  { licenseNumber, specialtyId }: Doctor,
+) {
+  await tx.doctor.create({
+    data: {
+      userId,
+      licenseNumber,
+      specialties: { create: { specialtyId, isPrimary: true } },
+    },
+    select: { id: true },
+  });
+}
+
+async function createClinic(
+  tx: Transaction,
+  userId: string,
+  { clinicNameAr, clinicNameEn, licenseNumber, areaId, addressLine }: Clinic,
+) {
+  const area = await tx.area.findUniqueOrThrow({
+    where: { id: areaId },
+    select: { nameAr: true },
+  });
+  await tx.clinic.create({
+    data: {
+      ownerUserId: userId,
+      nameAr: clinicNameAr,
+      nameEn: clinicNameEn,
+      licenseNumber,
+      members: {
+        create: {
+          userId,
+          memberRole: "OWNER",
+          status: "ACTIVE",
+          joinedAt: new Date(),
+        },
+      },
+      branches: {
+        create: { name: area.nameAr, areaId, addressLine, isMain: true },
+      },
+    },
+    select: { id: true },
+  });
+}
+
+/**
+ * Makes a national ID count as this patient's own. Only done once the email is confirmed, so nobody can
+ * block someone else's number, or find out if it has an account, by typing it in the sign-up form.
+ * If another file already has it, the hash stays empty and the patient can still use their account.
+ */
+export async function claimNationalId(userId: string) {
+  const patient = await db.patient.findUnique({
+    where: { userId },
+    select: { id: true, nationalIdEnc: true, nationalIdHash: true },
+  });
+  if (!patient?.nationalIdEnc || patient.nationalIdHash) return;
+  try {
+    await db.patient.update({
+      where: { id: patient.id },
+      data: {
+        nationalIdHash: blindIndex(decrypt(patient.nationalIdEnc), "digits"),
+      },
+      select: { id: true },
+    });
+  } catch (error) {
+    const isTaken =
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002";
+    if (!isTaken) throw error;
+    logger.warn({ patientId: patient.id }, "national ID already used");
+  }
+}

@@ -114,5 +114,230 @@
   },
   "errors": {
     "tooManyAttempts": "Too many attempts. Wait {minutes} minutes, then try again."
+  },
+  "auth": {
+    "accountTypes": {
+      "PATIENT": "Patient",
+      "DOCTOR": "Doctor",
+      "CLINIC": "Clinic"
+    },
+    "comingSoon": "Coming soon",
+    "signIn": {
+      "eyebrow": "Welcome back",
+      "title": "Sign in to Atmen",
+      "intro": "Choose your account type to continue.",
+      "accountType": "Account type",
+      "about": {
+        "PATIENT": "Your records, bookings and AI helper",
+        "DOCTOR": "Your patients, schedule and requests",
+        "CLINIC": "Your doctors, patients and income"
+      },
+      "verifiedNote": "Doctors and clinics are verified before their account is activated.",
+      "methods": {
+        "label": "Ways to sign in",
+        "email": "Email",
+        "mrn": "Medical record no.",
+        "qr": "SMART QR"
+      },
+      "forgot": "Forgot password?",
+      "rememberMe": "Keep me signed in on this device",
+      "submit": {
+        "PATIENT": "Sign in as patient",
+        "DOCTOR": "Sign in as doctor",
+        "CLINIC": "Sign in as clinic"
+      },
+      "passkey": "Passkey",
+      "new": "New to Atmen?",
+      "create": "Create a free account",
+      "protected": "Protected with two-step verification",
+      "emailConfirmed": "Your email is confirmed. You can sign in now.",
+      "linkInvalid": "This link no longer works. Sign in and we will send you a new one.",
+      "passwordChanged": "Your password was changed. Sign in with the new one."
+    },
+    "tabs": {
+      "label": "Account",
+      "signIn": "Sign in",
+      "signUp": "Create account"
+    },
+    "signUp": {
+      "title": "Create your Atmen account",
+      "intro": "It takes about 2 minutes. First, who are you?",
+      "haveAccount": "Have an account?",
+      "about": {
+        "PATIENT": "Keep my records and book doctors",
+        "DOCTOR": "See patients and manage bookings",
+        "CLINIC": "Run my clinic and its doctors"
+      },
+      "panelTitle": "One file. Every doctor. Your rules.",
+      "panelBody": "Your records follow you to any clinic on Atmen, and only the doctors you allow can open them.",
+      "details": "Your details",
+      "step": "Step {step} of {total}",
+      "nationalIdNote": "We check your National ID once to make sure the medical file is really yours.",
+      "reviewNote": "We review your license before your account is activated.",
+      "agree": "I agree to the Terms and Privacy Policy. My medical data is encrypted and only shared with my approval.",
+      "agreeProfessional": "I agree to the Terms and Privacy Policy, and these details are correct.",
+      "submit": "Continue and confirm my email",
+      "licenseFile": "License file",
+      "licenseFileNote": "Uploading the file is coming soon.",
+      "area": "Choose an area",
+      "specialty": "Choose a specialty"
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "body": "If <strong>{email}</strong> is new here, we sent it a link. Open it to activate your account.",
+      "resend": "Send it again",
+      "resent": "Sent. It can take a minute to arrive.",
+      "signIn": "Go to sign in"
+    },
+    "twoStep": {
+      "title": "Enter your code",
+      "intro": "Open your authenticator app and enter the 6-digit code to keep your medical file safe.",
+      "backupIntro": "Enter one of the backup codes you saved. Each one works once.",
+      "submit": "Verify and continue",
+      "useBackup": "Use a backup code instead",
+      "useApp": "Use the authenticator app instead",
+      "restart": "Sign in again"
+    },
+    "setup": {
+      "title": "Turn on two-step verification",
+      "passwordIntro": "First, enter your password again.",
+      "continue": "Continue",
+      "scanIntro": "Scan this with an authenticator app such as Google Authenticator, then enter the code it shows.",
+      "qr": "QR code for your authenticator app",
+      "manual": "Can't scan it? Enter this key in the app:",
+      "turnOn": "Turn it on",
+      "doneTitle": "Save your backup codes",
+      "doneIntro": "Two-step verification is on. If you lose your phone, one of these codes lets you in. They are shown only now.",
+      "copy": "Copy the codes",
+      "copied": "Copied",
+      "finish": "I saved them"
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "intro": "Enter your email and we will send you a link to choose a new one.",
+      "submit": "Send the link",
+      "sent": "If <strong>{email}</strong> has an account, the link is on its way. It works for one hour.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "intro": "You will be signed out on all your devices.",
+      "submit": "Save the new password",
+      "invalid": "This link no longer works. Ask for a new one.",
+      "again": "Ask for a new link"
+    },
+    "fields": {
+      "name": {
+        "label": "Full name",
+        "placeholder": "Salma Hassan",
+        "error": "Enter your full name."
+      },
+      "email": {
+        "label": "Email",
+        "placeholder": "name@example.com",
+        "error": "Enter a valid email, such as name@example.com."
+      },
+      "password": {
+        "label": "Password",
+        "error": "Enter your password."
+      },
+      "newPassword": {
+        "label": "Password",
+        "placeholder": "At least {min} characters",
+        "error": "Use {min} to {max} characters."
+      },
+      "confirmPassword": {
+        "label": "Repeat the password",
+        "error": "The two passwords are not the same."
+      },
+      "nationalId": {
+        "label": "National ID",
+        "placeholder": "14 digits",
+        "error": "Enter all 14 digits."
+      },
+      "phone": {
+        "label": "Mobile number",
+        "placeholder": "01x xxxx xxxx",
+        "error": "Enter an Egyptian mobile number, such as 01012345678."
+      },
+      "dateOfBirth": {
+        "label": "Date of birth",
+        "error": "Enter your date of birth."
+      },
+      "specialtyId": {
+        "label": "Specialty",
+        "error": "Choose your specialty."
+      },
+      "licenseNumber": {
+        "label": "License number",
+        "error": "Enter the license number."
+      },
+      "clinicNameAr": {
+        "label": "Clinic name in Arabic",
+        "error": "Enter the clinic name in Arabic."
+      },
+      "clinicNameEn": {
+        "label": "Clinic name in English",
+        "error": "Enter the clinic name in English."
+      },
+      "areaId": {
+        "label": "Area",
+        "error": "Choose the area."
+      },
+      "addressLine": {
+        "label": "Address",
+        "error": "Enter the street and building."
+      },
+      "agreesToTerms": {
+        "error": "You need to agree before you continue."
+      },
+      "code": {
+        "label": "6-digit code",
+        "error": "Enter all 6 digits."
+      },
+      "backupCode": {
+        "label": "Backup code",
+        "error": "Enter a backup code."
+      }
+    },
+    "errors": {
+      "SIGN_IN_FAILED": "These details are not correct. Check them, and that you opened the link in your email.",
+      "CODE_FAILED": "This code is not correct, or too much time has passed.",
+      "SIGN_IN_EXPIRED": "This sign-in took too long or had too many wrong codes. Sign in again.",
+      "CODES_LOCKED": "Too many wrong codes. Wait a while, then try again.",
+      "INVALID_PASSWORD": "This password is not correct.",
+      "LICENSE_TAKEN": "This license number already has an account.",
+      "PASSKEY_FAILED": "The passkey didn't work. Use your password instead.",
+      "unexpected": "Something went wrong. Try again."
+    }
+  },
+  "governorates": {
+    "CAIRO": "Cairo",
+    "GIZA": "Giza",
+    "ALEXANDRIA": "Alexandria",
+    "QALYUBIA": "Qalyubia",
+    "DAKAHLIA": "Dakahlia",
+    "SHARQIA": "Sharqia",
+    "GHARBIA": "Gharbia",
+    "MONUFIA": "Monufia",
+    "BEHEIRA": "Beheira",
+    "KAFR_EL_SHEIKH": "Kafr El Sheikh",
+    "DAMIETTA": "Damietta",
+    "PORT_SAID": "Port Said",
+    "ISMAILIA": "Ismailia",
+    "SUEZ": "Suez",
+    "NORTH_SINAI": "North Sinai",
+    "SOUTH_SINAI": "South Sinai",
+    "FAYOUM": "Fayoum",
+    "BENI_SUEF": "Beni Suef",
+    "MINYA": "Minya",
+    "ASYUT": "Asyut",
+    "SOHAG": "Sohag",
+    "QENA": "Qena",
+    "LUXOR": "Luxor",
+    "ASWAN": "Aswan",
+    "RED_SEA": "Red Sea",
+    "NEW_VALLEY": "New Valley",
+    "MATROUH": "Matrouh"
   }
 }

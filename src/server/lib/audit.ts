@@ -35,7 +35,7 @@ type AuditEntry = Pick<
     metadata?: AuditMetadata;
   };
 
-type Transaction = Omit<
+export type Transaction = Omit<
   typeof db,
   "$connect" | "$disconnect" | "$on" | "$transaction" | "$extends"
 >;
