@@ -14,7 +14,7 @@ Status: **PROPOSED**. Review each row, change what you disagree with, then set S
 | 8 | Telehealth video provider | ______ (e.g. Daily, LiveKit or Jitsi) | PROPOSED | |
 | 9 | WhatsApp / SMS provider | ______ (must have a sandbox for testing) | PROPOSED | |
 | 10 | Email provider | ______ (e.g. Resend) | PROPOSED | |
-| 11 | Locale in URLs | Locale stored in a cookie, not in the URL. Arabic is the default. | PROPOSED | |
+| 11 | Locale in URLs | Locale stored in a cookie (`NEXT_LOCALE`, one year), not in the URL. Arabic is the default. Both languages use Western digits (12,450), as in the approved screens. | DECIDED | 2026-12-12 |
 | 12 | Break-glass access: who can use it | Logged-in APPROVED doctors only, with a written reason, 60 minutes, Emergency Profile only. | PROPOSED | |
 | 13 | Prisma + partitioned audit_logs drift | Verify in task 1.5 that `prisma migrate dev` shows no drift after the partition SQL. | PROPOSED | |
 | 14 | Database host | **Supabase** (managed Postgres 17 + Storage). Prisma connects as a dedicated `prisma` user: app uses the transaction pooler (port 6543, `?pgbouncer=true`), migrations use the session pooler (port 5432). Data API turned off; RLS enabled on every table with no policies. Separate Supabase projects for dev and production (the existing "marc122005's Project" belongs to another app and is not used). Local dev with the Supabase CLI. | DECIDED | 2026-12-11 |

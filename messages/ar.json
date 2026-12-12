@@ -1,0 +1,101 @@
+{
+  "metadata": {
+    "title": "Atmen | أطمن"
+  },
+  "devUi": {
+    "eyebrow": "نظام التصميم",
+    "title": "واجهة أطمن، <em>في مكان واحد</em>",
+    "intro": "كل الألوان والمكونات الأساسية من التصميم المعتمد.",
+    "logo": {
+      "title": "اللوجو"
+    },
+    "colors": {
+      "title": "الألوان",
+      "emerald": "زمردي",
+      "emeraldHover": "زمردي غامق",
+      "sage": "أخضر هادي",
+      "mint": "نعناعي",
+      "cream": "كريمي",
+      "sand": "رملي",
+      "terracotta": "طوبي",
+      "terracottaText": "طوبي للنص",
+      "terracottaSoft": "طوبي فاتح",
+      "amberSoft": "كهرماني فاتح",
+      "amberText": "كهرماني للنص",
+      "aiCard": "كارت الذكاء الاصطناعي",
+      "ink": "لون النص",
+      "mutedInk": "نص هادي",
+      "border": "حدود",
+      "adminSurface": "سطح الأدمن"
+    },
+    "typography": {
+      "title": "الخطوط",
+      "heading": "رعاية تحس إنها <em>ليك</em>",
+      "body": "دكاترة موثّقين وملفك الطبي كله في مكان واحد.",
+      "note": "خط Tajawal، نص صغير بلون هادي"
+    },
+    "formats": {
+      "title": "الأرقام والتواريخ والفلوس",
+      "sample": "المثال",
+      "number": "رقم",
+      "percent": "نسبة",
+      "date": "تاريخ",
+      "time": "وقت",
+      "money": "مبلغ",
+      "moneyWithPiasters": "مبلغ بالقروش",
+      "refund": "مبلغ مسترد",
+      "plural": "جمع",
+      "visits": "{count, plural, =0 {مفيش زيارات} one {زيارة واحدة} two {زيارتين} few {# زيارات} many {# زيارة} other {# زيارة}}"
+    },
+    "buttons": {
+      "title": "الأزرار",
+      "book": "احجز دكتور",
+      "upload": "ارفع تحليل",
+      "explain": "اشرح لي الكوليسترول",
+      "reject": "رفض",
+      "notNow": "مش دلوقتي",
+      "history": "شوف السجل",
+      "notifications": "الإشعارات",
+      "small": "صغير",
+      "default": "عادي",
+      "large": "كبير",
+      "disabled": "مقفول"
+    },
+    "inputs": {
+      "title": "خانات الإدخال",
+      "fullName": "الاسم بالكامل",
+      "fullNamePlaceholder": "سلمى حسن",
+      "nationalId": "الرقم القومي",
+      "nationalIdError": "اكتب الـ 14 رقم كلهم.",
+      "mrn": "رقم الملف الطبي"
+    },
+    "badges": {
+      "title": "الشارات",
+      "confirmed": "مؤكد",
+      "patientAccount": "حساب مريض",
+      "slow": "بطيء · 6 ث",
+      "high": "عالي شوية",
+      "draft": "مسودة"
+    },
+    "cards": {
+      "title": "الكروت",
+      "requestTitle": "طلب اطلاع",
+      "requestFrom": "د. نادية السيد · مركز الجيزة للعيون",
+      "waiting": "في الانتظار",
+      "requestBody": "محتاجة تشوف <strong>الأشعة والأدوية</strong> بتاعتك لمدة <strong>48 ساعة</strong> قبل زيارتك.",
+      "allow": "اسمح",
+      "aiTitle": "Atmen AI بيقول",
+      "aiChip": "AI",
+      "aiBody": "الـ LDL عندك زاد من <strong>128</strong> لـ <strong>142</strong> من أكتوبر. اسأل د. طارق عنه يوم الأربع.",
+      "aiSource": "معمل البرج · {date}",
+      "aiDisclaimer": "ده مش تشخيص. اسأل دكتورك."
+    },
+    "alerts": {
+      "title": "التنبيهات",
+      "allergyTitle": "حساسية مسجلة: بنسلين",
+      "allergyBody": "أي دكتور تسمح له هيشوف ده الأول.",
+      "slowTitle": "قارئ التحاليل بطيء دلوقتي",
+      "nationalId": "بنراجع رقمك القومي مرة واحدة عشان نتأكد إن الملف بتاعك."
+    }
+  }
+}

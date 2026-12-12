@@ -1,4 +1,5 @@
 import { CheckIcon, InfoIcon, TriangleAlertIcon } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
 import { AiCard } from "~/components/ai/ai-card";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
@@ -14,82 +15,84 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 
+import { formatDate } from "~/lib/format";
+
+import { emphasis } from "./rich-text";
 import { Section } from "./section";
 
+const LAB_DATES = [
+  new Date("2026-11-18T10:00:00Z"),
+  new Date("2026-10-21T10:00:00Z"),
+];
+
 export function ContentSection() {
+  const t = useTranslations("devUi");
+  const locale = useLocale();
+
   return (
     <>
-      <Section title="Badges">
+      <Section title={t("badges.title")}>
         <div className="flex flex-wrap gap-3">
           <Badge>
             <CheckIcon aria-hidden />
-            Confirmed
+            {t("badges.confirmed")}
           </Badge>
-          <Badge variant="secondary">Patient account</Badge>
-          <Badge variant="warning">Slow · 6 s</Badge>
-          <Badge variant="destructive">A bit high</Badge>
-          <Badge variant="outline">Draft</Badge>
+          <Badge variant="secondary">{t("badges.patientAccount")}</Badge>
+          <Badge variant="warning">{t("badges.slow")}</Badge>
+          <Badge variant="destructive">{t("badges.high")}</Badge>
+          <Badge variant="outline">{t("badges.draft")}</Badge>
         </div>
       </Section>
 
-      <Section title="Cards">
+      <Section title={t("cards.title")}>
         <div className="grid items-start gap-5 md:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Access request</CardTitle>
-              <CardDescription>
-                Dr. Nadia El-Sayed · Giza Eye Center
-              </CardDescription>
+              <CardTitle>{t("cards.requestTitle")}</CardTitle>
+              <CardDescription>{t("cards.requestFrom")}</CardDescription>
               <CardAction>
-                <Badge variant="warning">Waiting</Badge>
+                <Badge variant="warning">{t("cards.waiting")}</Badge>
               </CardAction>
             </CardHeader>
             <CardContent className="text-sm">
-              Wants to see your <strong>scans and medicines</strong> for{" "}
-              <strong>48 hours</strong> before your visit.
+              {t.rich("cards.requestBody", emphasis)}
             </CardContent>
             <CardFooter className="gap-3">
               <Button variant="outline" className="flex-1">
-                Not now
+                {t("buttons.notNow")}
               </Button>
-              <Button className="flex-1">Allow</Button>
+              <Button className="flex-1">{t("cards.allow")}</Button>
             </CardFooter>
           </Card>
 
           <AiCard
-            title="Atmen AI says"
-            chipLabel="AI"
-            disclaimer="This is not a diagnosis. Ask your doctor."
-            sources={
-              <>
-                <Badge variant="secondary">Al-Borg Lab · 18 Nov</Badge>
-                <Badge variant="secondary">Al-Borg Lab · 21 Oct</Badge>
-              </>
-            }
+            title={t("cards.aiTitle")}
+            chipLabel={t("cards.aiChip")}
+            disclaimer={t("cards.aiDisclaimer")}
+            sources={LAB_DATES.map((date) => (
+              <Badge key={date.toISOString()} variant="secondary">
+                {t("cards.aiSource", { date: formatDate(date, locale) })}
+              </Badge>
+            ))}
           >
-            Your LDL went from <strong>128</strong> to <strong>142</strong>{" "}
-            since October. Ask Dr. Tarek about it on Wednesday.
+            {t.rich("cards.aiBody", emphasis)}
           </AiCard>
         </div>
       </Section>
 
-      <Section title="Alerts">
+      <Section title={t("alerts.title")}>
         <Alert variant="destructive">
           <TriangleAlertIcon aria-hidden />
-          <AlertTitle>Allergy on file: Penicillin</AlertTitle>
-          <AlertDescription>
-            Every doctor you allow will see this first.
-          </AlertDescription>
+          <AlertTitle>{t("alerts.allergyTitle")}</AlertTitle>
+          <AlertDescription>{t("alerts.allergyBody")}</AlertDescription>
         </Alert>
         <Alert variant="warning">
           <TriangleAlertIcon aria-hidden />
-          <AlertTitle>The lab reader is slow right now</AlertTitle>
+          <AlertTitle>{t("alerts.slowTitle")}</AlertTitle>
         </Alert>
         <Alert variant="success">
           <InfoIcon aria-hidden />
-          <AlertDescription>
-            We check your National ID once to make sure the file is yours.
-          </AlertDescription>
+          <AlertDescription>{t("alerts.nationalId")}</AlertDescription>
         </Alert>
       </Section>
     </>

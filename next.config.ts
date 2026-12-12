@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 // Imported for its side effect: validates the environment before dev and build (ENV-01).
 import "./src/env";
@@ -9,4 +10,6 @@ const config: NextConfig = {
   experimental: { agentUpgrade: false },
 };
 
-export default config;
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+export default withNextIntl(config);
