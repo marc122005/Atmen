@@ -240,6 +240,7 @@ Integration tests: insert works, update fails, delete fails. Check that prisma m
 ```text
 Add domains 7, 8, 9 from docs/database-design.md:
 - document_chunks (patient_id, scope, record_id, content, embedding vector(<dimension from docs/decisions.md>)), with an HNSW index in raw SQL; document_analyses, ai_conversations, ai_messages, ai_citations, ai_action_proposals.
+- subscription_plans, clinic_subscriptions, clinic_tasks (domain 3, not created in 1.3).
 - clinic_services, invoices, invoice_items, payments, refunds, expenses, webhook_events (unique provider event id). Money columns are Int piasters, never Float.
 - notifications, notification_preferences, system_settings.
 ```
