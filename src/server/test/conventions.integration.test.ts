@@ -11,58 +11,13 @@ const names = (rows: Names) => rows.map((row) => row.name);
 
 /** Rules every table must follow, checked on the real schema so a new table can't forget one. */
 describe("database conventions", () => {
-  it("has tables to check", async () => {
-    const rows = await db.$queryRaw<Names>`
-      SELECT tablename AS name FROM pg_tables
-      WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
-    expect(names(rows)).toEqual(
-      expect.arrayContaining([
-        "accounts",
-        "allergies",
-        "amendment_requests",
-        "appointments",
-        "areas",
-        "audit_logs",
-        "audit_logs_default",
-        "availability_exceptions",
-        "availability_rules",
-        "break_glass_accesses",
-        "clinic_branches",
-        "clinic_invitations",
-        "clinic_members",
-        "clinic_patients",
-        "clinical_notes",
-        "clinics",
-        "consents",
-        "diagnoses",
-        "doctor_reviews",
-        "doctor_specialties",
-        "doctors",
-        "emergency_contacts",
-        "emergency_profiles",
-        "family_history_entries",
-        "family_links",
-        "files",
-        "imaging_studies",
-        "lab_reports",
-        "lab_results",
-        "medical_records",
-        "medications",
-        "passkeys",
-        "patients",
-        "prescription_items",
-        "prescriptions",
-        "record_files",
-        "rooms",
-        "sessions",
-        "specialties",
-        "two_factors",
-        "users",
-        "verification_requests",
-        "verifications",
-        "video_sessions",
-      ]),
-    );
+  it("has the 62 tables of docs/database-design.md", async () => {
+    const [row] = await db.$queryRaw<[{ count: number }]>`
+      SELECT count(*)::int AS count FROM pg_class
+      WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')
+        -- The audit log's monthly tables count as one.
+        AND NOT relispartition AND relname <> '_prisma_migrations'`;
+    expect(row.count).toBe(62);
   });
 
   it("uses snake_case for tables and columns (DATA-01)", async () => {
@@ -93,6 +48,21 @@ describe("database conventions", () => {
         AND table_name <> '_prisma_migrations'
         AND data_type LIKE 'timestamp%'
         AND NOT (data_type = 'timestamp with time zone' AND datetime_precision = 3)`;
+    expect(names(rows)).toEqual([]);
+  });
+
+  it("stores money as whole piasters, and nothing as a float (DATA-04)", async () => {
+    const rows = await db.$queryRaw<Names>`
+      SELECT table_name || '.' || column_name AS name
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name <> '_prisma_migrations'
+        AND (
+          data_type IN ('real', 'double precision', 'money')
+          OR (column_name LIKE '%piasters' AND data_type <> 'integer')
+          -- An amount without the unit in its name.
+          OR (column_name ~ '(amount|price|salary|fee|total)' AND column_name NOT LIKE '%piasters')
+        )`;
     expect(names(rows)).toEqual([]);
   });
 
