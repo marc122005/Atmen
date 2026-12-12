@@ -96,11 +96,21 @@ describe("doctors", () => {
 });
 
 describe("verification requests", () => {
-  const licenseFileId = "019b0000-0000-7000-8000-000000000001";
   const clinicId = "019b0000-0000-7000-8000-000000000002";
 
   it("belongs to the doctor or the clinic it says it does", async () => {
     const doctor = await createDoctor();
+    const { id: licenseFileId } = await db.file.create({
+      data: {
+        ownerUserId: doctor.userId,
+        bucket: "licenses",
+        storageKey: "test",
+        mimeType: "application/pdf",
+        sizeBytes: 1,
+        sha256: "test",
+        purpose: "LICENSE",
+      },
+    });
     const request = await db.verificationRequest.create({
       data: { subjectType: "DOCTOR", doctorId: doctor.id, licenseFileId },
     });

@@ -81,6 +81,14 @@ model User {
   appointmentsBooked    Appointment[]      @relation("AppointmentBookedBy")
   appointmentsCancelled Appointment[]      @relation("AppointmentCancelledBy")
 
+  medicalRecordsCreated       MedicalRecord[]      @relation("RecordCreatedBy")
+  medicalRecordsVerified      MedicalRecord[]      @relation("RecordVerifiedBy")
+  amendmentRequestsMade       AmendmentRequest[]   @relation("AmendmentRequestedBy")
+  amendmentRequestsReviewed   AmendmentRequest[]   @relation("AmendmentReviewedBy")
+  filesOwned                  File[]
+  familyLinksInvited          FamilyLink[]
+  familyHistoryEntriesCreated FamilyHistoryEntry[]
+
   @@map("users")
 }
 
@@ -281,6 +289,14 @@ model Patient {
   appointments   Appointment[]
   reviews        DoctorReview[]
 
+  medicalRecords       MedicalRecord[]
+  labResults           LabResult[]
+  amendmentRequests    AmendmentRequest[]
+  files                File[]
+  familyLinks          FamilyLink[]         @relation("FamilyLinkPatient")
+  familyLinksFrom      FamilyLink[]         @relation("FamilyLinkRelative")
+  familyHistoryEntries FamilyHistoryEntry[]
+
   @@index([phoneHash])
   @@index([createdById])
   @@map("patients")
@@ -314,6 +330,9 @@ model Doctor {
   availabilityExceptions AvailabilityException[]
   appointments           Appointment[]
   reviews                DoctorReview[]
+
+  medicalRecords MedicalRecord[]
+  prescriptions  Prescription[]
 
   @@index([verifiedById])
   @@map("doctors")
@@ -370,7 +389,6 @@ model VerificationRequest {
   subjectType   VerificationSubject @map("subject_type")
   doctorId      String?             @map("doctor_id") @db.Uuid
   clinicId      String?             @map("clinic_id") @db.Uuid
-  /// The foreign key is added with the `files` table.
   licenseFileId String              @map("license_file_id") @db.Uuid
   status        VerificationStatus  @default(PENDING)
   submittedAt   DateTime            @default(now()) @map("submitted_at") @db.Timestamptz(3)
@@ -383,6 +401,8 @@ model VerificationRequest {
   doctor     Doctor? @relation(fields: [doctorId], references: [id], onDelete: Restrict)
   clinic     Clinic? @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   reviewedBy User?   @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  licenseFile File @relation(fields: [licenseFileId], references: [id], onDelete: Restrict)
 
   @@index([status, submittedAt])
   @@index([doctorId])
@@ -431,7 +451,6 @@ model Clinic {
   /// Public contact details of the business, so not encrypted.
   phone              String?
   email              String?
-  /// The foreign key is added with the `files` table.
   logoFileId         String?            @map("logo_file_id") @db.Uuid
   aiSettings         Json               @default("{}") @map("ai_settings")
   verifiedAt         DateTime?          @map("verified_at") @db.Timestamptz(3)
@@ -450,6 +469,10 @@ model Clinic {
   activeSessions       Session[]
   availabilityRules    AvailabilityRule[]
   appointments         Appointment[]
+
+  logo           File?           @relation("ClinicLogo", fields: [logoFileId], references: [id], onDelete: Restrict)
+  files          File[]          @relation("ClinicFiles")
+  medicalRecords MedicalRecord[]
 
   @@index([ownerUserId])
   @@index([verifiedById])
@@ -729,6 +752,8 @@ model Appointment {
   videoSession  VideoSession?
   review        DoctorReview?
 
+  medicalRecords MedicalRecord[]
+
   @@index([doctorId, startsAt])
   @@index([patientId, startsAt])
   @@index([clinicId, startsAt])
@@ -777,4 +802,497 @@ model DoctorReview {
   @@index([doctorId])
   @@index([patientId])
   @@map("doctor_reviews")
+}
+
+// ---------- 5. Medical records and files ----------
+// Everything on the patient's timeline is one MedicalRecord, with its details in the table for its
+// type under the same id. Saved content never changes: triggers in the migration refuse UPDATE and
+// DELETE on these tables. A correction is a new record that points to the old one (DATA-06).
+
+/// Decides which table has the details, e.g. VISIT_NOTE has a ClinicalNote.
+enum RecordType {
+  VISIT_NOTE
+  DIAGNOSIS
+  LAB_REPORT
+  IMAGING
+  PRESCRIPTION
+  ALLERGY
+  MEDICATION
+
+  @@map("record_type")
+}
+
+/// What a consent gives access to.
+enum RecordScope {
+  VISITS
+  DIAGNOSES
+  LABS
+  IMAGING
+  PRESCRIPTIONS
+  MEDICATIONS
+  ALLERGIES
+  FAMILY_HISTORY
+  MENTAL_HEALTH
+
+  @@map("record_scope")
+}
+
+enum RecordSource {
+  DOCTOR
+  CLINIC
+  PATIENT_UPLOAD
+  AI_EXTRACTED
+
+  @@map("record_source")
+}
+
+enum RecordSensitivity {
+  NORMAL
+  RESTRICTED
+
+  @@map("record_sensitivity")
+}
+
+enum RecordStatus {
+  ACTIVE
+  SUPERSEDED
+  ENTERED_IN_ERROR
+
+  @@map("record_status")
+}
+
+enum DiagnosisStatus {
+  ACTIVE
+  CHRONIC
+  RESOLVED
+
+  @@map("diagnosis_status")
+}
+
+enum LabFlag {
+  NORMAL
+  LOW
+  HIGH
+  CRITICAL_LOW
+  CRITICAL_HIGH
+  ABNORMAL
+
+  @@map("lab_flag")
+}
+
+enum ImagingModality {
+  XRAY
+  CT
+  MRI
+  ULTRASOUND
+  MAMMOGRAPHY
+  OTHER
+
+  @@map("imaging_modality")
+}
+
+enum AllergyCategory {
+  DRUG
+  FOOD
+  ENVIRONMENT
+  OTHER
+
+  @@map("allergy_category")
+}
+
+enum AllergySeverity {
+  MILD
+  MODERATE
+  SEVERE
+  LIFE_THREATENING
+
+  @@map("allergy_severity")
+}
+
+enum AmendmentStatus {
+  OPEN
+  ACCEPTED
+  REJECTED
+
+  @@map("amendment_status")
+}
+
+enum FilePurpose {
+  LAB_REPORT
+  IMAGING
+  PRESCRIPTION
+  MEDICAL_DOCUMENT
+  LICENSE
+  AVATAR
+  CLINIC_LOGO
+
+  @@map("file_purpose")
+}
+
+enum FileStatus {
+  PENDING_UPLOAD
+  READY
+  REJECTED
+
+  @@map("file_status")
+}
+
+enum FamilyRelationship {
+  PARENT
+  CHILD
+  SIBLING
+  SPOUSE
+  GRANDPARENT
+  GRANDCHILD
+  OTHER
+
+  @@map("family_relationship")
+}
+
+/// What the relative may do with the patient's file.
+enum ProxyAccess {
+  NONE
+  VIEW
+  MANAGE
+
+  @@map("proxy_access")
+}
+
+/// Only the status, the verification and `deletedAt` can change after saving.
+model MedicalRecord {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  patientId       String            @map("patient_id") @db.Uuid
+  type            RecordType
+  /// Not always the obvious one for the type: a psychiatric diagnosis is MENTAL_HEALTH.
+  scope           RecordScope
+  occurredAt      DateTime          @map("occurred_at") @db.Timestamptz(3)
+  title           String
+  summary         String?
+  /// Details of a RESTRICTED record, instead of `summary`. Encrypted, `v1:iv:tag:ciphertext` (PRIV-02).
+  detailsEnc      String?           @map("details_enc")
+  source          RecordSource
+  sensitivity     RecordSensitivity @default(NORMAL)
+  status          RecordStatus      @default(ACTIVE)
+  doctorId        String?           @map("doctor_id") @db.Uuid
+  clinicId        String?           @map("clinic_id") @db.Uuid
+  appointmentId   String?           @map("appointment_id") @db.Uuid
+  /// The older version this one corrects. Each record is corrected at most once, so versions form one line.
+  supersedesId    String?           @unique @map("supersedes_id") @db.Uuid
+  /// Required for a correction (CHECK in SQL).
+  amendmentReason String?           @map("amendment_reason")
+  verifiedById    String?           @map("verified_by_id") @db.Uuid
+  verifiedAt      DateTime?         @map("verified_at") @db.Timestamptz(3)
+  createdById     String            @map("created_by_id") @db.Uuid
+  deletedAt       DateTime?         @map("deleted_at") @db.Timestamptz(3)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient      Patient         @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor       Doctor?         @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  clinic       Clinic?         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointment  Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  // Includes the patient, so a correction can't point at another patient's record.
+  supersedes   MedicalRecord?  @relation("RecordVersions", fields: [supersedesId, patientId], references: [id, patientId], onDelete: Restrict)
+  /// Never more than one, because `supersedesId` is unique.
+  supersededBy MedicalRecord[] @relation("RecordVersions")
+  verifiedBy   User?           @relation("RecordVerifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
+  createdBy    User            @relation("RecordCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  diagnosis          Diagnosis?
+  labReport          LabReport?
+  labResults         LabResult[]
+  imagingStudy       ImagingStudy?
+  prescription       Prescription?
+  allergy            Allergy?
+  medication         Medication?
+  clinicalNote       ClinicalNote?
+  files              RecordFile[]
+  amendmentRequests  AmendmentRequest[] @relation("AmendmentOf")
+  resultOfAmendments AmendmentRequest[] @relation("AmendmentResult")
+
+  @@unique([id, patientId])
+  @@index([patientId, occurredAt])
+  @@index([patientId, scope, occurredAt])
+  @@index([doctorId])
+  @@index([clinicId])
+  @@index([appointmentId])
+  @@index([verifiedById])
+  @@index([createdById])
+  @@map("medical_records")
+}
+
+model Diagnosis {
+  recordId       String          @id @map("record_id") @db.Uuid
+  name           String
+  icd10Code      String?         @map("icd10_code")
+  clinicalStatus DiagnosisStatus @map("clinical_status")
+  severity       String?
+  onsetDate      DateTime?       @map("onset_date") @db.Date
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  record MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Restrict)
+
+  @@map("diagnoses")
+}
+
+model LabReport {
+  recordId    String    @id @map("record_id") @db.Uuid
+  labName     String?   @map("lab_name")
+  collectedAt DateTime? @map("collected_at") @db.Timestamptz(3)
+  reportedAt  DateTime? @map("reported_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  record  MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Restrict)
+  results LabResult[]
+
+  @@map("lab_reports")
+}
+
+/// One line of a lab report. `patientId` is repeated here so one test can be followed over time.
+model LabResult {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  labReportId        String   @map("lab_report_id") @db.Uuid
+  patientId          String   @map("patient_id") @db.Uuid
+  testName           String   @map("test_name")
+  testCode           String?  @map("test_code")
+  valueNumeric       Decimal? @map("value_numeric") @db.Decimal(18, 6)
+  valueText          String?  @map("value_text")
+  unit               String?
+  refLow             Decimal? @map("ref_low") @db.Decimal(18, 6)
+  refHigh            Decimal? @map("ref_high") @db.Decimal(18, 6)
+  refText            String?  @map("ref_text")
+  flag               LabFlag
+  confirmedByPatient Boolean  @default(false) @map("confirmed_by_patient")
+  sortOrder          Int      @default(0) @map("sort_order")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  labReport LabReport     @relation(fields: [labReportId], references: [recordId], onDelete: Restrict)
+  // Keeps the repeated patient the same as the report's patient.
+  record    MedicalRecord @relation(fields: [labReportId, patientId], references: [id, patientId], onDelete: Restrict)
+  patient   Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([labReportId])
+  @@index([patientId, testCode])
+  @@map("lab_results")
+}
+
+model ImagingStudy {
+  recordId   String          @id @map("record_id") @db.Uuid
+  modality   ImagingModality
+  bodyPart   String?         @map("body_part")
+  studyUid   String?         @map("study_uid")
+  reportText String?         @map("report_text")
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  record MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Restrict)
+
+  @@map("imaging_studies")
+}
+
+model Prescription {
+  recordId           String    @id @map("record_id") @db.Uuid
+  prescriberDoctorId String    @map("prescriber_doctor_id") @db.Uuid
+  issuedAt           DateTime  @map("issued_at") @db.Timestamptz(3)
+  validUntil         DateTime? @map("valid_until") @db.Timestamptz(3)
+  notes              String?
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  record     MedicalRecord      @relation(fields: [recordId], references: [id], onDelete: Restrict)
+  prescriber Doctor             @relation(fields: [prescriberDoctorId], references: [id], onDelete: Restrict)
+  items      PrescriptionItem[]
+
+  @@index([prescriberDoctorId])
+  @@map("prescriptions")
+}
+
+model PrescriptionItem {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  prescriptionId String   @map("prescription_id") @db.Uuid
+  drugName       String   @map("drug_name")
+  strength       String?
+  form           String?
+  dose           String?
+  route          String?
+  frequency      String?
+  durationDays   Int?     @map("duration_days")
+  instructions   String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [recordId], onDelete: Restrict)
+  medications  Medication[]
+
+  @@index([prescriptionId])
+  @@map("prescription_items")
+}
+
+model Allergy {
+  recordId  String          @id @map("record_id") @db.Uuid
+  allergen  String
+  category  AllergyCategory
+  reaction  String?
+  severity  AllergySeverity
+  isActive  Boolean         @default(true) @map("is_active")
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  record MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Restrict)
+
+  @@map("allergies")
+}
+
+/// Stopping a medication is a new version of the record, so the history shows when and why.
+model Medication {
+  recordId           String    @id @map("record_id") @db.Uuid
+  drugName           String    @map("drug_name")
+  dose               String?
+  frequency          String?
+  startedOn          DateTime? @map("started_on") @db.Date
+  stoppedOn          DateTime? @map("stopped_on") @db.Date
+  isActive           Boolean   @default(true) @map("is_active")
+  prescriptionItemId String?   @map("prescription_item_id") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  record           MedicalRecord     @relation(fields: [recordId], references: [id], onDelete: Restrict)
+  prescriptionItem PrescriptionItem? @relation(fields: [prescriptionItemId], references: [id], onDelete: Restrict)
+
+  @@index([prescriptionItemId])
+  @@map("medications")
+}
+
+model ClinicalNote {
+  recordId       String   @id @map("record_id") @db.Uuid
+  noteText       String?  @map("note_text")
+  /// For the doctor only, never shown to the patient. Encrypted, `v1:iv:tag:ciphertext` (PRIV-02).
+  privateNoteEnc String?  @map("private_note_enc")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  record MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Restrict)
+
+  @@map("clinical_notes")
+}
+
+/// A patient asking for a correction. If accepted, the correction is a new record.
+model AmendmentRequest {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  recordId          String          @map("record_id") @db.Uuid
+  patientId         String          @map("patient_id") @db.Uuid
+  requestedById     String          @map("requested_by_id") @db.Uuid
+  reason            String
+  status            AmendmentStatus @default(OPEN)
+  reviewedById      String?         @map("reviewed_by_id") @db.Uuid
+  reviewedAt        DateTime?       @map("reviewed_at") @db.Timestamptz(3)
+  resultingRecordId String?         @map("resulting_record_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Both include the patient, so a request can't be about another patient's record.
+  record          MedicalRecord  @relation("AmendmentOf", fields: [recordId, patientId], references: [id, patientId], onDelete: Restrict)
+  resultingRecord MedicalRecord? @relation("AmendmentResult", fields: [resultingRecordId, patientId], references: [id, patientId], onDelete: Restrict)
+  patient         Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  requestedBy     User           @relation("AmendmentRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy      User?          @relation("AmendmentReviewedBy", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([recordId])
+  @@index([patientId])
+  @@index([requestedById])
+  @@index([reviewedById])
+  @@index([resultingRecordId])
+  @@map("amendment_requests")
+}
+
+/// A file in private storage. Links to it are signed, short-lived and never stored (FILE-06).
+model File {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  ownerUserId  String      @map("owner_user_id") @db.Uuid
+  patientId    String?     @map("patient_id") @db.Uuid
+  clinicId     String?     @map("clinic_id") @db.Uuid
+  bucket       String
+  storageKey   String      @map("storage_key")
+  originalName String?     @map("original_name")
+  /// The real type, read from the file itself (FILE-03).
+  mimeType     String      @map("mime_type")
+  sizeBytes    BigInt      @map("size_bytes")
+  sha256       String
+  purpose      FilePurpose
+  status       FileStatus  @default(PENDING_UPLOAD)
+  deletedAt    DateTime?   @map("deleted_at") @db.Timestamptz(3)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner                User                  @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  patient              Patient?              @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  clinic               Clinic?               @relation("ClinicFiles", fields: [clinicId], references: [id], onDelete: Restrict)
+  records              RecordFile[]
+  logoOfClinics        Clinic[]              @relation("ClinicLogo")
+  verificationRequests VerificationRequest[]
+
+  @@unique([bucket, storageKey])
+  @@index([ownerUserId])
+  @@index([patientId])
+  @@index([clinicId])
+  @@map("files")
+}
+
+model RecordFile {
+  recordId  String   @map("record_id") @db.Uuid
+  fileId    String   @map("file_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  record MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Restrict)
+  file   File          @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@id([recordId, fileId])
+  @@index([fileId])
+  @@map("record_files")
+}
+
+/// A relative who has a file on Atmen too. `relationship` is what the relative is to the patient.
+model FamilyLink {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  patientId         String             @map("patient_id") @db.Uuid
+  relativePatientId String             @map("relative_patient_id") @db.Uuid
+  relationship      FamilyRelationship
+  proxyAccess       ProxyAccess        @default(NONE) @map("proxy_access")
+  status            LinkStatus         @default(PENDING)
+  invitedById       String             @map("invited_by_id") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient   Patient @relation("FamilyLinkPatient", fields: [patientId], references: [id], onDelete: Restrict)
+  relative  Patient @relation("FamilyLinkRelative", fields: [relativePatientId], references: [id], onDelete: Restrict)
+  invitedBy User    @relation(fields: [invitedById], references: [id], onDelete: Restrict)
+
+  @@unique([patientId, relativePatientId])
+  @@index([relativePatientId])
+  @@index([invitedById])
+  @@map("family_links")
+}
+
+/// An illness of a relative who has no file on Atmen, e.g. "my father has diabetes".
+model FamilyHistoryEntry {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  patientId     String             @map("patient_id") @db.Uuid
+  relationship  FamilyRelationship
+  conditionName String             @map("condition_name")
+  icd10Code     String?            @map("icd10_code")
+  notes         String?
+  createdById   String             @map("created_by_id") @db.Uuid
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  createdBy User    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([patientId])
+  @@index([createdById])
+  @@map("family_history_entries")
 }
