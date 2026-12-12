@@ -75,11 +75,11 @@ erDiagram
 
 | الجدول | الأعمدة | المفاتيح والـ constraints |
 | --- | --- | --- |
-| `patients` | user\_id?, mrn, full\_name, national\_id\_enc?, national\_id\_hash?, date\_of\_birth, sex (`sex`), blood\_type? (`blood_type`), governorate?, created\_by\_id | PK id · FK user\_id → users · UQ user\_id · UQ mrn · UQ national\_id\_hash |
+| `patients` | user\_id?, mrn, full\_name, national\_id\_enc?, national\_id\_hash?, phone\_enc?, phone\_hash?, date\_of\_birth, sex (`sex`), blood\_type? (`blood_type`), governorate? (`governorate`), created\_by\_id | PK id · FK user\_id → users · FK created\_by\_id → users · UQ user\_id · UQ mrn · UQ national\_id\_hash · IDX phone\_hash (مش unique: رقم الأب ممكن يبقى في ملفات ولاده) |
 | `doctors` | user\_id, license\_number, title?, bio\_ar?, bio\_en?, years\_experience?, fee\_in\_clinic\_piasters?, fee\_telehealth\_piasters?, verification\_status (`verification_status`), verified\_at?, verified\_by\_id?, rating\_avg, rating\_count | PK id · FK user\_id → users · UQ user\_id · UQ license\_number · FK verified\_by\_id → users |
 | `specialties` | slug, name\_ar, name\_en | PK id · UQ slug |
 | `doctor_specialties` | doctor\_id, specialty\_id, is\_primary | PK (doctor\_id, specialty\_id) · FK → doctors · FK → specialties |
-| `areas` | governorate, slug, name\_ar, name\_en | PK id · UQ (governorate, slug) |
+| `areas` | governorate (`governorate`), slug, name\_ar, name\_en | PK id · UQ (governorate, slug) |
 | `verification_requests` | subject\_type (`verification_subject`), doctor\_id?, clinic\_id?, license\_file\_id, status (`verification_status`), submitted\_at, reviewed\_by\_id?, reviewed\_at?, review\_notes? | PK id · FK doctor\_id → doctors · FK clinic\_id → clinics · FK license\_file\_id → files · FK reviewed\_by\_id → users · CHECK واحد بس من doctor\_id و clinic\_id · IDX (status, submitted\_at) |
 
 - الـ MRN بيتولّد على السيرفر ومش حساس، فبيتحفظ عادي وينفع الـ login بيه. الرقم القومي متشفّر ومعاه blind index (`PRIV-03`).
@@ -339,6 +339,7 @@ erDiagram
 | `locale` | ar, en | users |
 | `sex` | MALE, FEMALE | patients, clinic\_patients |
 | `blood_type` | A\_POS, A\_NEG, B\_POS, B\_NEG, AB\_POS, AB\_NEG, O\_POS, O\_NEG | patients, emergency\_profiles |
+| `governorate` | المحافظات الـ 27 (CAIRO, GIZA, ALEXANDRIA, ...) | patients, areas |
 | `verification_status` | PENDING, APPROVED, REJECTED, REVOKED | doctors, clinics, verification\_requests |
 | `verification_subject` | DOCTOR, CLINIC | verification\_requests |
 | `clinic_member_role` | OWNER, DOCTOR, STAFF | clinic\_members, clinic\_invitations |

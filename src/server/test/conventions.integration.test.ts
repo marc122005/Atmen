@@ -18,10 +18,16 @@ describe("database conventions", () => {
     expect(names(rows)).toEqual(
       expect.arrayContaining([
         "accounts",
+        "areas",
+        "doctor_specialties",
+        "doctors",
         "passkeys",
+        "patients",
         "sessions",
+        "specialties",
         "two_factors",
         "users",
+        "verification_requests",
         "verifications",
       ]),
     );

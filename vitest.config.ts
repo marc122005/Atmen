@@ -21,7 +21,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["src/**/*.test.ts"],
+          include: ["{src,prisma}/**/*.test.ts"],
           exclude: [INTEGRATION_TESTS],
         },
       },
