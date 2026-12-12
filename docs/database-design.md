@@ -110,17 +110,19 @@ erDiagram
 | الجدول | الأعمدة | المفاتيح والـ constraints |
 | --- | --- | --- |
 | `clinics` | owner\_user\_id, name\_ar, name\_en, license\_number, verification\_status (`verification_status`), phone?, email?, logo\_file\_id?, ai\_settings (jsonb), verified\_at?, verified\_by\_id? | PK id · FK owner\_user\_id → users · FK logo\_file\_id → files · UQ license\_number |
-| `clinic_branches` | clinic\_id, name, area\_id, address\_line, latitude?, longitude?, phone?, working\_hours (jsonb), timezone, is\_main | PK id · FK clinic\_id → clinics · FK area\_id → areas · IDX clinic\_id · IDX area\_id · partial UQ (clinic\_id) WHERE is\_main |
-| `rooms` | clinic\_id, branch\_id, name, is\_active | PK id · FK → clinics · FK → clinic\_branches · UQ (branch\_id, name) |
-| `clinic_members` | clinic\_id, user\_id, member\_role (`clinic_member_role`), status (`member_status`), default\_branch\_id?, job\_title?, salary\_piasters?, joined\_at? | PK id · FK → clinics · FK → users · FK default\_branch\_id → clinic\_branches · UQ (clinic\_id, user\_id) · IDX user\_id |
+| `clinic_branches` | clinic\_id, name, area\_id, address\_line, latitude?, longitude?, phone?, working\_hours (jsonb), timezone, is\_main | PK id · FK clinic\_id → clinics · FK area\_id → areas · IDX clinic\_id · IDX area\_id · UQ (clinic\_id, id) للـ composite FKs · partial UQ (clinic\_id) WHERE is\_main |
+| `rooms` | clinic\_id, branch\_id, name, is\_active | PK id · FK → clinics · FK (clinic\_id, branch\_id) → clinic\_branches · UQ (branch\_id, name) · UQ (branch\_id, id) للـ composite FKs |
+| `clinic_members` | clinic\_id, user\_id, member\_role (`clinic_member_role`), status (`member_status`), default\_branch\_id?, job\_title?, salary\_piasters?, joined\_at? | PK id · FK → clinics · FK → users · FK (clinic\_id, default\_branch\_id) → clinic\_branches · CHECK salary\_piasters >= 0 · UQ (clinic\_id, user\_id) · IDX user\_id |
 | `clinic_invitations` | clinic\_id, email, member\_role (`clinic_member_role`), token\_hash, expires\_at, accepted\_at?, invited\_by\_id | PK id · FK → clinics · FK invited\_by\_id → users · UQ token\_hash · IDX (clinic\_id, email) |
-| `clinic_patients` | clinic\_id, patient\_id?, file\_number?, full\_name, phone\_enc?, phone\_hash?, date\_of\_birth?, sex?, allergies\_note?, chronic\_conditions\_note?, link\_status (`link_status`), created\_by\_id | PK id · FK → clinics · FK patient\_id → patients · UQ (clinic\_id, file\_number) · partial UQ (clinic\_id, patient\_id) WHERE patient\_id IS NOT NULL · IDX (clinic\_id, phone\_hash) |
+| `clinic_patients` | clinic\_id, patient\_id?, file\_number?, full\_name, phone\_enc?, phone\_hash?, date\_of\_birth?, sex?, allergies\_note?, chronic\_conditions\_note?, link\_status (`link_status`), created\_by\_id | PK id · FK → clinics · FK patient\_id → patients · UQ (clinic\_id, file\_number) · UQ (clinic\_id, id) للـ composite FKs · partial UQ (clinic\_id, patient\_id) WHERE patient\_id IS NOT NULL · CHECK patient\_id موجود لو link\_status مش PENDING · IDX (clinic\_id, phone\_hash) |
 | `subscription_plans` | code, name\_ar, name\_en, price\_monthly\_piasters, limits (jsonb), is\_active | PK id · UQ code |
 | `clinic_subscriptions` | clinic\_id, plan\_id, status (`subscription_status`), starts\_at, ends\_at?, cancelled\_at? | PK id · FK → clinics · FK → subscription\_plans · partial UQ (clinic\_id) WHERE status = 'ACTIVE' |
 | `clinic_tasks` | clinic\_id, branch\_id?, title, description?, status (`task_status`), priority (`task_priority`), assignee\_member\_id?, due\_at?, completed\_at?, created\_by\_id | PK id · FK → clinics · FK branch\_id → clinic\_branches · FK assignee\_member\_id → clinic\_members · IDX (clinic\_id, status) |
 
 - `clinic_patients` هو اللي العيادة تشوفه من غير consent: بيانات التسجيل اللي هي كتبتها بس. السجل الطبي الكامل للمريض المربوط محتاج consent زي أي حد.
 - `working_hours` بتاعة الفرع للعرض بس (مواعيد فتح الفرع). مواعيد الدكتور الفعلية في `availability_rules`.
+- **عزل العيادات في الداتابيز:** الـ FK على الفرع والأوضة ومريض العيادة بيشمل `clinic_id` (أو `branch_id` للأوضة)، فمستحيل ميعاد عيادة (أ) يشاور على مريض أو فرع بتاع عيادة (ب).
+- `link_status` بيفضل `PENDING` للمريض اللي مالوش ملف على Atmen.
 - `salary_piasters` في `clinic_members` هو المرتب المتفق عليه، والصرف الفعلي بيتسجل في `expenses`.
 
 ### 4. المواعيد (Phase 3)
@@ -147,14 +149,15 @@ erDiagram
 
 | الجدول | الأعمدة | المفاتيح والـ constraints |
 | --- | --- | --- |
-| `availability_rules` | doctor\_id, clinic\_id?, branch\_id?, visit\_type (`visit_type`), weekday (0–6), start\_time (time), end\_time (time), slot\_minutes, buffer\_minutes, timezone, valid\_from (date), valid\_to? (date), is\_active | PK id · FK → doctors · FK → clinics · FK → clinic\_branches · CHECK start\_time < end\_time · CHECK branch\_id موجود لو visit\_type = IN\_CLINIC · IDX (doctor\_id, weekday) |
+| `availability_rules` | doctor\_id, clinic\_id?, branch\_id?, visit\_type (`visit_type`), weekday (0–6), start\_time (time), end\_time (time), slot\_minutes, buffer\_minutes, timezone, valid\_from (date), valid\_to? (date), is\_active | PK id · FK → doctors · FK → clinics · FK (clinic\_id, branch\_id) → clinic\_branches · CHECK start\_time < end\_time أو end\_time = 00:00 · CHECK branch\_id موجود لو visit\_type = IN\_CLINIC · CHECK clinic\_id موجود لو branch\_id موجود · CHECK weekday من 0 لـ 6 · CHECK slot\_minutes > 0 و buffer\_minutes >= 0 · CHECK valid\_to >= valid\_from · IDX (doctor\_id, weekday) |
 | `availability_exceptions` | doctor\_id, starts\_at, ends\_at, type (`exception_type`), reason? | PK id · FK → doctors · CHECK ends\_at > starts\_at · IDX (doctor\_id, starts\_at) |
-| `appointments` | doctor\_id, patient\_id?, clinic\_patient\_id?, clinic\_id?, branch\_id?, room\_id?, service\_id?, visit\_type, status (`appointment_status`), source (`booking_source`), starts\_at, ends\_at, reason?, urgency? (`urgency_level`), urgency\_note?, fee\_piasters?, booked\_by\_id, idempotency\_key?, proposed\_starts\_at?, cancelled\_by\_id?, cancelled\_at?, cancel\_reason?, checked\_in\_at?, queue\_number?, reminder\_sent\_at?, deleted\_at? | PK id · FK → doctors, patients, clinic\_patients, clinics, clinic\_branches, rooms, clinic\_services · FK booked\_by\_id, cancelled\_by\_id → users · UQ idempotency\_key · CHECK patient\_id أو clinic\_patient\_id موجود · CHECK ends\_at > starts\_at · EXCLUDE ضد التداخل (القسم الجاي) · IDX (doctor\_id, starts\_at) · IDX (patient\_id, starts\_at) · IDX (clinic\_id, starts\_at) · IDX (clinic\_id, status) |
+| `appointments` | doctor\_id, patient\_id?, clinic\_patient\_id?, clinic\_id?, branch\_id?, room\_id?, service\_id?, visit\_type, status (`appointment_status`), source (`booking_source`), starts\_at, ends\_at, reason?, urgency? (`urgency_level`), urgency\_note?, fee\_piasters?, booked\_by\_id, idempotency\_key?, proposed\_starts\_at?, cancelled\_by\_id?, cancelled\_at?, cancel\_reason?, checked\_in\_at?, queue\_number?, reminder\_sent\_at?, deleted\_at? | PK id · FK → doctors, patients, clinics, clinic\_services · FK (clinic\_id, clinic\_patient\_id) → clinic\_patients · FK (clinic\_id, branch\_id) → clinic\_branches · FK (branch\_id, room\_id) → rooms · FK booked\_by\_id, cancelled\_by\_id → users · UQ idempotency\_key · CHECK patient\_id أو clinic\_patient\_id موجود · CHECK ends\_at > starts\_at · CHECK fee\_piasters >= 0 · CHECK clinic\_id موجود مع branch\_id أو clinic\_patient\_id، و branch\_id موجود مع room\_id · EXCLUDE ضد التداخل (القسم الجاي) · IDX (doctor\_id, starts\_at) · IDX (patient\_id, starts\_at) · IDX (clinic\_id, starts\_at) · IDX (clinic\_id, status) |
 | `video_sessions` | appointment\_id, provider, provider\_room\_id, started\_at?, ended\_at? | PK id · FK → appointments · UQ appointment\_id |
 | `doctor_reviews` | doctor\_id, patient\_id, appointment\_id, rating (1–5), comment?, is\_hidden | PK id · FK → doctors, patients, appointments · UQ appointment\_id · CHECK rating BETWEEN 1 AND 5 |
 
 - `ends_at` بيتحفظ شامل الـ buffer (`TIME-02`)، فالـ exclusion constraint بيحمي الـ buffer كمان.
 - `availability_rules` بالتوقيت المحلي (`weekday` + `start_time` + `timezone`)، ومابتتحفظش UTC عشان التوقيت الصيفي (`TIME-07`). المواعيد المتاحة بتتحسب منها ومن `availability_exceptions` ومن المواعيد المحجوزة.
+- `end_time = 00:00` معناها نص الليل في آخر اليوم، لأن Prisma مابيعرفش يكتب `24:00`. الشغل اللي بيعدّي نص الليل (8 مساءً لـ 1 صباحاً) بيتكتب قاعدتين.
 - `queue_number` و `checked_in_at` هما اللي بيبنوا الـ waiting room في الـ Clinic Overview، من غير جدول منفصل.
 - `proposed_starts_at` هو الميعاد البديل اللي الدكتور بيقترحه على طلب الحجز.
 
@@ -411,6 +414,8 @@ ALTER TABLE appointments
 ```
 
 الـ constraint ده (زي `TIME-01`) شامل `CHECKED_IN` و `IN_PROGRESS`. من غيرهم، أول ما المريض يعمل check-in ميعاده بيخرج من الحماية وحد تاني يقدر يحجز نفس الوقت.
+
+لو حجزين متداخلين اتبعتوا في نفس اللحظة، واحد بس بيتحفظ. التاني غالباً بيرجع exclusion violation (`23P01`)، وأحياناً deadlock (`40P01`، وبيظهر في Prisma كـ `P2034`). الـ booking service لازم يتعامل مع الاتنين (`TIME-04`).
 
 ### الـ Audit log: partitions و insert-only
 

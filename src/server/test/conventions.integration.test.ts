@@ -18,17 +18,28 @@ describe("database conventions", () => {
     expect(names(rows)).toEqual(
       expect.arrayContaining([
         "accounts",
+        "appointments",
         "areas",
+        "availability_exceptions",
+        "availability_rules",
+        "clinic_branches",
+        "clinic_invitations",
+        "clinic_members",
+        "clinic_patients",
+        "clinics",
+        "doctor_reviews",
         "doctor_specialties",
         "doctors",
         "passkeys",
         "patients",
+        "rooms",
         "sessions",
         "specialties",
         "two_factors",
         "users",
         "verification_requests",
         "verifications",
+        "video_sessions",
       ]),
     );
   });
