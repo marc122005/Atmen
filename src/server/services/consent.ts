@@ -1,0 +1,242 @@
+import "server-only";
+
+import { TRPCError } from "@trpc/server";
+
+import { daysAfter } from "~/lib/time";
+import type { AccessRequest, ConsentApproval } from "~/schemas/consent";
+import { db } from "~/server/db";
+import { type Actor, type Transaction, writeAudit } from "~/server/lib/audit";
+import type { Prisma } from "../../../generated/prisma/client";
+import type { RecordScope } from "../../../generated/prisma/enums";
+
+/** The same answer whether something doesn't exist or isn't theirs, so nobody can tell (API-05). */
+const notFound = () =>
+  new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
+
+/** A doctor whose account and license are both approved right now (AUTH-03). */
+const approvedDoctor = (userId: string) =>
+  ({
+    userId,
+    verificationStatus: "APPROVED",
+    user: { role: "DOCTOR", status: "APPROVED" },
+  }) satisfies Prisma.DoctorWhereInput;
+
+/**
+ * The only way to a patient's medical data (AUTHZ-03). Call it before reading anything, once for each
+ * scope. It looks at the database every time, so revoking works at once and an expired consent is refused
+ * even if its status hasn't changed yet (JOB-03). Every attempt is in the audit log, also refused ones.
+ *
+ * Patients may open their own file. A clinic's staff may not: nobody can give a clinic a consent yet.
+ */
+export async function assertConsent({
+  actor,
+  patientId,
+  scope,
+}: {
+  actor: Actor;
+  patientId: string;
+  scope: RecordScope;
+}): Promise<void> {
+  const allowed = await hasAccess(actor, patientId, scope);
+  // If this throws, nothing is shown (AUDIT-01).
+  await writeAudit({
+    ...actor,
+    action: "RECORD_VIEWED",
+    patientId,
+    resourceType: "patient",
+    resourceId: patientId,
+    metadata: { scopes: [scope], allowed },
+  });
+  if (!allowed) throw notFound();
+}
+
+async function hasAccess(
+  { actorUserId, actorRole }: Actor,
+  patientId: string,
+  scope: RecordScope,
+) {
+  if (!actorUserId) return false;
+  if (actorRole === "PATIENT") {
+    const own = { id: patientId, userId: actorUserId };
+    return (await db.patient.count({ where: own })) > 0;
+  }
+  if (actorRole !== "DOCTOR") return false;
+  const count = await db.consent.count({
+    where: {
+      patientId,
+      granteeType: "DOCTOR",
+      granteeDoctor: approvedDoctor(actorUserId),
+      status: "ACTIVE",
+      expiresAt: { gt: new Date() },
+      scopes: { has: scope },
+    },
+  });
+  return count > 0;
+}
+
+/**
+ * A doctor asks to see parts of a file. Only for a patient they have an appointment with: otherwise
+ * anyone could send requests to strangers, or find out who is a patient.
+ */
+export async function requestAccess(
+  actor: Actor,
+  { patientId, scopes, purpose, durationDays }: AccessRequest,
+) {
+  const { actorUserId } = actor;
+  if (!actorUserId) throw notFound();
+  return db.$transaction(async (tx) => {
+    const doctor = await tx.doctor.findFirst({
+      where: approvedDoctor(actorUserId),
+      select: { id: true, userId: true },
+    });
+    const appointment =
+      doctor &&
+      (await tx.appointment.findFirst({
+        where: {
+          patientId,
+          doctorId: doctor.id,
+          status: { notIn: ["CANCELLED", "DECLINED"] },
+        },
+        select: { id: true },
+      }));
+    if (!appointment) throw notFound();
+
+    // An expired consent still counts as open in the database until its status changes.
+    const grantee = { patientId, granteeDoctorId: doctor.id };
+    await tx.consent.updateMany({
+      where: { ...grantee, status: "ACTIVE", expiresAt: { lte: new Date() } },
+      data: { status: "EXPIRED" },
+    });
+    const open = await tx.consent.count({
+      where: { ...grantee, status: { in: ["REQUESTED", "ACTIVE"] } },
+    });
+    if (open)
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "CONSENT_ALREADY_OPEN",
+      });
+
+    // Two requests at the same moment: a unique index refuses the second one.
+    const { id } = await tx.consent.create({
+      data: {
+        ...grantee,
+        granteeType: "DOCTOR",
+        requestedById: doctor.userId,
+        scopes,
+        purpose,
+        requestedDurationDays: durationDays,
+      },
+      select: { id: true },
+    });
+    await writeConsentAudit(tx, actor, "CONSENT_REQUESTED", {
+      id,
+      patientId,
+      scopes,
+      durationDays,
+    });
+    return { id };
+  });
+}
+
+/** The patient says yes. Access starts now. */
+export const approveConsent = (
+  actor: Actor,
+  { consentId, scopes, durationDays }: ConsentApproval,
+) => {
+  const now = new Date();
+  return changeOwnConsent(actor, consentId, {
+    from: "REQUESTED",
+    data: {
+      status: "ACTIVE",
+      scopes,
+      respondedAt: now,
+      startsAt: now,
+      expiresAt: daysAfter(now, durationDays),
+    },
+    action: "CONSENT_GRANTED",
+    durationDays,
+  });
+};
+
+export const rejectConsent = (actor: Actor, consentId: string) =>
+  changeOwnConsent(actor, consentId, {
+    from: "REQUESTED",
+    data: { status: "REJECTED", respondedAt: new Date() },
+    action: "CONSENT_REJECTED",
+  });
+
+/** The patient takes access back. assertConsent refuses from then on. */
+export const revokeConsent = (actor: Actor, consentId: string) =>
+  changeOwnConsent(actor, consentId, {
+    from: "ACTIVE",
+    data: {
+      status: "REVOKED",
+      revokedAt: new Date(),
+      revokedById: actor.actorUserId,
+    },
+    action: "CONSENT_REVOKED",
+  });
+
+/** Changes a consent of the patient who is asking, if it still has the status `from`. */
+async function changeOwnConsent(
+  actor: Actor,
+  consentId: string,
+  {
+    from,
+    data,
+    action,
+    durationDays,
+  }: {
+    from: "REQUESTED" | "ACTIVE";
+    data: Prisma.ConsentUncheckedUpdateManyInput;
+    action: ConsentAction;
+    durationDays?: number;
+  },
+) {
+  if (!actor.actorUserId) throw notFound();
+  const patient = { userId: actor.actorUserId };
+  return db.$transaction(async (tx) => {
+    // Checks and changes in one step, so two answers at the same moment can't both count.
+    const [changed] = await tx.consent.updateManyAndReturn({
+      where: { id: consentId, status: from, patient },
+      data,
+      select: { id: true, patientId: true, scopes: true },
+    });
+    if (!changed) throw notFound();
+    await writeConsentAudit(tx, actor, action, { ...changed, durationDays });
+    return { id: changed.id };
+  });
+}
+
+type ConsentAction =
+  | "CONSENT_REQUESTED"
+  | "CONSENT_GRANTED"
+  | "CONSENT_REJECTED"
+  | "CONSENT_REVOKED";
+
+/** In the same transaction as the change: both are saved or neither (DATA-18). */
+const writeConsentAudit = (
+  tx: Transaction,
+  actor: Actor,
+  action: ConsentAction,
+  consent: {
+    id: string;
+    patientId: string;
+    scopes: RecordScope[];
+    durationDays?: number;
+  },
+) =>
+  writeAudit(
+    {
+      ...actor,
+      action,
+      patientId: consent.patientId,
+      resourceType: "consent",
+      resourceId: consent.id,
+      metadata: {
+        scopes: consent.scopes,
+        ...(consent.durationDays && { durationDays: consent.durationDays }),
+      },
+    },
+    tx,
+  );

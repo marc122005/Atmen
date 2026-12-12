@@ -9,6 +9,7 @@ import { clearAttempts } from "~/server/lib/ratelimit";
 import {
   catchEmails,
   createBrowser,
+  getHeaders,
   signUpBody,
 } from "~/server/test/auth-client";
 import { createTestClinic } from "~/server/test/clinics";
@@ -74,11 +75,6 @@ const router = createTRPCRouter({
 const createCaller = createCallerFactory(router);
 
 type Browser = ReturnType<typeof createBrowser>;
-
-const getHeaders = ({ cookies }: Browser) =>
-  new Headers({
-    Cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join("; "),
-  });
 
 const callAs = async (browser: Browser) =>
   createCaller(await createTRPCContext({ headers: getHeaders(browser) }));

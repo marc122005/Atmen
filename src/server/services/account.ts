@@ -3,13 +3,7 @@ import "server-only";
 import type { Prisma } from "../../../generated/prisma/client";
 import type { UserRole } from "../../../generated/prisma/enums";
 import { db } from "~/server/db";
-import { writeAudit } from "~/server/lib/audit";
-
-/** Who is making the change, for the audit log. */
-type Actor = Pick<
-  Parameters<typeof writeAudit>[0],
-  "actorUserId" | "actorRole" | "ip" | "userAgent"
->;
+import { type Actor, writeAudit } from "~/server/lib/audit";
 
 /**
  * The only way to change someone's role or suspend them: it also signs them out everywhere (AUTH-10).

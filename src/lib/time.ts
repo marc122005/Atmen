@@ -55,6 +55,10 @@ export function fromCairoLocal(date: string, time: string) {
 export const startOfCairoDay = (instant: Date) =>
   fromCairoLocal(toCairo(instant).date, "00:00");
 
+/** Full days of 24 hours, for how long something lasts. Not for calendar dates. */
+export const daysAfter = (instant: Date, days: number) =>
+  addHours(instant, days * 24);
+
 /** Calendar arithmetic in UTC, which has no clock changes. */
 const nextDate = (date: string) =>
   addHours(new Date(`${date}T00:00:00Z`), 24)
