@@ -8,10 +8,16 @@ import { db } from "~/server/db";
 import { clearAttempts } from "~/server/lib/ratelimit";
 import { changeUserRole, suspendUser } from "~/server/services/account";
 import {
+  findPatientIdByNationalId,
+  getPatientIdentity,
+} from "~/server/services/patient";
+import * as signUpService from "~/server/services/sign-up";
+import {
   catchEmails,
   createBrowser,
   getLinkPath,
   type SentEmail,
+  signUpBody,
 } from "~/server/test/auth-client";
 import { setupTestDatabase } from "~/server/test/database";
 import type { UserRole } from "../../generated/prisma/enums";
@@ -41,13 +47,10 @@ afterEach(() => {
 });
 
 const signUp = (changes: object = {}, browser = createBrowser()) =>
-  browser.post("/sign-up/email", {
-    name: "Test",
-    email: EMAIL,
-    password: PASSWORD,
-    accountType: "PATIENT",
-    ...changes,
-  });
+  browser.post(
+    "/sign-up/email",
+    signUpBody({ email: EMAIL, password: PASSWORD, ...changes }),
+  );
 
 const signIn = (browser = createBrowser(), changes: object = {}) =>
   browser.post("/sign-in/email", {
@@ -73,19 +76,135 @@ const readAudit = () =>
     select: { action: true, actorUserId: true, actorRole: true },
   });
 
+const doctorFields = async () => {
+  const { id } = await db.specialty.create({
+    data: { slug: "test", nameAr: "Test", nameEn: "Test" },
+  });
+  return { accountType: "DOCTOR", specialtyId: id, licenseNumber: "D-1" };
+};
+
+const clinicFields = async () => {
+  const { id } = await db.area.create({
+    data: {
+      governorate: "CAIRO",
+      slug: "test",
+      nameAr: "منطقة",
+      nameEn: "Area",
+    },
+  });
+  return {
+    accountType: "CLINIC",
+    clinicNameAr: "عيادة",
+    clinicNameEn: "Clinic",
+    licenseNumber: "C-1",
+    areaId: id,
+    addressLine: "1 Test Street",
+  };
+};
+
 describe("sign-up (AUTH-02, AUTH-03)", () => {
-  it.each([
-    ["PATIENT", "PATIENT", "APPROVED"],
-    ["DOCTOR", "DOCTOR", "PENDING"],
-    ["CLINIC", "CLINIC_OWNER", "PENDING"],
-  ])("as %s creates a %s who is %s", async (accountType, role, status) => {
-    expect((await signUp({ accountType })).status).toBe(200);
+  it("as a patient opens their medical file, with nothing readable in it", async () => {
+    expect((await signUp()).status).toBe(200);
     expect(await findUser()).toMatchObject({
-      role,
-      status,
+      role: "PATIENT",
+      status: "APPROVED",
       emailVerified: false,
     });
+    const patient = await db.patient.findFirstOrThrow();
+    expect(patient).toMatchObject({
+      userId: (await findUser()).id,
+      fullName: "Test",
+      dateOfBirth: new Date("1992-03-14"),
+      // From the national ID.
+      sex: "FEMALE",
+    });
+    expect(patient.mrn).toMatch(/^MRN-\d{4}-\d{8}$/);
+    expect(JSON.stringify(patient)).not.toMatch(/29203141234567|1002219044/);
+    expect(await getPatientIdentity(patient.id)).toEqual({
+      nationalId: "29203141234567",
+      phone: "+201002219044",
+    });
     expect(await db.session.count()).toBe(0);
+  });
+
+  it("as a doctor waits for approval", async () => {
+    const fields = await doctorFields();
+    expect((await signUp(fields)).status).toBe(200);
+    expect(await findUser()).toMatchObject({
+      role: "DOCTOR",
+      status: "PENDING",
+      emailVerified: false,
+    });
+    expect(
+      await db.doctor.findFirst({ include: { specialties: true } }),
+    ).toMatchObject({
+      licenseNumber: "D-1",
+      verificationStatus: "PENDING",
+      specialties: [{ specialtyId: fields.specialtyId, isPrimary: true }],
+    });
+  });
+
+  it("as a clinic waits for approval, with its owner and first branch", async () => {
+    const fields = await clinicFields();
+    expect((await signUp(fields)).status).toBe(200);
+    const { id } = await findUser();
+    expect(await findUser()).toMatchObject({
+      role: "CLINIC_OWNER",
+      status: "PENDING",
+    });
+    expect(
+      await db.clinic.findFirst({ include: { members: true, branches: true } }),
+    ).toMatchObject({
+      nameAr: "عيادة",
+      nameEn: "Clinic",
+      verificationStatus: "PENDING",
+      members: [{ userId: id, memberRole: "OWNER", status: "ACTIVE" }],
+      branches: [{ areaId: fields.areaId, isMain: true }],
+    });
+  });
+
+  it("saves nothing at all when a profile can't be saved", async () => {
+    const create = vi
+      .spyOn(signUpService, "createProfile")
+      .mockRejectedValueOnce(new Error("failed"));
+    expect((await signUp()).status).toBe(500);
+    create.mockRestore();
+    expect(await db.user.count()).toBe(0);
+    expect(emails).toEqual([]);
+  });
+
+  it("says when a license is taken, the same for new and used emails", async () => {
+    const fields = await doctorFields();
+    await signUp(fields);
+    const used = await signUp(fields);
+    const unused = await signUp({ ...fields, email: "new@example.test" });
+    expect(used).toMatchObject({
+      status: 409,
+      body: { code: "LICENSE_TAKEN" },
+    });
+    expect(unused.body).toEqual(used.body);
+
+    const unknown = { ...fields, specialtyId: crypto.randomUUID() };
+    expect((await signUp(unknown)).status).toBe(400);
+  });
+
+  it("gives a national ID only to someone with a confirmed email", async () => {
+    // Someone types another person's number, with an email they can't open.
+    await signUp({ email: "other@example.test" });
+    expect((await signUp()).status).toBe(200);
+    expect(await db.patient.count({ where: { nationalIdHash: null } })).toBe(2);
+
+    await createBrowser().get(getLinkPath(emails[1]));
+    const { id } = await findUser();
+    const patient = await db.patient.findUniqueOrThrow({
+      where: { userId: id },
+    });
+    expect(await findPatientIdByNationalId("29203141234567")).toBe(patient.id);
+
+    // The second one can still confirm, but doesn't get the number.
+    await createBrowser().get(getLinkPath(emails[0]));
+    expect(await db.user.count({ where: { emailVerified: true } })).toBe(2);
+    expect(await findPatientIdByNationalId("29203141234567")).toBe(patient.id);
   });
 
   it.each([
@@ -94,6 +213,10 @@ describe("sign-up (AUTH-02, AUTH-03)", () => {
     { accountType: undefined },
     { password: "1234567" },
     { phoneHash: "x" },
+    { nationalId: "123" },
+    { dateOfBirth: "2999-01-01" },
+    { agreesToTerms: false },
+    { accountType: "DOCTOR" },
   ])("refuses %j", async (changes) => {
     expect((await signUp(changes)).status).toBe(400);
     expect(await db.user.count()).toBe(0);
@@ -101,7 +224,7 @@ describe("sign-up (AUTH-02, AUTH-03)", () => {
 
   it("ignores a role or status in the request", async () => {
     await signUp({
-      accountType: "DOCTOR",
+      ...(await doctorFields()),
       role: "ADMIN",
       status: "APPROVED",
       emailVerified: true,

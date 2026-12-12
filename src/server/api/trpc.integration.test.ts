@@ -5,7 +5,11 @@ import { z } from "zod";
 
 import { db } from "~/server/db";
 import { clearAttempts } from "~/server/lib/ratelimit";
-import { catchEmails, createBrowser } from "~/server/test/auth-client";
+import {
+  catchEmails,
+  createBrowser,
+  signUpBody,
+} from "~/server/test/auth-client";
 import { createTestClinic } from "~/server/test/clinics";
 import { setupTestDatabase } from "~/server/test/database";
 import type { Prisma } from "../../../generated/prisma/client";
@@ -84,12 +88,10 @@ async function signUp(
 ) {
   const email = "user@example.test";
   const browser = createBrowser();
-  await browser.post("/sign-up/email", {
-    name: "Test",
-    email,
-    password: PASSWORD,
-    accountType: "PATIENT",
-  });
+  await browser.post(
+    "/sign-up/email",
+    signUpBody({ email, password: PASSWORD }),
+  );
   const user = await db.user.update({
     where: { email },
     data: { emailVerified: true, ...data },

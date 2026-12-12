@@ -4,7 +4,7 @@ import { passkey } from "@better-auth/passkey";
 import * as Sentry from "@sentry/nextjs";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
 import { after } from "next/server";
 import { z } from "zod";
@@ -14,19 +14,21 @@ import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES } from "~/i18n/config";
 import { SESSION_IDLE_SECONDS } from "~/lib/constants";
 import {
   type AccountType,
-  accountTypeSchema,
   MIN_PASSWORD_LENGTH,
+  signUpSchema,
 } from "~/schemas/auth";
 import { localeSchema } from "~/schemas/locale";
+import { ROUTES } from "~/lib/routes";
 import { db } from "~/server/db";
+import { authDb, getAuthTransaction } from "~/server/lib/auth-transaction";
 import { sendEmail } from "~/server/lib/email";
 import { logger } from "~/server/lib/logger";
 import { rateLimitPlugin } from "~/server/lib/rate-limit-plugin";
 import { getSessionExpiry } from "~/server/lib/session-expiry";
 import { signInPlugin } from "~/server/lib/sign-in-plugin";
+import { SIGN_UP_PATH, signUpPlugin } from "~/server/lib/sign-up-plugin";
+import { claimNationalId, createProfile } from "~/server/services/sign-up";
 import { AccountStatus, UserRole } from "../../generated/prisma/enums";
-
-const SIGN_UP_PATH = "/sign-up/email";
 
 const ROLE_OF = {
   PATIENT: "PATIENT",
@@ -54,7 +56,10 @@ export const auth = betterAuth({
       Sentry.captureException(err ?? new Error(message));
     },
   },
-  database: prismaAdapter(db, { provider: "postgresql", transaction: true }),
+  database: prismaAdapter(authDb, {
+    provider: "postgresql",
+    transaction: true,
+  }),
   advanced: {
     // Prisma creates the ids, so they are uuid v7 like everywhere else (DATA-02).
     database: { generateId: false },
@@ -96,8 +101,9 @@ export const auth = betterAuth({
         to: user.email,
         locale: getLocale(user),
         template: "verifyEmail",
-        link: url,
+        link: withCallback(url, `${ROUTES.signIn}?email=confirmed`),
       }),
+    afterEmailVerification: ({ id }) => claimNationalId(id),
   },
   user: {
     // `input: false` keeps these out of sign-up and profile requests: only the server sets them.
@@ -151,9 +157,7 @@ export const auth = betterAuth({
             return;
           }
           // Only these three can be chosen, so nobody can sign up as an admin (AUTH-02).
-          const type = accountTypeSchema.parse(
-            (ctx.body as { accountType: unknown }).accountType,
-          );
+          const { accountType: type } = signUpSchema.parse(ctx.body);
           return {
             data: {
               role: ROLE_OF[type],
@@ -164,6 +168,19 @@ export const auth = betterAuth({
                 .parse(ctx.getCookie(LOCALE_COOKIE)),
             },
           };
+        },
+      },
+    },
+    account: {
+      create: {
+        // A hook that runs after the user is saved would be too late to undo it.
+        before: async ({ userId }, ctx) => {
+          if (ctx?.path === SIGN_UP_PATH)
+            await createProfile(
+              getAuthTransaction(),
+              userId,
+              signUpSchema.parse(ctx.body),
+            );
         },
       },
     },
@@ -194,14 +211,6 @@ export const auth = betterAuth({
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       const body = ctx.body as Record<string, unknown> | undefined;
-      if (
-        ctx.path === SIGN_UP_PATH &&
-        !accountTypeSchema.safeParse(body?.accountType).success
-      )
-        throw new APIError("BAD_REQUEST", {
-          code: "INVALID_ACCOUNT_TYPE",
-          message: "Choose PATIENT, DOCTOR or CLINIC",
-        });
       // Always, whatever the request says (AUTH-10).
       if (ctx.path === "/change-password")
         return { context: { body: { ...body, revokeOtherSessions: true } } };
@@ -228,14 +237,22 @@ export const auth = betterAuth({
       }
     }),
   },
-  // signInPlugin must stay after twoFactor.
+  // signInPlugin must stay after twoFactor, and signUpPlugin after rateLimitPlugin.
   plugins: [
     twoFactor({ issuer: "Atmen" }),
     passkey(),
     signInPlugin(),
     rateLimitPlugin(),
+    signUpPlugin(),
   ],
 });
+
+/** Where the link leads in the end, whatever page asked for the email. */
+function withCallback(link: string, path: string) {
+  const url = new URL(link);
+  url.searchParams.set("callbackURL", path);
+  return url.toString();
+}
 
 function getLocale(user: object) {
   return localeSchema

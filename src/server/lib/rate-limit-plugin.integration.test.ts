@@ -6,6 +6,7 @@ import {
   catchEmails,
   createBrowser,
   type SentEmail,
+  signUpBody,
 } from "~/server/test/auth-client";
 import { setupTestDatabase } from "~/server/test/database";
 
@@ -25,12 +26,10 @@ const from = (ip: string) => createBrowser({ "X-Forwarded-For": ip });
 const ATTEMPTS = Array.from({ length: MAX_ATTEMPTS }, (_, index) => index);
 
 async function createAccount(email: string) {
-  await from("198.51.100.200").post("/sign-up/email", {
-    name: "Test",
-    email,
-    password: PASSWORD,
-    accountType: "PATIENT",
-  });
+  await from("198.51.100.200").post(
+    "/sign-up/email",
+    signUpBody({ email, password: PASSWORD }),
+  );
   return db.user.update({ where: { email }, data: { emailVerified: true } });
 }
 
@@ -131,12 +130,10 @@ describe("attempt limits (AUTH-07)", () => {
   it("limits new accounts and reset links from one address", async () => {
     const browser = createBrowser();
     const signUp = (index: number) =>
-      browser.post("/sign-up/email", {
-        name: "Test",
-        email: `new${index}@example.test`,
-        password: PASSWORD,
-        accountType: "PATIENT",
-      });
+      browser.post(
+        "/sign-up/email",
+        signUpBody({ email: `new${index}@example.test` }),
+      );
     const reset = () =>
       browser.post("/reset-password", {
         token: "guess",
