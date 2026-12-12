@@ -26,7 +26,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:test": "prisma migrate deploy --config prisma.test.config.ts",
-    "db:seed": "prisma db seed",
+    "db:seed": "prisma db seed --",
     "postinstall": "prisma generate",
     "prepare": "husky"
   },
@@ -67,6 +67,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.8",

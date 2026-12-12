@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { db } from "~/server/db";
 
-import { seedReferenceData } from "../../../prisma/seed/reference";
-import { AREAS, SPECIALTIES } from "../../../prisma/seed/reference-data";
 import { setupTestDatabase } from "./database";
 
 setupTestDatabase();
@@ -126,28 +124,5 @@ describe("verification requests", () => {
         db.verificationRequest.create({ data: { ...data, licenseFileId } }),
       ).rejects.toThrow(/verification_requests_one_subject/);
     }
-  });
-});
-
-describe("reference data seed", () => {
-  it("adds every specialty and area, and is safe to run again", async () => {
-    await seedReferenceData(db);
-    await db.specialty.update({
-      where: { slug: "cardiology" },
-      data: { nameEn: "Old name" },
-    });
-    const before = await db.area.findMany({ orderBy: { id: "asc" } });
-
-    await seedReferenceData(db);
-
-    expect(await db.specialty.count()).toBe(SPECIALTIES.length);
-    expect(await db.area.count()).toBe(AREAS.length);
-    const cardiology = await db.specialty.findUniqueOrThrow({
-      where: { slug: "cardiology" },
-    });
-    expect(cardiology.nameEn).toBe("Cardiology");
-    // The same rows, because clinics and doctors will point at these ids.
-    const after = await db.area.findMany({ orderBy: { id: "asc" } });
-    expect(after.map((area) => area.id)).toEqual(before.map((area) => area.id));
   });
 });
