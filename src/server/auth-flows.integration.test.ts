@@ -5,6 +5,7 @@ import { env } from "~/env";
 import { SESSION_IDLE_SECONDS } from "~/lib/constants";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
+import { clearAttempts } from "~/server/lib/ratelimit";
 import { changeUserRole, suspendUser } from "~/server/services/account";
 import {
   catchEmails,
@@ -31,6 +32,7 @@ const ACTOR = {
 
 let emails: SentEmail[];
 beforeEach(() => {
+  clearAttempts();
   emails = catchEmails();
 });
 afterEach(() => {
@@ -150,6 +152,15 @@ describe("sign-in", () => {
 
   it("gives one answer for every failure (AUTH-09)", async () => {
     await createAccount();
+    // More failures than one address or account may have.
+    const signIn = (_browser?: undefined, changes: object = {}) => {
+      clearAttempts();
+      return createBrowser().post("/sign-in/email", {
+        email: EMAIL,
+        password: PASSWORD,
+        ...changes,
+      });
+    };
     const failures = [
       await signIn(undefined, { password: "wrong password" }),
       await signIn(undefined, { email: "nobody@example.test" }),

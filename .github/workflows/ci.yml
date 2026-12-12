@@ -43,6 +43,8 @@ jobs:
       BETTER_AUTH_URL: http://localhost:3000
       RESEND_API_KEY: ci-placeholder
       EMAIL_FROM: Atmen <no-reply@example.test>
+      UPSTASH_REDIS_REST_URL: http://localhost:8079
+      UPSTASH_REDIS_REST_TOKEN: ci-placeholder
       # Base64 of "ci-placeholder-encryption-key---" and "ci-placeholder-hmac-key---------".
       ENCRYPTION_KEY_V1: Y2ktcGxhY2Vob2xkZXItZW5jcnlwdGlvbi1rZXktLS0=
       HMAC_KEY: Y2ktcGxhY2Vob2xkZXItaG1hYy1rZXktLS0tLS0tLS0=

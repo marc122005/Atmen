@@ -32,6 +32,9 @@ export const env = createEnv({
     RESEND_API_KEY: z.string().min(1),
     /** Such as `Atmen <no-reply@example.com>`. Resend only sends from a domain verified there. */
     EMAIL_FROM: z.string().includes("@"),
+    /** Counts attempts (src/server/lib/ratelimit.ts). Only used in production. */
+    UPSTASH_REDIS_REST_URL: z.url({ protocol: /^https?$/ }),
+    UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
     /** Encrypts sensitive fields (src/server/lib/encryption.ts). Without it that data is lost (ENV-04). */
     ENCRYPTION_KEY_V1: encryptionKey,
     /** Makes encrypted fields searchable. Changing it breaks every search and unique check. */

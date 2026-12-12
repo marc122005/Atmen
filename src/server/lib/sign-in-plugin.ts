@@ -32,7 +32,7 @@ const isSignInFailure = (body: unknown) =>
   body.code === FAILED_CODE;
 
 /** Set while someone has given their password but not their code yet. */
-const getPendingSignIn = (ctx: Context) =>
+export const getPendingSignIn = (ctx: Context) =>
   ctx.getSignedCookie(
     ctx.context.createAuthCookie("two_factor").name,
     ctx.context.secret,

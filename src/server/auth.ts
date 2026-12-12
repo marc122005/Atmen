@@ -21,6 +21,7 @@ import { localeSchema } from "~/schemas/locale";
 import { db } from "~/server/db";
 import { sendEmail } from "~/server/lib/email";
 import { logger } from "~/server/lib/logger";
+import { rateLimitPlugin } from "~/server/lib/rate-limit-plugin";
 import { getSessionExpiry } from "~/server/lib/session-expiry";
 import { signInPlugin } from "~/server/lib/sign-in-plugin";
 import { AccountStatus, UserRole } from "../../generated/prisma/enums";
@@ -61,6 +62,17 @@ export const auth = betterAuth({
     disableOriginCheck: false,
     // Emails go out after the answer. Otherwise a slower answer would show that an email has an account.
     backgroundTasks: { handler: (task) => after(task) },
+  },
+  rateLimit: {
+    // rateLimitPlugin does these. Better Auth's own limit is 3 in 10 seconds per IP address, which people
+    // signing in together in one clinic would reach. It stays on for everything else.
+    customRules: {
+      "/sign-in/*": false,
+      "/sign-up/*": false,
+      "/request-password-reset": false,
+      "/send-verification-email": false,
+      "/two-factor/verify-*": false,
+    },
   },
   emailAndPassword: {
     enabled: true,
@@ -217,7 +229,12 @@ export const auth = betterAuth({
     }),
   },
   // signInPlugin must stay after twoFactor.
-  plugins: [twoFactor({ issuer: "Atmen" }), passkey(), signInPlugin()],
+  plugins: [
+    twoFactor({ issuer: "Atmen" }),
+    passkey(),
+    signInPlugin(),
+    rateLimitPlugin(),
+  ],
 });
 
 function getLocale(user: object) {
