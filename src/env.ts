@@ -20,8 +20,13 @@ export const env = createEnv({
     SUPABASE_URL: z.url({ protocol: /^https?$/ }),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   },
-  client: {},
-  experimental__runtimeEnv: {},
+  client: {
+    /** Public by design: it can only send errors, not read them. Without it Sentry is off. */
+    NEXT_PUBLIC_SENTRY_DSN: z.url({ protocol: /^https?$/ }).optional(),
+  },
+  experimental__runtimeEnv: {
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  },
   emptyStringAsUndefined: true,
   onValidationError: (issues) => {
     const details = issues

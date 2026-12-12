@@ -76,9 +76,14 @@ export default defineConfig(
     linterOptions: { reportUnusedDisableDirectives: true },
     rules: {
       "import/no-anonymous-default-export": "off",
-      // CODE-08: no console.log. Tighten to a full ban once the pino logger lands (task 0.6).
-      "no-console": ["error", { allow: ["warn", "error"] }],
+      // CODE-08: use the logger in src/server/lib/logger.ts.
+      "no-console": "error",
     },
+  },
+  {
+    // The one place that touches the console, to keep private data out of it.
+    files: ["src/server/lib/console-guard*.ts"],
+    rules: { "no-console": "off" },
   },
   prettier,
 );

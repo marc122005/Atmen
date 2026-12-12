@@ -186,7 +186,7 @@ src/
 
 4. **`PRIV-04` ممنوع:** أي بيانات شخصية أو طبية في الـ logs أو Sentry: الاسم، الرقم القومي، الموبايل، الإيميل، التشخيص، نتايج التحاليل. بنسجل الـ IDs بس. وده متطبق كده:
    - logger واحد للمشروع (pino) فيه `redact` للحقول الحساسة.
-   - Sentry بـ `sendDefaultPii: false`، و `beforeSend` بيمسح الـ request bodies والـ inputs.
+   - Sentry بـ `dataCollection` كله مقفول (`sendDefaultPii` اتشال من Sentry 11)، و `beforeSend` بيبعت الحقول الآمنة بس من غير رسالة الـ error. الإعدادات في `src/lib/sentry-options.ts`.
    - ممنوع log للـ input الكامل بتاع أي tRPC procedure.
 5. **`PRIV-05` ممنوع:** بيانات شخصية في الـ URL (زي MRN أو رقم قومي في query string). الـ URLs بتتسجل في logs و browser history.
 

@@ -1,0 +1,30 @@
+/** Limits and durations used in more than one place (CODE-09). */
+
+const MINUTE = 60;
+const DAY = 24 * 60 * MINUTE;
+const MB = 1024 * 1024;
+
+/** Times are stored in UTC, and shown and entered in Egypt's time (TIME-06). */
+export const TIME_ZONE = "Africa/Cairo";
+
+/** Idle time before the server signs a user out (AUTH-05). */
+export const SESSION_IDLE_SECONDS = {
+  ADMIN: 15 * MINUTE,
+  DOCTOR: 30 * MINUTE,
+  CLINIC_OWNER: 30 * MINUTE,
+  CLINIC_STAFF: 30 * MINUTE,
+  PATIENT: 7 * DAY,
+} as const;
+
+/** Largest upload for each kind of file (FILE-04). The buckets use the same limits (FILE-05). */
+export const MAX_FILE_BYTES = {
+  medicalRecord: 10 * MB,
+  avatar: 2 * MB,
+  license: 10 * MB,
+} as const;
+
+/** How long a link to view or download a file works (FILE-06). */
+export const SIGNED_VIEW_URL_TTL_SECONDS = 5 * MINUTE;
+
+/** Most rows a list endpoint returns at once (API-06). */
+export const MAX_PAGE_SIZE = 50;

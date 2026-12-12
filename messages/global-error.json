@@ -1,0 +1,12 @@
+{
+  "ar": {
+    "title": "حصلت مشكلة",
+    "body": "المشكلة مش من عندك. جرّب تاني، ولو فضلت موجودة ارجع بعد كام دقيقة.",
+    "retry": "حاول تاني"
+  },
+  "en": {
+    "title": "Something went wrong",
+    "body": "It's not you. Try again, and if it keeps happening, come back in a few minutes.",
+    "retry": "Try again"
+  }
+}

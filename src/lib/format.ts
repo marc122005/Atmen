@@ -1,7 +1,6 @@
 import type { Locale } from "~/i18n/config";
 
-/** Times are stored in UTC and always shown in Egypt's time (TIME-06). */
-export const DISPLAY_TIME_ZONE = "Africa/Cairo";
+import { TIME_ZONE } from "./constants";
 
 /**
  * ar: "nu-latn" keeps Western digits (12,450), like the approved screens and printed lab reports.
@@ -65,7 +64,7 @@ function formatInCairo(
 ) {
   return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     ...options,
-    timeZone: DISPLAY_TIME_ZONE,
+    timeZone: TIME_ZONE,
   }).format(date);
 }
 

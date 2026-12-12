@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -12,4 +13,9 @@ const config: NextConfig = {
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-export default withNextIntl(config);
+export default withSentryConfig(withNextIntl(config), {
+  telemetry: false,
+  // Uploading source maps needs a Sentry token, so it is set up with the deployment.
+  sourcemaps: { disable: true },
+  silent: true,
+});
