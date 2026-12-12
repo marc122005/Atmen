@@ -6,7 +6,7 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
-    seed: "tsx prisma/seed.ts",
+    seed: "tsx prisma/seed/index.ts",
   },
   datasource: {
     // Migrations need a session, so they use DIRECT_URL and not the transaction pooler.
