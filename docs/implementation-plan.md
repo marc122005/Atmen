@@ -275,7 +275,7 @@ Use it in a small patient service for national ID and phone.
 
 ```text
 Create src/server/lib/audit.ts with writeAudit({ actorUserId, actorRole, action, patientId?, resourceType, resourceId?, ip, userAgent, metadata }) (AUDIT-02). metadata must never contain medical text: validate it with a Zod schema of allowed keys.
-Add an optional hash chain field (hash of previous entry). Add a monthly job function createNextAuditPartition() (we will schedule it later).
+Add an optional hash chain field (hash of previous entry). Add a monthly job function createNextAuditPartition() (we will schedule it later). It calls the SQL function create_audit_log_partition(day) from task 1.5, and reports an error if audit_logs_default is not empty.
 Tests: entry is written, metadata with forbidden keys is rejected.
 ```
 

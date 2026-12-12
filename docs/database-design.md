@@ -235,17 +235,18 @@ erDiagram
 
 | الجدول | الأعمدة | المفاتيح والـ constraints |
 | --- | --- | --- |
-| `consents` | patient\_id, grantee\_type (`grantee_type`), grantee\_doctor\_id?, grantee\_clinic\_id?, requested\_by\_id, status (`consent_status`), scopes (`record_scope[]`), purpose?, requested\_duration\_days?, requested\_at, responded\_at?, starts\_at?, expires\_at?, revoked\_at?, revoked\_by\_id?, revoke\_reason?, deleted\_at? | PK id · FK → patients, doctors, clinics · FK requested\_by\_id, revoked\_by\_id → users · CHECK grantee واحد بس حسب grantee\_type · CHECK expires\_at > starts\_at · partial UQ (patient\_id, grantee\_doctor\_id) و (patient\_id, grantee\_clinic\_id) WHERE status IN ('REQUESTED','ACTIVE') AND deleted\_at IS NULL · IDX (grantee\_doctor\_id, status, expires\_at) · IDX (patient\_id, status) |
-| `emergency_profiles` | patient\_id, blood\_type?, resuscitation\_status (`resuscitation_status`), baseline\_conditions?, notes?, qr\_token\_hash, nfc\_tag\_id?, verified\_by\_doctor\_id?, verified\_at? | PK/FK patient\_id → patients · FK verified\_by\_doctor\_id → doctors · UQ qr\_token\_hash · UQ nfc\_tag\_id |
+| `consents` | patient\_id, grantee\_type (`grantee_type`), grantee\_doctor\_id?, grantee\_clinic\_id?, requested\_by\_id, status (`consent_status`), scopes (`record_scope[]`), purpose?, requested\_duration\_days?, requested\_at, responded\_at?, starts\_at?, expires\_at?, revoked\_at?, revoked\_by\_id?, revoke\_reason?, deleted\_at? | PK id · FK → patients, doctors, clinics · FK requested\_by\_id, revoked\_by\_id → users · CHECK grantee واحد بس حسب grantee\_type · CHECK expires\_at > starts\_at · CHECK starts\_at و expires\_at موجودين لو status = ACTIVE · partial UQ (patient\_id, grantee\_doctor\_id) و (patient\_id, grantee\_clinic\_id) WHERE status IN ('REQUESTED','ACTIVE') AND deleted\_at IS NULL · IDX (grantee\_doctor\_id, status, expires\_at) · IDX (grantee\_clinic\_id, status, expires\_at) · IDX (patient\_id, status) |
+| `emergency_profiles` | patient\_id, blood\_type?, resuscitation\_status (`resuscitation_status`), organ\_donor?, baseline\_conditions?, notes?, qr\_token\_hash, qr\_token\_enc, nfc\_tag\_id?, verified\_by\_doctor\_id?, verified\_at? | PK/FK patient\_id → patients · FK verified\_by\_doctor\_id → doctors · UQ qr\_token\_hash · UQ nfc\_tag\_id |
 | `emergency_contacts` | patient\_id, name, relationship, phone\_enc, priority | PK id · FK → patients · IDX patient\_id |
-| `break_glass_accesses` | patient\_id, accessor\_user\_id?, accessor\_name?, accessor\_license?, method (`break_glass_method`), reason, started\_at, expires\_at, ip?, user\_agent?, review\_status (`review_status`), reviewed\_by\_id?, reviewed\_at?, review\_notes? | PK id · FK → patients · FK accessor\_user\_id, reviewed\_by\_id → users · CHECK expires\_at > started\_at · IDX (patient\_id, started\_at) · IDX review\_status |
+| `break_glass_accesses` | patient\_id, accessor\_user\_id?, accessor\_name?, accessor\_license?, method (`break_glass_method`), reason, started\_at, expires\_at, ip?, user\_agent?, review\_status (`review_status`), reviewed\_by\_id?, reviewed\_at?, review\_notes? | PK id · FK → patients · FK accessor\_user\_id, reviewed\_by\_id → users · CHECK expires\_at > started\_at · CHECK accessor\_user\_id أو accessor\_name موجود · IDX (patient\_id, started\_at) · IDX review\_status |
 | `audit_logs` | created\_at, actor\_user\_id?, actor\_role?, action (`audit_action`), patient\_id?, clinic\_id?, resource\_type, resource\_id?, ip (inet)?, user\_agent?, metadata (jsonb), prev\_hash?, hash? | PK (id, created\_at) · مفيش FKs · partitioned شهرياً على created\_at · trigger بيرفض UPDATE و DELETE · IDX (patient\_id, created\_at) · IDX (actor\_user\_id, created\_at) · مفيش updated\_at |
 
 - **الـ consent بيتقفل وقت الطلب** مش بالـ cron: `assertConsent` بيتأكد من `status = ACTIVE` و `expires_at > now()` وإن الـ scope جوه `scopes` (`AUTHZ-03`، `JOB-03`).
+- **الـ consent المنتهي** بيفضل `ACTIVE` في الداتابيز لحد ما حالته تتغيّر، فالـ consent service لازم يخليه `EXPIRED` الأول قبل ما يعمل طلب جديد لنفس الدكتور، وإلا الـ partial unique هيرفضه.
 - **`audit_logs` مالوش FKs** عن قصد: السجل لازم يفضل زي ما هو حتى لو الـ user أو المريض اتقفل، والـ FK على جدول partitioned كبير بيبطّأ كل insert.
 - **الـ PK فيه `created_at`** لأن Postgres بيشترط إن الـ partition key يبقى جزء من أي primary key أو unique على جدول partitioned.
 - **`break_glass_accesses`** بيقبل accessor من غير حساب (مسعف عمل scan للـ QR)، فـ `accessor_name` و `accessor_license` بيتكتبوا ساعتها. الوصول بيدي الـ Emergency Profile بس وبينتهي عند `expires_at` (`AUDIT-07`، `AUDIT-08`).
-- **الـ QR** بيحمل token عشوائي، وإحنا بنحفظ الـ hash بتاعه بس، فلو الداتابيز اتسرّبت محدش يقدر يطلّع منها QR شغال.
+- **الـ QR** بيحمل token عشوائي. بنحفظ الـ hash بتاعه عشان نلاقي الكارت بعد الـ scan، ونسخة متشفّرة (`qr_token_enc`) عشان المريض يقدر يشوف الـ QR بتاعه تاني. لو الداتابيز اتسرّبت من غير الـ encryption key، محدش يقدر يطلّع منها QR شغال.
 
 ### 7. الـ AI (Phase 4)
 
@@ -442,28 +443,35 @@ CREATE TABLE audit_logs (
   PRIMARY KEY (id, created_at)
 ) PARTITION BY RANGE (created_at);
 
-CREATE TABLE audit_logs_2026_12 PARTITION OF audit_logs
-  FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');
-
 CREATE INDEX ON audit_logs (patient_id, created_at);
 CREATE INDEX ON audit_logs (actor_user_id, created_at);
 
 -- Insert-only, enforced by the database (AUDIT-03).
-CREATE FUNCTION forbid_audit_change() RETURNS trigger AS $$
+CREATE FUNCTION forbid_audit_change() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
   RAISE EXCEPTION 'audit_logs is insert-only';
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE TRIGGER audit_logs_insert_only
   BEFORE UPDATE OR DELETE ON audit_logs
   FOR EACH ROW EXECUTE FUNCTION forbid_audit_change();
 
--- The app's DB role can only add and read rows.
-REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM app_user;
+-- The app's DB user can only add and read rows. Also stops TRUNCATE, which the trigger can't.
+REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM CURRENT_USER;
+
+-- create_audit_log_partition(day) creates the month's table and locks it the same way.
+-- The migration calls it for this month and the next two.
+SELECT create_audit_log_partition('2026-12-01');
+
+-- Catches entries of a month without a table.
+CREATE TABLE audit_logs_default PARTITION OF audit_logs DEFAULT;
 ```
 
-الـ partition بتاع الشهر الجاي بيتعمل من الـ cron الشهري (`JOB-04`). الـ `REVOKE` موجود لأن الـ trigger مابيمسكش `TRUNCATE`.
+- الـ partition بتاع الشهر الجاي بيتعمل من الـ cron الشهري (`JOB-04`) بنفس الـ function. كل partition لازم يتقفل لوحده، لأن صلاحيات `audit_logs` مابتنتقلش للـ partitions لو حد استخدمها مباشرةً.
+- `audit_logs_default` المفروض يفضل فاضي. لو الـ cron ماشتغلش الـ entries بتروح له بدل ما التطبيق يقف. بس طول ما فيه entries لشهر معيّن، الـ partition بتاع الشهر ده مش هيتعمل، فالـ job لازم ينبّه لو لقاه مش فاضي.
+- الـ app والـ migrations بيستخدموا نفس الـ user (`prisma`) وهو صاحب الجدول، فالقفل ده بيحمي من الغلط ومن الـ SQL injection، مش من حد معاه تحكم كامل في الـ user. فصل الـ user بتاع الـ app عن بتاع الـ migrations يتعمل مع إعداد الـ production.
 
 ### Partial unique indexes
 
@@ -561,7 +569,7 @@ CREATE TRIGGER diagnoses_no_edit BEFORE UPDATE OR DELETE ON diagnoses
 | الـ login بالموبايل | الـ phone plugin بتاع Better Auth بيحفظ الرقم من غير تشفير، و `PRIV-03` بيقول متشفّر + blind index | اتحسم 2026-12-12 (`decisions.md` #1): الـ login بالإيميل بس، والموبايل متشفّر ويُستخدم للـ OTP. الـ login بالموبايل متأجل | Steven |
 | دكتور عنده عيادة خاصة | الـ role بتاعه DOCTOR، بس محتاج يدير فلوس ومواعيد عيادة | اتحسم 2026-12-12 (`decisions.md` #2): يسجّل العيادة من الـ Doctor Portal، ويبقى `clinic_members.member_role = OWNER` من غير ما الـ `users.role` يتغير | الفريق |
 | حالات الـ exclusion constraint | `TIME-01` فيه REQUESTED و CONFIRMED بس | اتحسم 2026-12-12 (`decisions.md` #3): ضفنا CHECKED\_IN و IN\_PROGRESS، والقاعدة اتحدّثت في الـ Engineering Rules | Steven أو Youssef |
-| Prisma والـ partitions | Prisma مابيدعمش partitioning، وممكن `migrate dev` يشوف الـ partitions كـ drift | نجرّب في أول أسبوع. لو طلع drift، نشيل `audit_logs` من الـ schema ونكتب فيه بـ TypedSQL من `server/lib/audit.ts` | Youssef |
+| Prisma والـ partitions | Prisma مابيدعمش partitioning، وممكن `migrate dev` يشوف الـ partitions كـ drift | اتجرّب في task 1.5 (`decisions.md` #13): مفيش drift، فـ `audit_logs` فاضل في الـ schema عادي | Youssef |
 | الـ embedding model | بيحدد `vector(n)`، وتغييره بعدين معناه re-embedding لكل الـ chunks | اتحسم 2026-12-12 (`decisions.md` #6): BGE-M3 جوه خدمة الـ Python، و `vector(1024)` | Paula و John |
 | مزوّد الـ telehealth | `video_sessions.provider` محتاج خدمة محددة للفيديو المشفّر | يتاخد قرار قبل شاشة Video visit في Phase 4 | Marc |
 | حجز الأوض | مفيش حاجة بتمنع دكتورين ياخدوا نفس الأوضة في نفس الوقت | اتحسم 2026-12-12 (`decisions.md` #4): متأجل، والـ UI بيعرض تحذير بس | الفريق |
