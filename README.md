@@ -10,7 +10,7 @@ AI-powered healthcare platform connecting patients, doctors, clinics and adminis
 ## How we build
 - The task plan is `docs/implementation-plan.md`. Work one task at a time, in order, one Claude Code session per task.
 - Paste the task's prompt, ask for a plan first, approve, then let it build.
-- After each task: `pnpm typecheck && pnpm lint && pnpm test`, check the screen in Arabic and English, commit, tick the checklist.
+- After each task: `pnpm typecheck && pnpm lint && pnpm test`, plus `pnpm test:integration` (needs `pnpm db:start`) and `pnpm test:e2e`, check the screen in Arabic and English, commit, tick the checklist.
 - `CLAUDE.md` holds the rules every session reads. Full rules: `docs/engineering-rules.md`.
 
 ## Docs
