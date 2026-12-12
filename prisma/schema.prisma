@@ -1656,6 +1656,8 @@ model AuditLog {
   hash         String?
 
   @@id([id, createdAt])
+  /// Finds the newest entry, which the next one continues from (AUDIT-05).
+  @@index([createdAt])
   @@index([patientId, createdAt])
   @@index([actorUserId, createdAt])
   @@map("audit_logs")
