@@ -1,0 +1,10 @@
+// Models are added from Phase 1. Conventions: docs/engineering-rules.md section 8 (DATA-01..08).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

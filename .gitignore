@@ -1,0 +1,43 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# build
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# env files (never commit secrets - GIT-08)
+.env
+.env.*
+!.env.example
+
+# testing
+playwright-report/
+test-results/
+blob-report/
+
+# python ai-service
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# database dumps / backups
+*.dump
+*.sql.gz
+backups/
+
+# misc
+.DS_Store
+Thumbs.db
+*.log
+.vercel
+.idea/
+.claude/settings.local.json
