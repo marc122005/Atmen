@@ -1,0 +1,109 @@
+import { addHours, addMinutes, isValid } from "date-fns";
+import { formatInTimeZone, getTimezoneOffset } from "date-fns-tz";
+
+import { TIME_ZONE } from "./constants";
+
+/**
+ * The only file that does time math (TIME-08). It never reads the server's time zone (TIME-09).
+ *
+ * Dates are "2026-09-18" and times are "17:00", both on the clock in Cairo.
+ */
+
+const END_OF_DAY = "24:00";
+
+/** What the calendar and clock in Cairo show at that moment. `weekday` is 0 for Sunday to 6 for Saturday. */
+export function toCairo(instant: Date) {
+  const [date = "", time = "", isoWeekday] = formatInTimeZone(
+    instant,
+    TIME_ZONE,
+    "yyyy-MM-dd HH:mm i",
+  ).split(" ");
+
+  return { date, time, weekday: Number(isoWeekday) % 7 };
+}
+
+/**
+ * The moment when the clock in Cairo shows this date and time.
+ *
+ * Egypt changes its clocks at midnight, which leaves two special hours a year:
+ * - Spring: 00:00–00:59 does not exist, so the result is one hour later (00:30 → 01:30).
+ * - Autumn: 23:00–23:59 happens twice, so the result is the first one.
+ *
+ * date-fns-tz `fromZonedTime` is not used because in spring it returns the evening before.
+ */
+export function fromCairoLocal(date: string, time: string) {
+  const clock = `${date} ${time}`;
+  const asUtc = new Date(`${date}T${time}:00Z`);
+  // The second check rejects dates that JavaScript rolls over, such as 30 February.
+  if (!isValid(asUtc) || asUtc.toISOString().slice(0, 16) !== `${date}T${time}`)
+    throw new RangeError("Expected a real date (YYYY-MM-DD) and time (HH:mm)");
+
+  // The offset is different on each side of a clock change, so try the earlier one first.
+  const candidates = [-24, 24].map((hours) => {
+    const offset = getTimezoneOffset(TIME_ZONE, addHours(asUtc, hours));
+    return new Date(asUtc.getTime() - offset);
+  });
+  const exact = candidates.find((candidate) => {
+    const cairo = toCairo(candidate);
+    return `${cairo.date} ${cairo.time}` === clock;
+  });
+
+  return exact ?? candidates[0]!;
+}
+
+/** The first moment of the day in Cairo that contains `instant`. */
+export const startOfCairoDay = (instant: Date) =>
+  fromCairoLocal(toCairo(instant).date, "00:00");
+
+/** Calendar arithmetic in UTC, which has no clock changes. */
+const nextDate = (date: string) =>
+  addHours(new Date(`${date}T00:00:00Z`), 24)
+    .toISOString()
+    .slice(0, 10);
+
+type WorkingHours = {
+  date: string;
+  startTime: string;
+  /** "24:00" means until the end of the day. */
+  endTime: string;
+  slotMinutes: number;
+  /** Break after each visit. It is part of `endsAt`, so it can't be booked either (TIME-02). */
+  bufferMinutes?: number;
+};
+
+/** Splits one day's working hours into bookable slots. The last visit ends by `endTime`. */
+export function cairoSlots({
+  date,
+  startTime,
+  endTime,
+  slotMinutes,
+  bufferMinutes = 0,
+}: WorkingHours) {
+  const isWholeMinutes =
+    Number.isInteger(slotMinutes) && Number.isInteger(bufferMinutes);
+  if (!isWholeMinutes || slotMinutes <= 0 || bufferMinutes < 0)
+    throw new RangeError("Slot and buffer must be whole, positive minutes");
+  // Both are "HH:mm", so text order is time order.
+  if (startTime >= endTime)
+    throw new RangeError("Working hours must end after they start");
+
+  const closesAt =
+    endTime === END_OF_DAY
+      ? fromCairoLocal(nextDate(date), "00:00")
+      : fromCairoLocal(date, endTime);
+
+  const slots: { startsAt: Date; endsAt: Date }[] = [];
+  let startsAt = fromCairoLocal(date, startTime);
+  while (addMinutes(startsAt, slotMinutes) <= closesAt) {
+    const endsAt = addMinutes(startsAt, slotMinutes + bufferMinutes);
+    if (!isRepeatedHour(startsAt)) slots.push({ startsAt, endsAt });
+    startsAt = endsAt;
+  }
+  return slots;
+}
+
+/** The second 23:00–23:59 in autumn. A patient could not tell it from the first, so it is not bookable. */
+function isRepeatedHour(instant: Date) {
+  const { date, time } = toCairo(instant);
+  return fromCairoLocal(date, time) < instant;
+}
