@@ -2,11 +2,11 @@ import "server-only";
 
 import * as Sentry from "@sentry/nextjs";
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
 
 import { env } from "~/env";
 import { blindIndex } from "~/server/lib/encryption";
 import { logger } from "~/server/lib/logger";
+import { createRedis } from "~/server/lib/redis";
 
 /** Attempts allowed for each kind of action, per account and per IP address (AUTH-07). */
 export const MAX_ATTEMPTS = 5;
@@ -25,12 +25,7 @@ type Store = {
 
 function createRedisStore(): Store {
   const limiter = new Ratelimit({
-    redis: new Redis({
-      url: env.UPSTASH_REDIS_REST_URL,
-      token: env.UPSTASH_REDIS_REST_TOKEN,
-      enableTelemetry: false,
-      retry: { retries: 1 },
-    }),
+    redis: createRedis(),
     limiter: Ratelimit.slidingWindow(MAX_ATTEMPTS, `${WINDOW_MINUTES} m`),
     prefix: "atmen:ratelimit",
     timeout: REDIS_TIMEOUT_MS,
