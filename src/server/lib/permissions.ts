@@ -10,7 +10,7 @@ import type {
  * feature that needs it. It never replaces `assertConsent` for a patient's data (AUTHZ-03).
  */
 const PERMISSIONS = {
-  PATIENT: ["consents:manage"],
+  PATIENT: ["consents:manage", "records:upload"],
   DOCTOR: ["records:create", "consents:request"],
   CLINIC_OWNER: ["members:manage", "patients:check-in"],
   CLINIC_STAFF: ["patients:check-in"],

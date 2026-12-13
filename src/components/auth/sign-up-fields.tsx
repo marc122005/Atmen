@@ -1,13 +1,11 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useId } from "react";
 import type { Control } from "react-hook-form";
 
 import type { SignUpInput } from "~/components/auth/sign-up-form";
+import { FileUpload } from "~/components/forms/file-upload";
 import { FormField, TextField } from "~/components/forms/form-field";
-import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -236,7 +234,6 @@ export function ClinicFields({
 
 function LicenseFields({ control }: FieldsProps) {
   const t = useTranslations("auth");
-  const fileId = useId();
   return (
     <>
       <TextField
@@ -247,16 +244,21 @@ function LicenseFields({ control }: FieldsProps) {
         label={t("fields.licenseNumber.label")}
         error={t("fields.licenseNumber.error")}
       />
-      {/* Task 2.7 adds file uploads and turns this on. */}
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={fileId}>{t("signUp.licenseFile")}</Label>
-        <Input
-          id={fileId}
-          disabled
-          value={t("signUp.licenseFileNote")}
-          readOnly
-        />
-      </div>
+      <FormField
+        control={control}
+        name="licenseFile"
+        label={t("fields.licenseFile.label")}
+        error={t("fields.licenseFile.error")}
+      >
+        {({ field: { value, onChange }, a11y }) => (
+          <FileUpload
+            {...a11y}
+            kind="LICENSE"
+            value={String(value ?? "")}
+            onChange={onChange}
+          />
+        )}
+      </FormField>
     </>
   );
 }

@@ -70,10 +70,12 @@ export const signUpBody = (changes: object = {}) => ({
 
 export type SentEmail = { to: string; subject: string; text: string };
 
-/** Catches emails instead of sending them. Call inside beforeEach. */
+/** Catches emails instead of sending them. Files still go to the local storage. Call inside beforeEach. */
 export function catchEmails() {
   const sent: SentEmail[] = [];
-  vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+  const realFetch = globalThis.fetch;
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+    if (String(url).startsWith(env.SUPABASE_URL)) return realFetch(url, init);
     sent.push(JSON.parse(init.body as string) as SentEmail);
     return Promise.resolve(new Response("{}"));
   });

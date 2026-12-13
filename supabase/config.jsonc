@@ -139,15 +139,25 @@
     // The maximum file size allowed (e.g. "5MB", "500KB").
     "file_size_limit": "50MiB",
 
-    // Uncomment to configure local storage buckets
-    // "buckets": {
-    //   "images": {
-    //     "public": false,
-    //     "file_size_limit": "50MiB",
-    //     "allowed_mime_types": ["image/png", "image/jpeg"],
-    //     "objects_path": "./images"
-    //   }
-    // },
+    // Atmen: all private (FILE-01), with the limits of src/schemas/file.ts (FILE-05). `pnpm db:setup`
+    // creates them. storage.integration.test.ts fails if the two files disagree.
+    "buckets": {
+      "records": {
+        "public": false,
+        "file_size_limit": "10MiB",
+        "allowed_mime_types": ["application/pdf", "image/jpeg", "image/png"],
+      },
+      "avatars": {
+        "public": false,
+        "file_size_limit": "2MiB",
+        "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"],
+      },
+      "licenses": {
+        "public": false,
+        "file_size_limit": "10MiB",
+        "allowed_mime_types": ["application/pdf", "image/jpeg", "image/png"],
+      },
+    },
 
     // Allow connections via S3 compatible clients
     "s3_protocol": {

@@ -30,8 +30,11 @@ export function setUpAccounts() {
   test.afterAll(() => db.$disconnect());
 }
 
+const messages = () => (test.info().project.name === "ar" ? ar : en);
+
 /** The texts of the language this test runs in. */
-export const texts = () => (test.info().project.name === "ar" ? ar : en).auth;
+export const texts = () => messages().auth;
+export const uploadTexts = () => messages().fileUpload;
 
 export const field = (
   page: Page,
@@ -40,6 +43,21 @@ export const field = (
 
 export const press = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
+
+export const chooseFile = (
+  page: Page,
+  content: string,
+  file = { name: "license.pdf", mimeType: "application/pdf" },
+) =>
+  page
+    .locator('input[type="file"]')
+    .setInputFiles({ ...file, buffer: Buffer.from(content, "latin1") });
+
+export async function addLicense(page: Page) {
+  await field(page, "licenseNumber").fill(`E2E-${digits(10)}`);
+  await chooseFile(page, "%PDF-1.4\n%%EOF\n");
+  await expect(page.getByText(uploadTexts().done)).toBeVisible();
+}
 
 export async function startSignUp(
   page: Page,

@@ -20,6 +20,7 @@ import {
   signUpBody,
 } from "~/server/test/auth-client";
 import { setupTestDatabase } from "~/server/test/database";
+import { deleteStoredFiles, uploadLicense } from "~/server/test/files";
 import type { UserRole } from "../../generated/prisma/enums";
 
 // Next.js only allows `after` inside a request. Here the task has already started.
@@ -41,9 +42,10 @@ beforeEach(() => {
   clearAttempts();
   emails = catchEmails();
 });
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  await deleteStoredFiles();
 });
 
 const signUp = (changes: object = {}, browser = createBrowser()) =>
@@ -80,7 +82,12 @@ const doctorFields = async () => {
   const { id } = await db.specialty.create({
     data: { slug: "test", nameAr: "Test", nameEn: "Test" },
   });
-  return { accountType: "DOCTOR", specialtyId: id, licenseNumber: "D-1" };
+  return {
+    accountType: "DOCTOR",
+    specialtyId: id,
+    licenseNumber: "D-1",
+    licenseFile: await uploadLicense(),
+  };
 };
 
 const clinicFields = async () => {
@@ -97,6 +104,7 @@ const clinicFields = async () => {
     clinicNameAr: "عيادة",
     clinicNameEn: "Clinic",
     licenseNumber: "C-1",
+    licenseFile: await uploadLicense(),
     areaId: id,
     addressLine: "1 Test Street",
   };
@@ -136,11 +144,27 @@ describe("sign-up (AUTH-02, AUTH-03)", () => {
       emailVerified: false,
     });
     expect(
-      await db.doctor.findFirst({ include: { specialties: true } }),
+      await db.doctor.findFirst({
+        include: {
+          specialties: true,
+          verificationRequests: { include: { licenseFile: true } },
+        },
+      }),
     ).toMatchObject({
       licenseNumber: "D-1",
       verificationStatus: "PENDING",
       specialties: [{ specialtyId: fields.specialtyId, isPrimary: true }],
+      verificationRequests: [
+        {
+          subjectType: "DOCTOR",
+          status: "PENDING",
+          licenseFile: {
+            ownerUserId: (await findUser()).id,
+            patientId: null,
+            purpose: "LICENSE",
+          },
+        },
+      ],
     });
   });
 
@@ -153,13 +177,16 @@ describe("sign-up (AUTH-02, AUTH-03)", () => {
       status: "PENDING",
     });
     expect(
-      await db.clinic.findFirst({ include: { members: true, branches: true } }),
+      await db.clinic.findFirst({
+        include: { members: true, branches: true, verificationRequests: true },
+      }),
     ).toMatchObject({
       nameAr: "عيادة",
       nameEn: "Clinic",
       verificationStatus: "PENDING",
       members: [{ userId: id, memberRole: "OWNER", status: "ACTIVE" }],
       branches: [{ areaId: fields.areaId, isMain: true }],
+      verificationRequests: [{ subjectType: "CLINIC", status: "PENDING" }],
     });
   });
 
@@ -186,6 +213,22 @@ describe("sign-up (AUTH-02, AUTH-03)", () => {
 
     const unknown = { ...fields, specialtyId: crypto.randomUUID() };
     expect((await signUp(unknown)).status).toBe(400);
+  });
+
+  it("needs a license file of its own, the same for new and used emails", async () => {
+    const fields = { ...(await doctorFields()), licenseNumber: "D-2" };
+    const { licenseFile: _, ...without } = fields;
+    expect((await signUp(without)).status).toBe(400);
+
+    await signUp({ ...fields, licenseNumber: "D-1" });
+    const used = await signUp(fields);
+    const unused = await signUp({ ...fields, email: "new@example.test" });
+    expect(used).toMatchObject({
+      status: 400,
+      body: { code: "LICENSE_FILE_EXPIRED" },
+    });
+    expect(unused.body).toEqual(used.body);
+    expect(await db.user.count()).toBe(1);
   });
 
   it("gives a national ID only to someone with a confirmed email", async () => {

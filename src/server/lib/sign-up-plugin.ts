@@ -4,11 +4,14 @@ import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
 import { signUpSchema } from "~/schemas/auth";
-import { findSignUpProblem } from "~/server/services/sign-up";
+import {
+  findSignUpProblem,
+  type SignUpProblem,
+} from "~/server/services/sign-up";
 
 export const SIGN_UP_PATH = "/sign-up/email";
 
-const refuse = (code: "LICENSE_TAKEN" | "INVALID_SIGN_UP") =>
+const refuse = (code: SignUpProblem) =>
   new APIError(code === "LICENSE_TAKEN" ? "CONFLICT" : "BAD_REQUEST", {
     code,
     message: "Check the sign-up details",

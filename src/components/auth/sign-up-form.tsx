@@ -33,6 +33,7 @@ const EMPTY = {
   dateOfBirth: "",
   specialtyId: "",
   licenseNumber: "",
+  licenseFile: "",
   clinicNameAr: "",
   clinicNameEn: "",
   areaId: "",
