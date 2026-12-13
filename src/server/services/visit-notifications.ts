@@ -9,6 +9,8 @@ import en from "../../../messages/en.json";
 
 const MESSAGES = { ar, en };
 
+export type VisitEvent = keyof typeof en.notifications.visit;
+
 /**
  * Tells someone in the app what happened to a visit, unless they turned that off. No names and no reason
  * for the visit: notifications show up on locked phones (PRIV-04).
@@ -22,7 +24,7 @@ export async function notifyAboutVisit(
     startsAt,
   }: {
     userId: string;
-    event: keyof typeof en.notifications.visit;
+    event: VisitEvent;
     appointmentId: string;
     startsAt: Date;
   },

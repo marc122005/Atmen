@@ -981,6 +981,30 @@
       "requested": {
         "title": "New booking request",
         "body": "A patient asks for a visit on {when}. Open Booking requests to answer."
+      },
+      "cancelled": {
+        "title": "A visit was cancelled",
+        "body": "The visit on {when} was cancelled. That time is free again."
+      },
+      "moved": {
+        "title": "A visit has a new time",
+        "body": "A visit is now on {when}."
+      },
+      "confirmed": {
+        "title": "Your visit is confirmed",
+        "body": "The doctor confirmed your visit on {when}."
+      },
+      "declined": {
+        "title": "Your request wasn't accepted",
+        "body": "The doctor can't see you on {when}. Open your visits to see why."
+      },
+      "proposed": {
+        "title": "The doctor suggests another time",
+        "body": "The new time is {when}. Open your visits to answer."
+      },
+      "movedUp": {
+        "title": "Your visit is earlier",
+        "body": "The doctor confirmed your visit for an earlier time: {when}."
       }
     }
   },
@@ -1210,8 +1234,6 @@
     "book": "Book a doctor",
     "allergy": "<b>Allergy on file: {names}.</b> Doctors you share your allergies with see this first.",
     "nextVisit": "Next visit",
-    "soon": "Coming soon",
-    "nextVisitDetail": "Booking isn't open yet",
     "lastResult": "Latest result",
     "noResult": "None yet",
     "noResultDetail": "Your lab results show up here",
@@ -1222,7 +1244,7 @@
     "noMedicines": "No medicines on file",
     "visits": "Upcoming visits",
     "bookNew": "Book new",
-    "visitsBody": "You will see your visits here once booking opens.",
+    "visitsBody": "You have no visits coming up.",
     "results": "Latest results",
     "records": "Latest records",
     "history": "See history",
@@ -1231,7 +1253,10 @@
       "title": "Ask Atmen AI",
       "body": "Soon you can ask questions about your own records. It is not a diagnosis.",
       "ask": "Ask a question"
-    }
+    },
+    "noVisit": "None yet",
+    "noVisitDetail": "Book a doctor when you need one",
+    "allVisits": "See all visits"
   },
   "doctorProfile": {
     "eyebrow": "Profile & settings",
@@ -1449,9 +1474,107 @@
       "requestedBody": "The time is held for you until the doctor answers.",
       "calendar": "Add to my calendar",
       "another": "Book another visit",
-      "event": "Visit with {name}"
+      "event": "Visit with {name}",
+      "visits": "See my visits"
     },
     "bookThis": "Book a visit",
     "peopleFailed": "We couldn't load who you can book for."
+  },
+  "visits": {
+    "eyebrow": "Your visits",
+    "title": "Visits",
+    "subtitle": "What is coming up, and what is behind you.",
+    "book": "Book a doctor",
+    "upcoming": "Upcoming",
+    "past": "Past and cancelled",
+    "noUpcoming": "You have no visits coming up.",
+    "noPast": "Nothing here yet.",
+    "more": "Show more",
+    "for": "For {name}",
+    "video": "Video",
+    "inClinic": "In clinic",
+    "inClinicAt": "In clinic, {place}",
+    "notAnswered": "Not answered",
+    "status": {
+      "REQUESTED": "Waiting for the doctor",
+      "CONFIRMED": "Confirmed",
+      "CHECKED_IN": "You have arrived",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Done",
+      "CANCELLED": "Cancelled",
+      "DECLINED": "Declined",
+      "NO_SHOW": "Missed"
+    },
+    "declineReason": "The doctor wrote: {reason}",
+    "proposal": {
+      "body": "The doctor suggests {when}. Your first time is held until you answer.",
+      "accept": "Take this time",
+      "done": "Your visit is confirmed for the new time.",
+      "waiting": "Waiting for you"
+    },
+    "cancel": {
+      "open": "Cancel visit",
+      "title": "Cancel this visit?",
+      "body": "{name} · {when}. The time goes to someone else, and you can't undo this.",
+      "confirm": "Cancel visit",
+      "done": "The visit is cancelled."
+    },
+    "reschedule": {
+      "open": "Change time",
+      "title": "Another time with {name}",
+      "body": "You give up your first time. The doctor may need to confirm the new one.",
+      "confirm": "Change to this time",
+      "done": "Your visit has a new time."
+    },
+    "errors": {
+      "taken": "That time was just booked. Choose another time.",
+      "changed": "This visit changed in the meantime. Check it and try again.",
+      "failed": "That didn't work. Try again."
+    }
+  },
+  "requests": {
+    "eyebrow": "Booking requests",
+    "title": "Booking requests",
+    "count": "{count, plural, =0 {No new requests} one {# person wants to see you} other {# people want to see you}}",
+    "subtitle": "Accept, suggest another time, or say no. You always decide.",
+    "empty": "You have answered everyone. New requests show up here.",
+    "moreLater": "{count, plural, one {# more request shows up as you answer these.} other {# more requests show up as you answer these.}}",
+    "note": "Accepting a visit doesn't open the patient's file. They decide what you see.",
+    "person": "{name}, {age}",
+    "noReason": "No reason given.",
+    "waiting": "You suggested {when}. Waiting for the patient.",
+    "urgency": {
+      "URGENT": "Urgent",
+      "SOON": "Follow-up",
+      "ROUTINE": "Routine",
+      "soon": "AI urgency: coming soon"
+    },
+    "accept": "Accept",
+    "decline": {
+      "open": "Decline",
+      "title": "Decline the request of {name}?",
+      "body": "The time is free again for others. You can't undo this.",
+      "reason": "Reason",
+      "reasonError": "Write a reason, up to 500 characters. The patient reads it.",
+      "confirm": "Decline"
+    },
+    "propose": {
+      "open": "New time",
+      "title": "Another time for {name}",
+      "body": "The patient keeps the first time until they answer.",
+      "confirm": "Suggest this time"
+    },
+    "moveUp": {
+      "open": "Accept & move up",
+      "title": "See {name} earlier?",
+      "body": "The visit is confirmed for your first free time: {when}. The patient is told, and can still change it.",
+      "confirm": "Accept & move up"
+    },
+    "done": {
+      "accepted": "The visit of {name} is confirmed.",
+      "declined": "The request of {name} is declined.",
+      "proposed": "{name} can now answer the new time.",
+      "movedUp": "The visit of {name} is confirmed for an earlier time."
+    }
   }
 }

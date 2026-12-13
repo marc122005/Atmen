@@ -1,4 +1,5 @@
 import { CalendarCheck } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
@@ -14,6 +15,7 @@ import { Card } from "~/components/ui/card";
 import { createCalendarFile } from "~/lib/calendar";
 import { downloadFile } from "~/lib/download";
 import { formatMoney } from "~/lib/format";
+import { ROUTES } from "~/lib/routes";
 import type { RouterOutputs } from "~/trpc/react";
 
 export type Booked = {
@@ -83,6 +85,9 @@ export function BookedCard({
       <div className="flex flex-wrap gap-2.5">
         <Button variant="outline" onClick={onAnother}>
           {t("done.another")}
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={ROUTES.visits}>{t("done.visits")}</Link>
         </Button>
         <Button onClick={saveToCalendar}>{t("done.calendar")}</Button>
       </div>

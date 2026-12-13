@@ -21,12 +21,15 @@ import {
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { Skeleton } from "~/components/ui/skeleton";
-import { formatDate } from "~/lib/format";
+import { type PatientVisit, VisitRow } from "~/components/visits/visit-row";
+import { formatDate, formatShortDay, formatTime } from "~/lib/format";
 import { PORTALS } from "~/lib/portals";
 import { getLabValue, getTypeName } from "~/lib/record-facts";
+import { ROUTES } from "~/lib/routes";
 import { type RouterOutputs, useTRPC } from "~/trpc/react";
 
 const RECORDS_SHOWN = 4;
+const VISITS_SHOWN = 3;
 
 type Home = RouterOutputs["patient"]["home"];
 
@@ -35,6 +38,13 @@ export function PatientHome() {
   const trpc = useTRPC();
   const home = useQuery(trpc.patient.home.queryOptions());
   const consents = useQuery(trpc.consent.list.queryOptions());
+  const visits = useQuery(
+    trpc.visit.list.queryOptions(
+      { when: "upcoming", limit: VISITS_SHOWN },
+      // The doctor may have answered since the patient last looked.
+      { staleTime: 0 },
+    ),
+  );
 
   return (
     <>
@@ -43,6 +53,13 @@ export function PatientHome() {
       )}
       <Tiles
         home={home.data ?? (home.isError ? null : undefined)}
+        visit={
+          visits.data
+            ? (visits.data.items[0] ?? "none")
+            : visits.isError
+              ? null
+              : undefined
+        }
         requestCount={
           consents.data?.requests.length ??
           (consents.isError ? null : undefined)
@@ -56,7 +73,24 @@ export function PatientHome() {
               <MoreLink href={PORTALS.patient.book}>{t("bookNew")}</MoreLink>
             }
           >
-            <p className="text-muted-foreground">{t("visitsBody")}</p>
+            {!visits.data ? (
+              <CardPlaceholder
+                rows={2}
+                isError={visits.isError}
+                onRetry={() => void visits.refetch()}
+              />
+            ) : visits.data.items.length ? (
+              <ul className="flex flex-col divide-y">
+                {visits.data.items.map((visit) => (
+                  <VisitRow key={visit.id} visit={visit} />
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">{t("visitsBody")}</p>
+            )}
+            <Button asChild variant="outline" className="self-start">
+              <Link href={ROUTES.visits}>{t("allVisits")}</Link>
+            </Button>
           </SettingsCard>
           {!home.data ? (
             <SettingsCard title={t("results")}>
@@ -126,15 +160,18 @@ function AllergyAlert({ names }: { names: string[] }) {
   );
 }
 
-/** `home` and `requestCount` are undefined while loading, and null when that failed. */
+/** Each of them is undefined while loading, and null when that failed. */
 function Tiles({
   home,
+  visit,
   requestCount,
 }: {
   home: Home | null | undefined;
+  visit: PatientVisit | "none" | null | undefined;
   requestCount: number | null | undefined;
 }) {
   const t = useTranslations("patientHome");
+  const tRecords = useTranslations("records");
   const tFlags = useTranslations("records.flag");
   const locale = useLocale();
   const format = useFormatter();
@@ -143,8 +180,17 @@ function Tiles({
     <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Tile
         name={t("nextVisit")}
-        value={t("soon")}
-        detail={t("nextVisitDetail")}
+        value={
+          visit &&
+          (visit === "none"
+            ? t("noVisit")
+            : formatShortDay(visit.startsAt, locale))
+        }
+        detail={
+          visit && visit !== "none"
+            ? `${tRecords("doctor", { name: visit.doctorName })} · ${formatTime(visit.startsAt, locale)}`
+            : t("noVisitDetail")
+        }
       />
       <Tile
         name={result ? <bdi>{result.testName}</bdi> : t("lastResult")}

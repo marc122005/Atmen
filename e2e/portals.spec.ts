@@ -44,7 +44,12 @@ async function signInTo(page: Page, portal: Portal) {
       // Every doctor has one since they signed up.
       doctor:
         portal === "doctor"
-          ? { create: { licenseNumber: `E2E-${digits(10)}` } }
+          ? {
+              create: {
+                licenseNumber: `E2E-${digits(10)}`,
+                verificationStatus: "APPROVED",
+              },
+            }
           : undefined,
     },
   });
@@ -71,7 +76,11 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
             book: messages().booking.title,
           }
         : portal === "doctor"
-          ? { settings: messages().doctorProfile.title }
+          ? {
+              settings: messages().doctorProfile.title,
+              requests:
+                messages() === ar ? "مفيش طلبات جديدة" : "No new requests",
+            }
           : {};
     const sidebar = page.getByRole("navigation", { name: t.menu });
 

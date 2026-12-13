@@ -79,6 +79,14 @@ export const formatDay = (date: Date, locale: Locale) =>
     month: "long",
   });
 
+/** "Wed, 9 Dec" */
+export const formatShortDay = (date: Date, locale: Locale) =>
+  formatInCairo(date, locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+
 /** "Thu 6:30 PM" */
 export const formatShortDayTime = (date: Date, locale: Locale) =>
   `${formatInCairo(date, locale, { weekday: "short" })} ${formatTime(date, locale)}`;

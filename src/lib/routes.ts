@@ -3,6 +3,8 @@ export const ROUTES = {
   home: "/",
   /** Finding a doctor. Each doctor's page is below it. */
   doctors: "/doctors",
+  /** A patient's own visits. Not in the sidebar: Home and the booking page lead to it. */
+  visits: "/patient/visits",
   /** Sends everyone to the right place for their account. */
   start: "/start",
   underReview: "/under-review",

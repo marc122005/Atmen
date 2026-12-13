@@ -23,7 +23,7 @@ const BOOKED = {
 } as const satisfies Prisma.AppointmentSelect;
 
 /** The patient should choose another time (TIME-04). */
-const slotTaken = () =>
+export const slotTaken = () =>
   new TRPCError({ code: "CONFLICT", message: "SLOT_TAKEN" });
 
 /**
@@ -60,24 +60,34 @@ export async function book(actor: Actor, booking: Booking) {
     throw slotTaken();
   }
 
-  const save = () => saveBooking({ booking, slot, patientId, bookedById });
-  let appointment;
   try {
-    // Postgres stops one of two bookings that wait for each other. The other one may have failed too.
-    appointment = await save().catch((error: unknown) => {
+    return await holdTime(doctorId, () =>
+      saveBooking({ booking, slot, patientId, bookedById }),
+    );
+  } catch (error) {
+    if (!isRepeated(error) && !(error instanceof TRPCError)) throw error;
+    const own = await findEarlier();
+    if (own) return own;
+    throw slotTaken();
+  }
+}
+
+/**
+ * Saves something that takes or frees a doctor's time. When someone else has that time, it says so and
+ * the free times are looked up again.
+ */
+export async function holdTime<T>(doctorId: string, save: () => Promise<T>) {
+  try {
+    // Postgres stops one of two that wait for each other. The other one may have failed too.
+    return await save().catch((error: unknown) => {
       if (isDeadlock(error)) return save();
       throw error;
     });
   } catch (error) {
-    if (!isOverlap(error) && !isDeadlock(error) && !isRepeated(error))
-      throw error;
-    const own = await findEarlier();
-    if (own) return own;
+    throw isOverlap(error) || isDeadlock(error) ? slotTaken() : error;
+  } finally {
     await forgetSlots(doctorId);
-    throw slotTaken();
   }
-  await forgetSlots(doctorId);
-  return appointment;
 }
 
 function saveBooking({

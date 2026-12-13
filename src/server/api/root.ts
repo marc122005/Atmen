@@ -1,6 +1,7 @@
 import "server-only";
 
 import { accountRouter } from "~/server/api/routers/account";
+import { visitRouter } from "~/server/api/routers/visit";
 import { bookingRouter } from "~/server/api/routers/booking";
 import { breakGlassRouter } from "~/server/api/routers/break-glass";
 import { consentRouter } from "~/server/api/routers/consent";
@@ -15,9 +16,11 @@ import { patientRouter } from "~/server/api/routers/patient";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 /** Primary tRPC router. Register every router from src/server/api/routers here. */
+
 export const appRouter = createTRPCRouter({
   account: accountRouter,
   booking: bookingRouter,
+  visit: visitRouter,
   breakGlass: breakGlassRouter,
   consent: consentRouter,
   directory: directoryRouter,
