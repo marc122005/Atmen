@@ -25,6 +25,7 @@ import {
 } from "~/components/settings/settings-card";
 import { Button } from "~/components/ui/button";
 import { formatWeekday } from "~/lib/format";
+import { WEEK } from "~/lib/time";
 import {
   BUFFER_MINUTES,
   SLOT_MINUTES,
@@ -35,8 +36,6 @@ import { useTRPC } from "~/trpc/react";
 
 type FormValues = z.input<typeof workingHoursFormSchema>;
 
-/** From Saturday, when the week starts in Egypt. */
-const WEEK = [6, 0, 1, 2, 3, 4, 5];
 const FIRST_HOURS = { weekday: "0", startTime: "17:00", endTime: "21:00" };
 const DEFAULT_SLOT = 30;
 

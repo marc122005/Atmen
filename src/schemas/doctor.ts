@@ -55,14 +55,14 @@ export const BUFFER_MINUTES = [0, 5, 10, 15, 30] as const;
 const oneOf = (choices: readonly number[]) =>
   z.int().refine((value) => choices.includes(value));
 
-const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+export const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const hoursSchema = z.object({
   startTime: timeSchema,
   endTime: timeSchema,
   /** Null for video visits. */
   branchId: z.uuid().nullable(),
 });
-const isForward = ({
+export const isForward = ({
   startTime,
   endTime,
 }: {

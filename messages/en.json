@@ -432,7 +432,11 @@
       "settings": "Settings"
     },
     "patientsSearch": "Search by name, MRN or condition…",
-    "recordSearch": "Search in this record…"
+    "recordSearch": "Search in this record…",
+    "switcher": {
+      "label": "Clinic and branch",
+      "failed": "That didn't work. Try again."
+    }
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -1851,5 +1855,103 @@
     "more": "Show older",
     "empty": "Nothing yet. We tell you here when something changes.",
     "failed": "That didn't work. Try again."
+  },
+  "clinicSettings": {
+    "save": "Save",
+    "edit": "Edit",
+    "editOne": "Edit {name}",
+    "notUsed": "Not in use",
+    "ofBranch": "Branch: {name}",
+    "failed": "Your changes were not saved. Try again.",
+    "phone": "Phone",
+    "phoneError": "Enter a phone number, like 02 2418 7700.",
+    "ownerOnly": "Only the owner of the clinic can change these settings.",
+    "noClinic": "You are not in an approved clinic yet.",
+    "details": {
+      "title": "Clinic details",
+      "license": "License {number} verified",
+      "logo": "Logo",
+      "logoError": "Upload the logo again.",
+      "email": "Email",
+      "emailError": "Enter an email like name@example.com.",
+      "save": "Save details",
+      "saved": "The clinic details are saved."
+    },
+    "branches": {
+      "title": "Branches",
+      "add": "Add a branch",
+      "main": "Main branch",
+      "formBody": "Patients see the address when they book.",
+      "name": "Branch name",
+      "nameError": "Enter a name, up to 100 letters.",
+      "saved": "The branch is saved."
+    },
+    "rooms": {
+      "title": "Rooms",
+      "add": "Add a room",
+      "empty": "This branch has no rooms yet.",
+      "formBody": "Where a doctor sees patients.",
+      "name": "Room name",
+      "nameError": "Enter a name, up to 100 letters.",
+      "active": "In use",
+      "activeHint": "Turn it off to stop using the room. Past visits keep it.",
+      "taken": "This branch already has a room with that name."
+    },
+    "services": {
+      "title": "Services & prices",
+      "add": "Add a service",
+      "editTitle": "Edit the service",
+      "empty": "No services yet. Add what the clinic does, and what it costs.",
+      "formBody": "A new price only counts for new invoices.",
+      "length": "{count} min",
+      "nameAr": "Name in Arabic",
+      "nameEn": "Name in English",
+      "nameError": "Enter a name, up to 150 letters.",
+      "price": "Price (EGP)",
+      "priceError": "Enter an amount in pounds, like 550.",
+      "minutes": "Minutes",
+      "minutesError": "Enter 5 to 480 minutes.",
+      "where": "Kind of visit",
+      "whereError": "Choose from the list.",
+      "both": "Any visit",
+      "IN_CLINIC": "In clinic",
+      "TELEHEALTH": "Video",
+      "active": "Offered now",
+      "activeHint": "Turn it off to stop offering it. Old invoices keep it."
+    },
+    "hours": {
+      "title": "Working hours",
+      "closed": "Closed",
+      "open": "Open on {day}",
+      "from": "From",
+      "to": "To",
+      "error": "The end must be after the start.",
+      "save": "Save hours",
+      "saved": "The working hours are saved."
+    },
+    "later": {
+      "reminders": "Reminders",
+      "assistant": "AI assistant",
+      "whatsapp": {
+        "title": "WhatsApp reminder",
+        "detail": "1 day before every visit"
+      },
+      "sms": {
+        "title": "SMS if WhatsApp fails",
+        "detail": "Sent 2 hours later"
+      },
+      "ask": {
+        "title": "Ask before any message is sent",
+        "detail": "Always on for messages to patients"
+      },
+      "finance": {
+        "title": "Can read finance data",
+        "detail": "Only for the owner and accountant"
+      },
+      "summary": {
+        "title": "Daily summary at 9 PM",
+        "detail": "Sent to the owner"
+      }
+    }
   }
 }

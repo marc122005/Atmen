@@ -7,6 +7,12 @@ const DOCUMENT = {
   mimeTypes: ["application/pdf", "image/jpeg", "image/png"],
 } as const;
 
+const PICTURE = {
+  bucket: "avatars",
+  maxBytes: 2 * MB,
+  mimeTypes: ["image/jpeg", "image/png", "image/webp"],
+} as const;
+
 /** What can be uploaded, where it is kept and its limits (FILE-04). The buckets have the same limits. */
 export const FILE_KINDS = {
   LAB_REPORT: { bucket: "records", ...DOCUMENT },
@@ -14,11 +20,8 @@ export const FILE_KINDS = {
   PRESCRIPTION: { bucket: "records", ...DOCUMENT },
   MEDICAL_DOCUMENT: { bucket: "records", ...DOCUMENT },
   LICENSE: { bucket: "licenses", ...DOCUMENT },
-  AVATAR: {
-    bucket: "avatars",
-    maxBytes: 2 * MB,
-    mimeTypes: ["image/jpeg", "image/png", "image/webp"],
-  },
+  AVATAR: PICTURE,
+  CLINIC_LOGO: PICTURE,
 } as const;
 export type FileKind = keyof typeof FILE_KINDS;
 export type MimeType = (typeof FILE_KINDS)[FileKind]["mimeTypes"][number];
