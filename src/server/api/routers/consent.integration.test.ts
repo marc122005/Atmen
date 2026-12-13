@@ -68,7 +68,11 @@ describe("consent router", () => {
       purpose: "Follow-up",
     });
 
-    const yes = { consentId: id, scopes: request.scopes, durationDays: 7 };
+    const yes = {
+      consentId: id,
+      scopes: request.scopes,
+      durationDays: 7 as const,
+    };
     // Each side can only do its own part (AUTHZ-01).
     const FORBIDDEN = { code: "FORBIDDEN" };
     await expect(asDoctor.consent.approve(yes)).rejects.toMatchObject(
@@ -100,17 +104,19 @@ describe("consent router", () => {
     const yes = {
       consentId: crypto.randomUUID(),
       scopes: ["LABS" as const],
-      durationDays: 7,
+      durationDays: 7 as const,
     };
     for (const change of [
       { scopes: [] },
       { durationDays: 0 },
+      // Only what the design offers.
+      { durationDays: 3 },
       { durationDays: 366 },
       { durationDays: 1.5 },
       { consentId: "1" },
     ])
       await expect(
-        asPatient.consent.approve({ ...yes, ...change }),
+        asPatient.consent.approve({ ...yes, ...change } as typeof yes),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await expect(asPatient.consent.approve(yes)).rejects.toMatchObject({
       code: "NOT_FOUND",

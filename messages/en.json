@@ -746,5 +746,93 @@
       "OPEN": "You asked for a correction on {date}. The doctor hasn't answered yet.",
       "REJECTED": "You asked for a correction on {date}. The doctor kept the record as it is."
     }
+  },
+  "access": {
+    "eyebrow": "Access & privacy",
+    "title": "Who can see your file",
+    "subtitle": "No one sees your records unless you allow it. Change your mind anytime.",
+    "scopes": {
+      "VISITS": "Visits",
+      "DIAGNOSES": "Diagnoses",
+      "LABS": "Labs",
+      "IMAGING": "Scans",
+      "PRESCRIPTIONS": "Prescriptions",
+      "MEDICATIONS": "Medicines",
+      "ALLERGIES": "Allergies",
+      "FAMILY_HISTORY": "Family history",
+      "MENTAL_HEALTH": "Mental health"
+    },
+    "durations": {
+      "1": "24 hours",
+      "2": "48 hours",
+      "7": "7 days",
+      "30": "30 days"
+    },
+    "days": "{count, plural, one {# day} other {# days}}",
+    "request": {
+      "region": "Request from {name}",
+      "waiting": "Waiting for you",
+      "verified": "Verified",
+      "visit": "visit {date}",
+      "reason": "Reason: {reason}",
+      "asked": "Asked for {duration}",
+      "what": "What can they see?",
+      "whatError": "Choose at least one thing to share.",
+      "howLong": "For how long?",
+      "decline": "Decline",
+      "allow": "Allow for {duration}",
+      "allowed": "{name} can now see what you chose.",
+      "declined": "You declined the request from {name}.",
+      "failed": "Your answer wasn't saved. Try again."
+    },
+    "active": {
+      "title": "Allowed now",
+      "empty": "No one can see your records right now.",
+      "until": "until {date}",
+      "turnOff": "Turn off",
+      "turnOffOne": "Turn off access for {name}",
+      "done": "{name} can't see your records anymore."
+    },
+    "revoke": {
+      "title": "Turn off access for {name}?",
+      "body": "They won't be able to open your records anymore. To see them again, they have to ask you.",
+      "confirm": "Turn off access",
+      "failed": "Access wasn't turned off. Try again."
+    },
+    "log": {
+      "title": "Who opened your file",
+      "locked": "Can't be edited",
+      "empty": "No one has opened your file yet.",
+      "more": "Show older activity",
+      "someone": "Someone else",
+      "clinic": "A clinic",
+      "team": "The Atmen team",
+      "file": "file",
+      "RECORD_VIEWED": "<who>{actor}</who> opened your {what}",
+      "refused": "<who>{actor}</who> tried to open your {what} and was refused",
+      "RECORD_CREATED": "<who>{actor}</who> added to your {what}",
+      "RECORD_AMENDED": "<who>{actor}</who> corrected your {what}",
+      "RECORD_EXPORTED": "<who>{actor}</who> downloaded a copy of your {what}",
+      "ownExport": "<who>You</who> downloaded a copy of your file",
+      "FILE_URL_ISSUED": "<who>{actor}</who> opened a document in your {what}",
+      "AI_QUERY": "<who>Atmen AI</who> read your {what} to answer a question",
+      "BREAK_GLASS_OPENED": "<who>{actor}</who> opened your emergency card",
+      "CONSENT_REQUESTED": "<who>{actor}</who> asked to see your {what}",
+      "CONSENT_GRANTED": "<who>You</who> let {grantee} see your {what} for {duration}",
+      "CONSENT_REJECTED": "<who>You</who> declined the request from {grantee}",
+      "CONSENT_REVOKED": "<who>You</who> turned off access for {grantee}",
+      "what": {
+        "VISITS": "visits",
+        "DIAGNOSES": "diagnoses",
+        "LABS": "lab results",
+        "IMAGING": "scans",
+        "PRESCRIPTIONS": "prescriptions",
+        "MEDICATIONS": "medicines",
+        "ALLERGIES": "allergies",
+        "FAMILY_HISTORY": "family history",
+        "MENTAL_HEALTH": "mental health records"
+      },
+      "aDoctor": "a doctor"
+    }
   }
 }

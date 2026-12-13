@@ -10,17 +10,22 @@ import { Switch } from "~/components/ui/switch";
 
 export function SettingsCard({
   title,
+  badge,
   children,
 }: {
   title: string;
+  badge?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const id = useId();
   return (
     <Card role="region" aria-labelledby={id} className="gap-5 px-5.5">
-      <h2 id={id} className="text-lg">
-        {title}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id={id} className="text-lg">
+          {title}
+        </h2>
+        {badge}
+      </div>
       {children}
     </Card>
   );
