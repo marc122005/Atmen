@@ -52,6 +52,8 @@ async function deleteRecords(patientIds: string[]) {
       ...RECORD_TABLES.map((name) => ({ name, column: idColumn(name) })),
       { name: "medical_records", column: "id" },
     ];
+    // First, like the app when it saves a record. In another order, tests that run together block each other.
+    await tx.$executeRaw`LOCK TABLE medical_records IN ACCESS EXCLUSIVE MODE`;
     for (const { name } of tables)
       await tx.$executeRawUnsafe(`ALTER TABLE "${name}" DISABLE TRIGGER USER`);
     for (const { name, column } of tables)
@@ -92,6 +94,9 @@ export async function deleteAccounts(emails: string[]) {
     where: { patientId: { in: patientIds } },
   });
   await deleteRecords(patientIds);
+  const ofPatients = { where: { patientId: { in: patientIds } } };
+  await db.emergencyContact.deleteMany(ofPatients);
+  await db.emergencyProfile.deleteMany(ofPatients);
   const files = { ownerUserId: ids };
   for (const { bucket, storageKey } of await db.file.findMany({ where: files }))
     await storage.from(bucket).remove([storageKey]);

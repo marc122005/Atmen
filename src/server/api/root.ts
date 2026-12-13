@@ -2,6 +2,7 @@ import "server-only";
 
 import { accountRouter } from "~/server/api/routers/account";
 import { consentRouter } from "~/server/api/routers/consent";
+import { emergencyCardRouter } from "~/server/api/routers/emergency-card";
 import { fileRouter } from "~/server/api/routers/file";
 import { medicalRecordRouter } from "~/server/api/routers/medical-record";
 import { notificationRouter } from "~/server/api/routers/notification";
@@ -12,6 +13,7 @@ import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 export const appRouter = createTRPCRouter({
   account: accountRouter,
   consent: consentRouter,
+  emergencyCard: emergencyCardRouter,
   file: fileRouter,
   medicalRecord: medicalRecordRouter,
   notification: notificationRouter,

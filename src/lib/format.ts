@@ -80,3 +80,7 @@ export const formatTime = (date: Date, locale: Locale) =>
 
 export const formatDateTime = (date: Date, locale: Locale) =>
   formatInCairo(date, locale, { ...DATE_OPTIONS, ...TIME_OPTIONS });
+
+/** "+201002219044" → "+20 100 221 9044". Always read left to right. */
+export const formatPhone = (phone: string) =>
+  phone.replace(/^(\+20)(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3 $4");

@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { cairoSlots, fromCairoLocal, startOfCairoDay, toCairo } from "./time";
+import {
+  cairoSlots,
+  fromCairoLocal,
+  getAge,
+  startOfCairoDay,
+  toCairo,
+} from "./time";
 
 const iso = (date: Date) => date.toISOString();
 const slotTimes = (slots: { startsAt: Date }[]) =>
@@ -166,5 +172,15 @@ describe.each([
         RangeError,
       );
     });
+  });
+});
+
+describe("getAge", () => {
+  it("counts a birthday from midnight in Cairo", () => {
+    const born = new Date("1992-03-14");
+    // 23:59 the day before, then 00:00.
+    expect(getAge(born, new Date("2026-03-13T21:59:00Z"))).toBe(33);
+    expect(getAge(born, new Date("2026-03-13T22:00:00Z"))).toBe(34);
+    expect(getAge(born, new Date("2026-12-13T10:00:00Z"))).toBe(34);
   });
 });

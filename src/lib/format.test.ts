@@ -5,6 +5,7 @@ import {
   formatDateTime,
   formatMoney,
   formatNumber,
+  formatPhone,
   formatTime,
 } from "./format";
 
@@ -72,5 +73,11 @@ describe("dates", () => {
     expect(visible(formatDate(new Date("2026-12-31T22:30:00Z"), "en"))).toBe(
       "1 Jan 2027",
     );
+  });
+});
+
+describe("formatPhone", () => {
+  it("splits an Egyptian number so it is easy to read", () => {
+    expect(formatPhone("+201002219044")).toBe("+20 100 221 9044");
   });
 });

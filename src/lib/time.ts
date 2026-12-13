@@ -65,6 +65,15 @@ export const nextDate = (date: string) =>
     .toISOString()
     .slice(0, 10);
 
+/** In full years, on the calendar in Cairo. `birthDate` is a date without a time, so it is in UTC. */
+export function getAge(birthDate: Date, now: Date) {
+  const born = birthDate.toISOString().slice(0, 10);
+  const { date } = toCairo(now);
+  const years = Number(date.slice(0, 4)) - Number(born.slice(0, 4));
+  const hadBirthday = date.slice(5) >= born.slice(5);
+  return hadBirthday ? years : years - 1;
+}
+
 type WorkingHours = {
   date: string;
   startTime: string;

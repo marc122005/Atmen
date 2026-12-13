@@ -18,6 +18,7 @@ const PERMISSIONS = {
     "records:upload",
     "records:correct",
     "records:export",
+    "emergency-card:manage",
   ],
   DOCTOR: ["records:create", "records:correct", "consents:request"],
   CLINIC_OWNER: ["members:manage", "patients:check-in"],

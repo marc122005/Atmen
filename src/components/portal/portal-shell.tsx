@@ -49,11 +49,11 @@ export async function PortalShell({
         >
           {t("skip")}
         </a>
-        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-e lg:block">
+        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-e lg:block print:hidden">
           {sidebar}
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex min-h-18 items-center gap-3 border-b px-4 py-3 sm:px-8">
+          <header className="flex min-h-18 items-center gap-3 border-b px-4 py-3 sm:px-8 print:hidden">
             <PortalMenu>{sidebar}</PortalMenu>
             <PortalSearch
               portal={portal}
@@ -75,7 +75,7 @@ export async function PortalShell({
           <main
             id="content"
             tabIndex={-1}
-            className="flex-1 p-4 outline-none sm:p-8"
+            className="flex-1 p-4 outline-none sm:p-8 print:p-0"
           >
             {children}
           </main>

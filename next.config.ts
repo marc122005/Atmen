@@ -9,6 +9,8 @@ const config: NextConfig = {
   // CLAUDE.md is the only source of AI instructions here, so `next dev` must not write AGENTS.md.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  // The PDFs draw QR codes with it, so it needs the same React as @react-pdf/renderer.
+  serverExternalPackages: ["qrcode.react"],
   // Read from disk while making a PDF, so Next.js can't see by itself that they are needed.
   outputFileTracingIncludes: {
     "/api/trpc/\\[trpc\\]": [
