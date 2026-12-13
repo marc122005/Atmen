@@ -27,6 +27,7 @@ jobs:
       TEST_DATABASE_URL: postgresql://prisma:prisma@localhost:54322/atmen_test
       BETTER_AUTH_SECRET: ci-placeholder-that-is-at-least-32-characters
       BETTER_AUTH_URL: http://localhost:3000
+      ANTHROPIC_API_KEY: ci-placeholder
       RESEND_API_KEY: ci-placeholder
       EMAIL_FROM: Atmen <no-reply@example.test>
       UPSTASH_REDIS_REST_URL: http://localhost:8079

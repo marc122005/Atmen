@@ -29,6 +29,8 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: z.string().min(32),
     /** Where the app is served. Links in emails start with it, never with what a request claims. */
     BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }),
+    /** Claude answers the AI questions (decision 5). */
+    ANTHROPIC_API_KEY: z.string().min(1),
     RESEND_API_KEY: z.string().min(1),
     /** Such as `Atmen <no-reply@example.com>`. Resend only sends from a domain verified there. */
     EMAIL_FROM: z.string().includes("@"),

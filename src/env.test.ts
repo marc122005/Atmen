@@ -6,6 +6,7 @@ const validEnv = {
   DIRECT_URL: "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
   BETTER_AUTH_SECRET: "a-test-secret-of-at-least-32-characters",
   BETTER_AUTH_URL: "http://localhost:3000",
+  ANTHROPIC_API_KEY: "test-key",
   RESEND_API_KEY: "test-key",
   EMAIL_FROM: "Atmen <no-reply@example.test>",
   UPSTASH_REDIS_REST_URL: "http://localhost:8079",

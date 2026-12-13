@@ -8,7 +8,7 @@ Status: **PROPOSED**. Review each row, change what you disagree with, then set S
 | 2 | Doctor with a private clinic | The doctor is the OWNER member of their own clinic. | DECIDED | 2026-12-12 |
 | 3 | Statuses in the appointments exclusion constraint | REQUESTED, CONFIRMED, CHECKED_IN, IN_PROGRESS | DECIDED | 2026-12-12 |
 | 4 | Room double-booking constraint | Postponed (not in the first version). | DECIDED | 2026-12-12 |
-| 5 | LLM provider | A provider whose API does not train on customer data (PRIV-06). Name: ______ | PROPOSED | |
+| 5 | LLM provider | **Anthropic** (Claude API). API data is not used for training by default and is deleted within 30 days (PRIV-06). | DECIDED | 2026-12-14 |
 | 6 | Embedding model and vector dimension | Model: **BGE-M3** (`BAAI/bge-m3`, MIT licence), run inside the Python AI service, so record text is not sent to another company for search. Dimension: **1024**, i.e. `vector(1024)` in `document_chunks.embedding`. | DECIDED | 2026-12-12 |
 | 7 | Python AI service | FastAPI service for document extraction + chunk/embed (ARCH-07). Agents stay in Next.js with the AI SDK. | DECIDED | 2026-12-12 |
 | 8 | Telehealth video provider | ______ (e.g. Daily, LiveKit or Jitsi) | PROPOSED | |

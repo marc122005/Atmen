@@ -85,10 +85,8 @@
       "requestBody": "Wants to see your <strong>scans and medicines</strong> for <strong>48 hours</strong> before your visit.",
       "allow": "Allow",
       "aiTitle": "Atmen AI says",
-      "aiChip": "AI",
       "aiBody": "Your LDL went from <strong>128</strong> to <strong>142</strong> since October. Ask Dr. Tarek about it on Wednesday.",
-      "aiSource": "Al-Borg Lab · {date}",
-      "aiDisclaimer": "This is not a diagnosis. Ask your doctor."
+      "aiSource": "Al-Borg Lab · {date}"
     },
     "alerts": {
       "title": "Alerts",
@@ -1839,5 +1837,17 @@
     "more": "Show older",
     "empty": "Nothing yet. We tell you here when something changes.",
     "failed": "That didn't work. Try again."
+  },
+  "ai": {
+    "chip": "AI",
+    "disclaimer": "This is not a diagnosis. Ask your doctor.",
+    "emergency": {
+      "title": "Call 123 now",
+      "chestPain": "Chest pain can be a heart attack. Call an ambulance on 123 now, sit down and don't drive yourself. If you can, have someone stay with you.",
+      "breathing": "Trouble breathing can be dangerous. Call an ambulance on 123 now and sit upright. If you can, have someone stay with you.",
+      "stroke": "These can be signs of a stroke, and every minute counts. Call an ambulance on 123 now and remember when it started.",
+      "bleeding": "Bleeding can be dangerous. Call an ambulance on 123 now. If you can see the wound, press on it firmly with a clean cloth.",
+      "selfHarm": "You are not alone, and you deserve help right now. Call 123 now, or go to the nearest emergency department. Tell someone you trust and stay with them."
+    }
   }
 }
