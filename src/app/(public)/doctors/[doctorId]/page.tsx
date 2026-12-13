@@ -6,13 +6,19 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { cache } from "react";
 import { z } from "zod";
 
+import { NextTimes } from "~/components/directory/next-times";
 import { Rating, VerifiedBadge } from "~/components/directory/doctor-facts";
 import { SettingsCard } from "~/components/settings/settings-card";
 import { Avatar, AvatarFallback } from "~/components/ui/avatar";
 import { formatMoney } from "~/lib/format";
 import { getInitials } from "~/lib/initials";
 import { ROUTES } from "~/lib/routes";
+import { daysAfter, toCairo } from "~/lib/time";
+import { getAvailableSlots } from "~/server/services/availability";
 import { getPublicDoctor } from "~/server/services/doctor-directory";
+
+/** How far ahead free times are shown. */
+const SHOWN_DAYS = 14;
 
 /** Once for the title and the page. */
 const findDoctor = cache(async (doctorId: string) => {
@@ -42,6 +48,12 @@ export default async function DoctorPage({
     getTranslations("records"),
     getLocale(),
   ]);
+  const now = new Date();
+  const slots = await getAvailableSlots(
+    doctor.id,
+    toCairo(now).date,
+    toCairo(daysAfter(now, SHOWN_DAYS - 1)).date,
+  );
   const getName = (item: { nameAr: string; nameEn: string }) =>
     locale === "ar" ? item.nameAr : item.nameEn;
   const { yearsExperience, title } = doctor;
@@ -90,6 +102,9 @@ export default async function DoctorPage({
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
         <div className="flex min-w-0 flex-col gap-5">
+          <SettingsCard title={t("times.title")}>
+            <NextTimes slots={slots} />
+          </SettingsCard>
           <SettingsCard title={t("profile.about")}>
             <p
               dir="auto"

@@ -1384,6 +1384,11 @@
       "years": "{count, plural, one {# year of experience} other {# years of experience}}",
       "notYet": "This doctor has no hours yet."
     },
-    "myAccount": "My account"
+    "myAccount": "My account",
+    "times": {
+      "title": "Next free times",
+      "none": "No free times in the next two weeks.",
+      "more": "and {count} more"
+    }
   }
 }

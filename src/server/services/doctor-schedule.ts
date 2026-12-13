@@ -3,32 +3,22 @@ import "server-only";
 import { TRPCError } from "@trpc/server";
 
 import {
+  endOfHours,
   fromCairoLocal,
   fromTimeColumn,
   nextDate,
   toCairo,
   toTimeColumn,
 } from "~/lib/time";
-import {
-  getEnd,
-  type ScheduleException,
-  type WorkingHours,
-} from "~/schemas/doctor";
+import type { ScheduleException, WorkingHours } from "~/schemas/doctor";
 import { db } from "~/server/db";
 import type { Actor, Transaction } from "~/server/lib/audit";
+import { ACTIVE_VISITS, forgetSlots } from "~/server/services/availability";
 import { forgetDirectory } from "~/server/services/doctor-directory";
 import {
   getOwnDoctorId,
   listWorkplaces,
 } from "~/server/services/doctor-profile";
-
-/** Visits that hold the doctor's time (TIME-01). */
-export const ACTIVE_VISITS = [
-  "REQUESTED",
-  "CONFIRMED",
-  "CHECKED_IN",
-  "IN_PROGRESS",
-] as const;
 
 /** The doctor's week, and the days that are different from now on. */
 export async function getDoctorSchedule(actor: Actor) {
@@ -120,7 +110,7 @@ export async function setWorkingHours(
     });
   });
   // It also says where the doctor works.
-  await forgetDirectory();
+  await Promise.all([forgetDirectory(), forgetSlots(doctorId)]);
 }
 
 /** Adds days off or extra hours. Returns how many booked visits are in the days off: those stay booked. */
@@ -139,7 +129,7 @@ export async function addScheduleException(
         ]
       : [
           fromCairoLocal(exception.date, exception.startTime),
-          fromCairoLocal(...getEnd(exception.date, exception.endTime)),
+          endOfHours(exception.date, exception.endTime),
           (await findPlaces(actor.actorUserId!, db))(exception.branchId),
         ];
   await db.availabilityException.create({
@@ -153,6 +143,7 @@ export async function addScheduleException(
     },
     select: { id: true },
   });
+  await forgetSlots(doctorId);
   const bookedCount =
     type === "TIME_OFF"
       ? await db.appointment.count({
@@ -177,4 +168,5 @@ export async function removeScheduleException(
     where: { id: exceptionId, doctorId },
   });
   if (!count) throw new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
+  await forgetSlots(doctorId);
 }

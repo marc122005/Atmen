@@ -9,7 +9,8 @@ import { db } from "./database";
 
 setUpAccounts();
 
-const messages = () => (test.info().project.name === "ar" ? ar : en);
+const isArabic = () => test.info().project.name === "ar";
+const messages = () => (isArabic() ? ar : en);
 
 /** A doctor, without the clicks to get one. */
 async function createDoctor(
@@ -30,6 +31,18 @@ async function createDoctor(
       bioEn: "Gentle with children",
       user: {
         create: { name, email, emailVerified: true, role: "DOCTOR", status },
+      },
+      feeTelehealthPiasters: data.fee,
+      // Every evening, by video.
+      availabilityRules: {
+        create: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+          weekday,
+          visitType: "TELEHEALTH" as const,
+          startTime: new Date("1970-01-01T17:00:00Z"),
+          endTime: new Date("1970-01-01T21:00:00Z"),
+          slotMinutes: 60,
+          validFrom: new Date("2026-01-01"),
+        })),
       },
       specialties: { create: { specialtyId: specialty.id, isPrimary: true } },
     },
@@ -77,6 +90,11 @@ test("anyone can find an approved doctor and see their profile", async ({
     page.getByRole("heading", { level: 1, name: `Cheap ${family}` }),
   ).toBeVisible();
   await expect(page.getByText("Gentle with children")).toBeVisible();
+  // 5 PM in Cairo, summer and winter.
+  const times = page.getByRole("region", { name: t.times.title });
+  await expect(
+    times.getByText(isArabic() ? "5:00 م" : "5:00 PM").last(),
+  ).toBeVisible();
 
   // The search is still there after coming back.
   await page.getByRole("link", { name: t.profile.back }).click();

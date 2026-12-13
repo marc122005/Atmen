@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { daysAfter, nextDate, toCairo } from "~/lib/time";
+import { daysAfter, toCairo, toEndTime } from "~/lib/time";
 import { MAX_FEE_PIASTERS, typedNumber, typedPounds } from "~/schemas/money";
 
 const optionalText = (max: number) => z.string().trim().max(max);
@@ -55,11 +55,6 @@ export const BUFFER_MINUTES = [0, 5, 10, 15, 30] as const;
 const oneOf = (choices: readonly number[]) =>
   z.int().refine((value) => choices.includes(value));
 
-/** At the end of a day. It is how the database writes it too. */
-const MIDNIGHT = "00:00";
-/** So text order is time order. */
-const toEnd = (time: string) => (time === MIDNIGHT ? "24:00" : time);
-
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const hoursSchema = z.object({
   startTime: timeSchema,
@@ -73,7 +68,7 @@ const isForward = ({
 }: {
   startTime: string;
   endTime: string;
-}) => startTime < toEnd(endTime);
+}) => startTime < toEndTime(endTime);
 
 const MAX_HOURS = 50;
 
@@ -102,8 +97,8 @@ export const workingHoursSchema = z
           (other) =>
             other.weekday === row.weekday &&
             (other.branchId === null) === (row.branchId === null) &&
-            other.startTime < toEnd(row.endTime) &&
-            row.startTime < toEnd(other.endTime),
+            other.startTime < toEndTime(row.endTime) &&
+            row.startTime < toEndTime(other.endTime),
         );
       if (isTaken) report("startTime", "OVERLAP");
     }
@@ -150,9 +145,3 @@ export const scheduleExceptionSchema = z.union([
 export type ScheduleException = z.infer<typeof scheduleExceptionSchema>;
 
 export const exceptionIdSchema = z.object({ exceptionId: z.uuid() });
-
-/** The date and time when hours end. Midnight is the start of the next day. */
-export const getEnd = (date: string, endTime: string) =>
-  endTime === MIDNIGHT
-    ? ([nextDate(date), MIDNIGHT] as const)
-    : ([date, endTime] as const);

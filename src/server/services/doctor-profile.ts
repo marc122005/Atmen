@@ -6,6 +6,7 @@ import type { ClinicDetails } from "~/schemas/auth";
 import type { DoctorFees, DoctorProfileUpdate } from "~/schemas/doctor";
 import { db } from "~/server/db";
 import type { Actor, Transaction } from "~/server/lib/audit";
+import { forgetSlots } from "~/server/services/availability";
 import { forgetDirectory } from "~/server/services/doctor-directory";
 import { createClinic, findClinicProblem } from "~/server/services/sign-up";
 import { Prisma } from "../../../generated/prisma/client";
@@ -140,15 +141,17 @@ export async function updateDoctorFees(
   actor: Actor,
   { inClinic, telehealth, acceptsVideo }: DoctorFees,
 ) {
+  const doctorId = await getOwnDoctorId(actor);
   await db.doctor.update({
-    where: { id: await getOwnDoctorId(actor) },
+    where: { id: doctorId },
     data: {
       feeInClinicPiasters: inClinic,
       feeTelehealthPiasters: acceptsVideo ? telehealth : null,
     },
     select: { id: true },
   });
-  await forgetDirectory();
+  // Without a fee there are no video visits to book.
+  await Promise.all([forgetDirectory(), forgetSlots(doctorId)]);
 }
 
 /**

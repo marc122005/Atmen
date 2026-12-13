@@ -34,3 +34,6 @@ export const ATTEMPT_WINDOW_MINUTES = 15;
 
 /** Most rows a list endpoint returns at once (API-06). */
 export const MAX_PAGE_SIZE = 50;
+
+/** How far ahead patients can book. */
+export const BOOKING_DAYS_AHEAD = 60;
