@@ -707,6 +707,44 @@
       "unnamedFile": "File {number}",
       "openFile": "Open file {name}",
       "fileFailed": "The file didn't open. Try again."
+    },
+    "pdf": {
+      "title": "Medical history",
+      "name": "Name",
+      "mrn": "File number",
+      "dateOfBirth": "Date of birth",
+      "madeOn": "Made on",
+      "range": "Normal:"
+    },
+    "exporting": "Making your PDF…",
+    "exportFailed": "The PDF wasn't made. Try again.",
+    "correction": {
+      "choosing": "Choose the record that needs correcting.",
+      "stopChoosing": "Cancel",
+      "choose": "Correct",
+      "chooseOne": "Correct {title}",
+      "directly": "Correct this record",
+      "by-asking": "Request a correction",
+      "title": "Correct {title}",
+      "body": "This saves a new version. The old one stays in your file as the previous version.",
+      "askBody": "Tell the doctor what is wrong. They can correct the record, or keep it as it is.",
+      "reason": "Why are you correcting it?",
+      "askReason": "What is wrong?",
+      "reasonError": "Write this in up to 500 letters.",
+      "save": "Save correction",
+      "send": "Send request",
+      "back": "Back to the record",
+      "saved": "The correction is in your timeline.",
+      "sent": "Your request was sent.",
+      "failed": "The correction was not saved. Try again.",
+      "sendFailed": "The request was not sent. Try again.",
+      "correctedOn": "Corrected on {date}",
+      "why": "Reason: {reason}",
+      "seePrevious": "See the previous version",
+      "isPrevious": "This is a previous version. It was corrected later.",
+      "seeNewer": "Back to the newer version",
+      "OPEN": "You asked for a correction on {date}. The doctor hasn't answered yet.",
+      "REJECTED": "You asked for a correction on {date}. The doctor kept the record as it is."
     }
   }
 }

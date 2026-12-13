@@ -5,17 +5,20 @@ import { TRPCError } from "@trpc/server";
 import { fromCairoLocal, nextDate } from "~/lib/time";
 import type { NewRecord, RecordListInput } from "~/schemas/medical-record";
 import { db } from "~/server/db";
-import { type Actor, writeAudit } from "~/server/lib/audit";
-import { decrypt } from "~/server/lib/encryption";
+import { type Actor, type Transaction, writeAudit } from "~/server/lib/audit";
+import { decrypt, encrypt } from "~/server/lib/encryption";
 import { pageArgs, toPage } from "~/server/lib/pagination";
 import { assertConsent } from "~/server/services/consent";
 import type { Prisma } from "../../../generated/prisma/client";
-import type { RecordScope } from "../../../generated/prisma/enums";
+import type {
+  RecordScope,
+  RecordSensitivity,
+} from "../../../generated/prisma/enums";
 
-const notFound = () =>
+export const notFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
 
-const startOfDay = (date: string) => fromCairoLocal(date, "00:00");
+export const startOfDay = (date: string) => fromCairoLocal(date, "00:00");
 
 /** Who wrote a record and where. Both empty when the patient added it. */
 const AUTHOR = {
@@ -105,96 +108,87 @@ export async function listOwnRecords(
   };
 }
 
-/** One record with its details and files. Opening it is in the audit log, also when it is refused. */
-export async function getRecord(actor: Actor, recordId: string) {
-  const owner = await db.medicalRecord.findUnique({
-    where: { id: recordId },
-    select: { patientId: true, scope: true },
-  });
-  if (!owner) throw notFound();
-  await assertConsent({ actor, ...owner, recordId });
-
-  const {
-    doctor,
-    summary,
-    detailsEnc,
-    clinicalNote,
-    labResults,
-    files,
-    ...record
-  } = await db.medicalRecord.findUniqueOrThrow({
-    where: { id: recordId },
+/** Everything about a record that its patient may read. */
+export const RECORD_DETAILS = {
+  id: true,
+  type: true,
+  title: true,
+  occurredAt: true,
+  summary: true,
+  detailsEnc: true,
+  ...AUTHOR,
+  diagnosis: {
+    select: {
+      clinicalStatus: true,
+      severity: true,
+      onsetDate: true,
+      icd10Code: true,
+    },
+  },
+  labReport: { select: { labName: true } },
+  labResults: {
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     select: {
       id: true,
-      type: true,
-      title: true,
-      occurredAt: true,
-      summary: true,
-      detailsEnc: true,
-      ...AUTHOR,
-      diagnosis: {
-        select: {
-          clinicalStatus: true,
-          severity: true,
-          onsetDate: true,
-          icd10Code: true,
-        },
-      },
-      labReport: { select: { labName: true } },
-      labResults: {
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      testName: true,
+      valueNumeric: true,
+      valueText: true,
+      unit: true,
+      refLow: true,
+      refHigh: true,
+      refText: true,
+      flag: true,
+    },
+  },
+  imagingStudy: {
+    select: { modality: true, bodyPart: true, reportText: true },
+  },
+  prescription: {
+    select: {
+      notes: true,
+      validUntil: true,
+      items: {
+        orderBy: { id: "asc" },
         select: {
           id: true,
-          testName: true,
-          valueNumeric: true,
-          valueText: true,
-          unit: true,
-          refLow: true,
-          refHigh: true,
-          refText: true,
-          flag: true,
-        },
-      },
-      imagingStudy: {
-        select: { modality: true, bodyPart: true, reportText: true },
-      },
-      prescription: {
-        select: {
-          notes: true,
-          validUntil: true,
-          items: {
-            orderBy: { id: "asc" },
-            select: {
-              id: true,
-              drugName: true,
-              strength: true,
-              dose: true,
-              frequency: true,
-              durationDays: true,
-              instructions: true,
-            },
-          },
-        },
-      },
-      allergy: { select: { category: true, severity: true, reaction: true } },
-      medication: {
-        select: {
+          drugName: true,
+          strength: true,
           dose: true,
           frequency: true,
-          startedOn: true,
-          stoppedOn: true,
-          isActive: true,
+          durationDays: true,
+          instructions: true,
         },
       },
-      // Never the doctor's private note (PRIV-02).
-      clinicalNote: { select: { noteText: true } },
-      files: {
-        where: { file: IS_READABLE_FILE },
-        orderBy: { fileId: "asc" },
-        select: { file: { select: { id: true, originalName: true } } },
-      },
     },
-  });
+  },
+  allergy: { select: { category: true, severity: true, reaction: true } },
+  medication: {
+    select: {
+      dose: true,
+      frequency: true,
+      startedOn: true,
+      stoppedOn: true,
+      isActive: true,
+    },
+  },
+  // Never the doctor's private note (PRIV-02).
+  clinicalNote: { select: { noteText: true } },
+  files: {
+    where: { file: IS_READABLE_FILE },
+    orderBy: { fileId: "asc" },
+    select: { file: { select: { id: true, originalName: true } } },
+  },
+} satisfies Prisma.MedicalRecordSelect;
+
+export function toRecordDetails({
+  doctor,
+  summary,
+  detailsEnc,
+  clinicalNote,
+  labResults,
+  files,
+  ...record
+}: Prisma.MedicalRecordGetPayload<{ select: typeof RECORD_DETAILS }>) {
   return {
     ...record,
     doctorName: doctor?.user.name ?? null,
@@ -213,6 +207,85 @@ export async function getRecord(actor: Actor, recordId: string) {
     files: files.map(({ file }) => file),
   };
 }
+export type RecordDetails = ReturnType<typeof toRecordDetails>;
+
+/**
+ * Why a record is wrong can say as much as the record itself, so for a RESTRICTED one it is encrypted
+ * too (PRIV-02).
+ */
+export const sealReason = (sensitivity: RecordSensitivity, reason: string) =>
+  sensitivity === "RESTRICTED" ? encrypt(reason) : reason;
+export const readReason = (sensitivity: RecordSensitivity, reason: string) =>
+  sensitivity === "RESTRICTED" ? decrypt(reason) : reason;
+
+/** What patients added themselves, also when the AI read it from their file. */
+export const isWrittenBy = (
+  record: { createdById: string; doctorId: string | null },
+  userId: string | null,
+) => record.createdById === userId && record.doctorId === null;
+
+/** One version of a record with its details and files. Opening it is in the audit log, also when it is refused. */
+export async function getRecord(actor: Actor, recordId: string) {
+  const owner = await db.medicalRecord.findUnique({
+    where: { id: recordId },
+    select: { patientId: true, scope: true },
+  });
+  if (!owner) throw notFound();
+  await assertConsent({ actor, ...owner, recordId });
+
+  const {
+    status,
+    sensitivity,
+    createdAt,
+    createdById,
+    doctorId,
+    supersedes,
+    amendmentReason,
+    amendmentRequests: [request],
+    ...details
+  } = await db.medicalRecord.findUniqueOrThrow({
+    where: { id: recordId },
+    select: {
+      ...RECORD_DETAILS,
+      status: true,
+      sensitivity: true,
+      createdAt: true,
+      createdById: true,
+      doctorId: true,
+      amendmentReason: true,
+      supersedes: { select: { id: true, deletedAt: true } },
+      amendmentRequests: {
+        orderBy: { id: "desc" },
+        take: 1,
+        select: { status: true, reason: true, createdAt: true },
+      },
+    },
+  });
+  const isCurrent = status === "ACTIVE";
+  const canAsk =
+    actor.actorRole === "PATIENT" && isCurrent && request?.status !== "OPEN";
+  return {
+    ...toRecordDetails(details),
+    isCurrent,
+    /** Empty for a first version. */
+    correction: amendmentReason
+      ? { reason: readReason(sensitivity, amendmentReason), createdAt }
+      : null,
+    previousId: supersedes && !supersedes.deletedAt ? supersedes.id : null,
+    /** The last time the patient asked for a correction of this version. */
+    request: request
+      ? { ...request, reason: readReason(sensitivity, request.reason) }
+      : null,
+    /** Patients correct what they wrote. For the rest they ask the doctor who wrote it. */
+    canCorrect: !canAsk
+      ? null
+      : isWrittenBy({ createdById, doctorId }, actor.actorUserId)
+        ? ("directly" as const)
+        : doctorId
+          ? ("by-asking" as const)
+          : null,
+  };
+}
 
 const SCOPE_OF = {
   VISIT_NOTE: "VISITS",
@@ -224,29 +297,113 @@ const SCOPE_OF = {
   MEDICATION: "MEDICATIONS",
 } as const satisfies Record<NewRecord["type"], RecordScope>;
 
-/** The row in the table for the record's type. */
-function getTypeDetails(record: NewRecord, occurredAt: Date) {
+/** What a correction takes over from the older version, because the form doesn't ask for it. */
+export const KEPT_DETAILS = {
+  title: true,
+  occurredAt: true,
+  diagnosis: {
+    select: { name: true, icd10Code: true, severity: true, onsetDate: true },
+  },
+  labReport: { select: { collectedAt: true, reportedAt: true } },
+  imagingStudy: {
+    select: { bodyPart: true, studyUid: true, reportText: true },
+  },
+  prescription: {
+    select: {
+      prescriberDoctorId: true,
+      issuedAt: true,
+      validUntil: true,
+      notes: true,
+      items: {
+        orderBy: { id: "asc" },
+        select: {
+          drugName: true,
+          strength: true,
+          form: true,
+          dose: true,
+          route: true,
+          frequency: true,
+          durationDays: true,
+          instructions: true,
+        },
+      },
+    },
+  },
+  allergy: { select: { allergen: true, isActive: true } },
+  medication: {
+    select: {
+      drugName: true,
+      startedOn: true,
+      stoppedOn: true,
+      prescriptionItemId: true,
+    },
+  },
+  clinicalNote: { select: { noteText: true, privateNoteEnc: true } },
+} satisfies Prisma.MedicalRecordSelect;
+type KeptDetails = Prisma.MedicalRecordGetPayload<{
+  select: typeof KEPT_DETAILS;
+}>;
+
+/** The row in the table for the record's type. `old` is the version that this one corrects. */
+export function getTypeDetails(
+  record: NewRecord,
+  occurredAt: Date,
+  old?: KeptDetails,
+) {
+  const { title } = record;
+  // A doctor's title can say more than the name, such as "Penicillin: skin rash".
+  const keepsTitle = old?.title === title;
+  const keepsDate = old?.occurredAt.getTime() === occurredAt.getTime();
   switch (record.type) {
     case "LAB_REPORT":
-      return { labReport: { create: { labName: record.labName || null } } };
+      return {
+        labReport: {
+          create: { ...old?.labReport, labName: record.labName || null },
+        },
+      };
     case "IMAGING":
-      return { imagingStudy: { create: { modality: record.modality } } };
+      return {
+        imagingStudy: {
+          create: { ...old?.imagingStudy, modality: record.modality },
+        },
+      };
     case "DIAGNOSIS":
       return {
         diagnosis: {
-          create: { name: record.title, clinicalStatus: record.clinicalStatus },
+          create: {
+            ...old?.diagnosis,
+            // The code is for the diagnosis it was, not for another one.
+            ...(!keepsTitle && { icd10Code: null }),
+            name: (keepsTitle ? old.diagnosis?.name : null) ?? title,
+            clinicalStatus: record.clinicalStatus,
+          },
         },
       };
-    case "PRESCRIPTION":
-      return { prescription: { create: { issuedAt: occurredAt } } };
+    case "PRESCRIPTION": {
+      const { items = [], ...prescription } = old?.prescription ?? {};
+      return {
+        prescription: {
+          create: {
+            issuedAt: occurredAt,
+            ...prescription,
+            ...(!keepsDate && { issuedAt: occurredAt }),
+            items: { create: items },
+          },
+        },
+      };
+    }
     case "MEDICATION":
       return {
         medication: {
           create: {
-            drugName: record.title,
+            prescriptionItemId: old?.medication?.prescriptionItemId,
+            drugName: (keepsTitle ? old.medication?.drugName : null) ?? title,
             dose: record.dose || null,
             frequency: record.frequency || null,
-            startedOn: new Date(record.date),
+            startedOn:
+              (keepsDate ? old?.medication?.startedOn : null) ??
+              new Date(record.date),
+            stoppedOn: record.isActive ? null : old?.medication?.stoppedOn,
             isActive: record.isActive,
           },
         },
@@ -255,7 +412,8 @@ function getTypeDetails(record: NewRecord, occurredAt: Date) {
       return {
         allergy: {
           create: {
-            allergen: record.title,
+            isActive: old?.allergy?.isActive,
+            allergen: (keepsTitle ? old.allergy?.allergen : null) ?? title,
             category: record.category,
             severity: record.severity,
             reaction: record.reaction || null,
@@ -263,8 +421,42 @@ function getTypeDetails(record: NewRecord, occurredAt: Date) {
         },
       };
     case "VISIT_NOTE":
-      return { clinicalNote: { create: { noteText: record.details || null } } };
+      return {
+        clinicalNote: {
+          create: {
+            noteText: record.details || null,
+            privateNoteEnc: old?.clinicalNote?.privateNoteEnc,
+          },
+        },
+      };
   }
+}
+
+/**
+ * Only the patient's own uploads that are not part of another record: sharing this one would share those
+ * too. A correction can also keep the files of the version it corrects.
+ */
+export async function assertUsableFiles(
+  tx: Transaction,
+  fileIds: string[],
+  patientId: string,
+  { ownerUserId, correctedId }: { ownerUserId: string; correctedId?: string },
+) {
+  const usable = await tx.file.count({
+    where: {
+      ...IS_READABLE_FILE,
+      id: { in: fileIds },
+      patientId,
+      bucket: "records",
+      OR: [
+        { ownerUserId, records: { none: {} } },
+        ...(correctedId
+          ? [{ records: { some: { recordId: correctedId } } }]
+          : []),
+      ],
+    },
+  });
+  if (usable !== fileIds.length) throw notFound();
 }
 
 /** Patients can add to their own file. Nobody can change it afterwards (DATA-06). */
@@ -282,18 +474,9 @@ export async function addOwnRecord(actor: Actor, record: NewRecord) {
     });
     if (!patient) throw notFound();
     const patientId = patient.id;
-    // Their own uploads that are not part of another record: sharing this one would share those too.
-    const usable = await tx.file.count({
-      where: {
-        ...IS_READABLE_FILE,
-        id: { in: fileIds },
-        patientId,
-        ownerUserId: actorUserId,
-        bucket: "records",
-        records: { none: {} },
-      },
+    await assertUsableFiles(tx, fileIds, patientId, {
+      ownerUserId: actorUserId,
     });
-    if (usable !== fileIds.length) throw notFound();
 
     const { id } = await tx.medicalRecord.create({
       data: {

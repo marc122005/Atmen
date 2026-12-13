@@ -1126,7 +1126,7 @@ model MedicalRecord {
   /// The older version this one corrects. Each record is corrected at most once (partial unique index
   /// in SQL), so versions form one line.
   supersedesId    String?           @map("supersedes_id") @db.Uuid
-  /// Required for a correction (CHECK in SQL).
+  /// Required for a correction (CHECK in SQL). Encrypted when the record is RESTRICTED (PRIV-02).
   amendmentReason String?           @map("amendment_reason")
   verifiedById    String?           @map("verified_by_id") @db.Uuid
   verifiedAt      DateTime?         @map("verified_at") @db.Timestamptz(3)
@@ -1340,6 +1340,7 @@ model AmendmentRequest {
   recordId          String          @map("record_id") @db.Uuid
   patientId         String          @map("patient_id") @db.Uuid
   requestedById     String          @map("requested_by_id") @db.Uuid
+  /// Encrypted when the record is RESTRICTED (PRIV-02).
   reason            String
   status            AmendmentStatus @default(OPEN)
   reviewedById      String?         @map("reviewed_by_id") @db.Uuid

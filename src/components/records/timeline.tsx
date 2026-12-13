@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { cn } from "cn";
-import { Plus, Upload } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 
@@ -16,15 +16,15 @@ import {
   PortalSearch,
   usePortalSearch,
 } from "~/components/portal/portal-search";
-import { AddRecord } from "~/components/records/add-record";
-import { RecordDetails } from "~/components/records/record-details";
+import { ExportButton } from "~/components/records/export-button";
+import { AddRecord } from "~/components/records/record-form";
+import { RecordPanel } from "~/components/records/record-panel";
 import {
   RECORD_FILTERS,
   RECORD_ICONS,
   RecordBadge,
   type RecordFilter,
   type TimelineRecord,
-  useRecordTypeName,
 } from "~/components/records/record-type";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
@@ -32,6 +32,7 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Skeleton } from "~/components/ui/skeleton";
 import { formatDate, formatMonth } from "~/lib/format";
+import { getTypeName } from "~/lib/record-facts";
 import { toCairo } from "~/lib/time";
 import { dateRangeSchema } from "~/schemas/medical-record";
 import { useTRPC } from "~/trpc/react";
@@ -58,7 +59,11 @@ export function Timeline() {
   const [filter, setFilter] = useState<RecordFilter | null>(null);
   const [dates, setDates] = useState(NO_DATES);
   const [isAdding, setIsAdding] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
+  /** Choosing which record to correct. */
+  const [isChoosing, setIsChoosing] = useState(false);
+  const [done, setDone] = useState<
+    "form.saved" | "correction.saved" | "correction.sent" | null
+  >(null);
   const [openRecord, setOpenRecord] = useState<TimelineRecord | null>(null);
   const search = useDelayed(text.trim());
 
@@ -91,6 +96,10 @@ export function Timeline() {
     setText("");
   };
   const retry = () => void query.refetch();
+  const refresh = () =>
+    void queryClient.invalidateQueries({
+      queryKey: trpc.medicalRecord.list.pathKey(),
+    });
 
   return (
     <div className="flex flex-col gap-5">
@@ -103,17 +112,23 @@ export function Timeline() {
           <p className="text-muted-foreground">{t("subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {/* These two start working in task 3.3. */}
-          <Button variant="outline" disabled>
-            <Upload aria-hidden />
-            {t("exportPdf")}
-          </Button>
-          <Button variant="outline" disabled>
+          <ExportButton />
+          <Button
+            variant="outline"
+            aria-pressed={isChoosing}
+            disabled={!records?.length}
+            onClick={() => {
+              setDone(null);
+              setIsChoosing(!isChoosing);
+            }}
+            className="aria-pressed:border-primary aria-pressed:bg-accent"
+          >
             {t("requestCorrection")}
           </Button>
           <Button
             onClick={() => {
-              setIsSaved(false);
+              setDone(null);
+              setIsChoosing(false);
               setIsAdding(true);
             }}
           >
@@ -130,7 +145,22 @@ export function Timeline() {
         <DateFilter value={dates} onChange={setDates} isValid={range.success} />
       </div>
 
-      {isSaved && <AuthAlert tone="success">{t("form.saved")}</AuthAlert>}
+      {done && <AuthAlert tone="success">{t(done)}</AuthAlert>}
+      {isChoosing && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-secondary px-4 py-2"
+        >
+          <p className="text-sm font-semibold">{t("correction.choosing")}</p>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsChoosing(false)}
+          >
+            {t("correction.stopChoosing")}
+          </Button>
+        </div>
+      )}
 
       {range.success &&
         (records ? (
@@ -139,7 +169,14 @@ export function Timeline() {
             className={cn(query.isPlaceholderData && "opacity-60")}
           >
             {records.length ? (
-              <Months records={records} onOpen={setOpenRecord} />
+              <Months
+                records={records}
+                isChoosing={isChoosing}
+                onOpen={(record) => {
+                  setDone(null);
+                  setOpenRecord(record);
+                }}
+              />
             ) : (
               <Nothing
                 kind={isFiltered ? "noMatch" : "empty"}
@@ -173,17 +210,22 @@ export function Timeline() {
           onClose={() => setIsAdding(false)}
           onSaved={() => {
             setIsAdding(false);
-            setIsSaved(true);
-            void queryClient.invalidateQueries({
-              queryKey: trpc.medicalRecord.list.pathKey(),
-            });
+            setDone("form.saved");
+            refresh();
           }}
         />
       )}
       {openRecord && (
-        <RecordDetails
+        <RecordPanel
           record={openRecord}
+          startsCorrecting={isChoosing}
           onClose={() => setOpenRecord(null)}
+          onCorrected={(how) => {
+            setOpenRecord(null);
+            setIsChoosing(false);
+            setDone(`correction.${how}`);
+            refresh();
+          }}
         />
       )}
     </div>
@@ -262,9 +304,11 @@ function DateFilter({
 
 function Months({
   records,
+  isChoosing,
   onOpen,
 }: {
   records: TimelineRecord[];
+  isChoosing: boolean;
   onOpen: (record: TimelineRecord) => void;
 }) {
   const locale = useLocale();
@@ -291,6 +335,7 @@ function Months({
               <TimelineRow
                 key={record.id}
                 record={record}
+                isChoosing={isChoosing}
                 onOpen={() => onOpen(record)}
               />
             ))}
@@ -303,14 +348,15 @@ function Months({
 
 function TimelineRow({
   record,
+  isChoosing,
   onOpen,
 }: {
   record: TimelineRecord;
+  isChoosing: boolean;
   onOpen: () => void;
 }) {
   const t = useTranslations("records");
   const locale = useLocale();
-  const getTypeName = useRecordTypeName();
   const { type, title, occurredAt, doctorName, clinic, labName } = record;
   const Icon = RECORD_ICONS[type];
   const detail = [
@@ -334,7 +380,8 @@ function TimelineRow({
       <Card className="mb-3.5 min-w-0 flex-1 flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4.5 py-3.5">
         <div className="min-w-0 flex-1 basis-48">
           <p className="text-xs font-semibold text-muted-foreground">
-            {formatDate(occurredAt, locale)} · {getTypeName(type, doctorName)}
+            {formatDate(occurredAt, locale)} ·{" "}
+            {getTypeName(t, type, doctorName)}
           </p>
           <h3 className="text-base font-bold break-words">
             <bdi>{title}</bdi>
@@ -348,11 +395,13 @@ function TimelineRow({
           <Button
             variant="ghost"
             size="sm"
-            aria-label={t("openOne", { title })}
+            aria-label={t(isChoosing ? "correction.chooseOne" : "openOne", {
+              title,
+            })}
             onClick={onOpen}
             className="px-3 font-bold text-primary"
           >
-            {t("open")}
+            {t(isChoosing ? "correction.choose" : "open")}
           </Button>
         </div>
       </Card>

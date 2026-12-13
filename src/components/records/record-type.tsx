@@ -42,13 +42,6 @@ export const RECORD_FILTERS = {
 } as const satisfies Record<string, readonly RecordType[]>;
 export type RecordFilter = keyof typeof RECORD_FILTERS;
 
-/** What patients write themselves is a note, not a visit. */
-export function useRecordTypeName() {
-  const t = useTranslations("records.types");
-  return (type: RecordType, doctorName: string | null) =>
-    t(type === "VISIT_NOTE" && !doctorName ? "NOTE" : type);
-}
-
 const SEVERITY_LOOK = {
   MILD: "secondary",
   MODERATE: "warning",

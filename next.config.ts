@@ -9,6 +9,12 @@ const config: NextConfig = {
   // CLAUDE.md is the only source of AI instructions here, so `next dev` must not write AGENTS.md.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  // Read from disk while making a PDF, so Next.js can't see by itself that they are needed.
+  outputFileTracingIncludes: {
+    "/api/trpc/\\[trpc\\]": [
+      "./node_modules/@fontsource/tajawal/files/tajawal-{arabic,latin}-{400,700}-normal.woff",
+    ],
+  },
 };
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");

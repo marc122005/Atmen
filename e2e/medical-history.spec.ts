@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, type Page, test } from "@playwright/test";
 
 import ar from "../messages/ar.json" with { type: "json" };
@@ -225,4 +227,130 @@ test("a timeline or record that can't load can be tried again", async ({
   await page.unroute("**/api/trpc/**");
   await details.getByRole("button", { name: t.retry }).click();
   await expect(details.getByText(t.byYou)).toBeVisible();
+});
+
+const getActions = async (patientId: string) =>
+  (
+    await db.auditLog.findMany({
+      where: { patientId },
+      orderBy: { createdAt: "asc" },
+      select: { action: true },
+    })
+  ).map(({ action }) => action);
+
+test("a patient corrects their own record and still sees the old version", async ({
+  page,
+}) => {
+  const { patientId } = await openTimeline(page);
+  const t = recordTexts();
+  const c = t.correction;
+  await press(page, t.add);
+  await page.getByLabel(t.form.name.LAB_REPORT).fill("Blood suger");
+  await page.getByLabel(t.form.labName).fill("Al-Borg");
+  await chooseFile(page, "%PDF-1.4\n%%EOF\n", {
+    name: "sugar.pdf",
+    mimeType: "application/pdf",
+  });
+  await expect(page.getByText(uploadTexts().done)).toBeVisible();
+  await press(page, t.form.save);
+
+  await press(page, t.requestCorrection);
+  await expect(page.getByText(c.choosing)).toBeVisible();
+  await press(page, c.chooseOne.replace("{title}", "Blood suger"));
+  const form = page.getByRole("dialog");
+  const name = form.getByLabel(t.form.name.LAB_REPORT);
+  await expect(name).toHaveValue("Blood suger");
+  await expect(form.getByLabel(t.form.labName)).toHaveValue("Al-Borg");
+  await expect(form.getByText("sugar.pdf")).toBeVisible();
+  await name.fill("Blood sugar");
+  await press(page, c.save);
+  await expect(form.getByText(c.reasonError)).toBeVisible();
+  await form.getByLabel(c.reason).fill("Spelling");
+  await press(page, c.save);
+
+  await expect(page.getByText(c.saved)).toBeVisible();
+  await expect(row(page, "Blood sugar")).toBeVisible();
+  await expect(row(page, "Blood suger")).toBeHidden();
+
+  await openRow(page, "Blood sugar");
+  const details = page.getByRole("dialog");
+  await expect(details.getByText("Spelling")).toBeVisible();
+  await expect(details.getByText("sugar.pdf")).toBeVisible();
+  await press(page, c.seePrevious);
+  await expect(details.getByText(c.isPrevious)).toBeVisible();
+  await expect(
+    details.getByRole("heading", { name: "Blood suger" }),
+  ).toBeVisible();
+  await expect(details.getByRole("button", { name: c.directly })).toBeHidden();
+  await press(page, c.seeNewer);
+  await expect(details.getByText("Spelling")).toBeVisible();
+
+  expect(await getActions(patientId)).toEqual([
+    "RECORD_CREATED",
+    "RECORD_VIEWED",
+    "RECORD_AMENDED",
+    "RECORD_VIEWED",
+    "RECORD_VIEWED",
+    "RECORD_VIEWED",
+  ]);
+});
+
+test("a patient asks the doctor to correct a doctor's record", async ({
+  page,
+}) => {
+  const { patientId, reload } = await openTimeline(page);
+  const doctor = await db.doctor.findFirstOrThrow({
+    where: { user: { email: { not: { startsWith: "e2e-" } } } },
+  });
+  await db.medicalRecord.create({
+    data: {
+      patientId,
+      createdById: doctor.userId,
+      doctorId: doctor.id,
+      type: "VISIT_NOTE",
+      scope: "VISITS",
+      source: "DOCTOR",
+      title: "Check-up",
+      occurredAt: new Date("2026-03-10T10:00:00Z"),
+    },
+  });
+  await reload();
+  const c = recordTexts().correction;
+  await openRow(page, "Check-up");
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("button", { name: c["by-asking"] }).click();
+  await press(page, c.send);
+  await expect(panel.getByText(c.reasonError)).toBeVisible();
+  await panel.getByLabel(c.askReason).fill("It was another day");
+  await press(page, c.send);
+  await expect(page.getByText(c.sent)).toBeVisible();
+
+  await openRow(page, "Check-up");
+  await expect(panel.getByText("It was another day")).toBeVisible();
+  await expect(panel.getByText(c.OPEN.split("{date}")[0]!)).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: c["by-asking"] }),
+  ).toBeHidden();
+});
+
+test("a patient downloads their records as a PDF", async ({ page }) => {
+  const patient = await openTimeline(page);
+  await addRows(patient, [{ title: "صداع شديد", date: "2026-03-10" }]);
+  const t = recordTexts();
+  await page.route("**/api/trpc/medicalRecord.export**", (route) =>
+    route.abort(),
+  );
+  await press(page, t.exportPdf);
+  await expect(page.getByText(t.exportFailed)).toBeVisible();
+  await page.unroute("**/api/trpc/medicalRecord.export**");
+
+  const download = page.waitForEvent("download");
+  await press(page, t.exportPdf);
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(
+    /^atmen-records-\d{4}-\d\d-\d\d\.pdf$/,
+  );
+  const content = await readFile(await file.path());
+  expect(content.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(await getActions(patient.patientId)).toEqual(["RECORD_EXPORTED"]);
 });

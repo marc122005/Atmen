@@ -84,7 +84,11 @@ export async function deleteAccounts(emails: string[]) {
     where: { userId: ids },
     select: { id: true },
   });
-  await deleteRecords(patients.map(({ id }) => id));
+  const patientIds = patients.map(({ id }) => id);
+  await db.amendmentRequest.deleteMany({
+    where: { patientId: { in: patientIds } },
+  });
+  await deleteRecords(patientIds);
   const files = { ownerUserId: ids };
   for (const { bucket, storageKey } of await db.file.findMany({ where: files }))
     await storage.from(bucket).remove([storageKey]);

@@ -9,16 +9,24 @@ import { Button } from "~/components/ui/button";
 import type { FileKind } from "~/schemas/file";
 import { MAX_RECORD_FILES } from "~/schemas/medical-record";
 
-type Place = { key: number; fileId: string };
+type Place = { key: number; fileId: string; name?: string };
+
+const withRoom = (places: Place[], nextKey: number) =>
+  places.length < MAX_RECORD_FILES && places.every(({ fileId }) => fileId)
+    ? [...places, { key: nextKey, fileId: "" }]
+    : places;
 
 /** There is always one empty place for the next file, up to the limit. One upload at a time. */
 export function RecordFiles({
   kind,
+  existing = [],
   a11y,
   onChange,
   onBusyChange,
 }: {
   kind: FileKind;
+  /** Files the record already has. */
+  existing?: { id: string; name: string }[];
   a11y: Pick<
     React.ComponentProps<typeof FileUpload>,
     "id" | "aria-invalid" | "aria-describedby"
@@ -27,20 +35,23 @@ export function RecordFiles({
   onBusyChange: (isBusy: boolean) => void;
 }) {
   const t = useTranslations("records.form");
-  const [places, setPlaces] = useState<Place[]>([{ key: 0, fileId: "" }]);
+  const [places, setPlaces] = useState<Place[]>(() =>
+    withRoom(
+      existing.map(({ id, name }, key) => ({ key, fileId: id, name })),
+      existing.length,
+    ),
+  );
   const [busyKey, setBusyKey] = useState<number | null>(null);
 
   const save = (next: Place[]) => {
-    const hasRoom =
-      next.length < MAX_RECORD_FILES && next.every(({ fileId }) => fileId);
     const nextKey = Math.max(...places.map(({ key }) => key)) + 1;
-    setPlaces(hasRoom ? [...next, { key: nextKey, fileId: "" }] : next);
+    setPlaces(withRoom(next, nextKey));
     onChange(next.flatMap(({ fileId }) => fileId || []));
   };
 
   return (
     <div className="flex flex-col gap-2">
-      {places.map(({ key, fileId }, index) => (
+      {places.map(({ key, fileId, name }, index) => (
         <div key={key} className="flex items-center gap-1">
           <div
             inert={busyKey !== null && busyKey !== key}
@@ -50,6 +61,7 @@ export function RecordFiles({
               {...(index === places.length - 1 && a11y)}
               kind={kind}
               value={fileId}
+              fileName={name}
               onChange={(value) =>
                 save(
                   places.map((place) =>
