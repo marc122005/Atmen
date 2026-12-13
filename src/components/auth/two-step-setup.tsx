@@ -16,7 +16,6 @@ import { TextField } from "~/components/forms/form-field";
 import { SubmitButton } from "~/components/forms/submit-button";
 import { Button } from "~/components/ui/button";
 import { authClient } from "~/lib/auth-client";
-import { ROUTES } from "~/lib/routes";
 import { codeSchema, passwordSchema } from "~/schemas/auth";
 
 type Secrets = { totpURI: string; backupCodes: string[] };
@@ -24,14 +23,14 @@ type Secrets = { totpURI: string; backupCodes: string[] };
 const QR_SIZE_PX = 184;
 
 /** Password, then the QR code, then the backup codes. */
-export function TwoStepSetup() {
+export function TwoStepSetup({ nextPath }: { nextPath: string }) {
   const [secrets, setSecrets] = useState<Secrets | null>(null);
   const [isOn, setIsOn] = useState(false);
 
   if (!secrets) return <PasswordStep onDone={setSecrets} />;
   if (!isOn)
     return <ScanStep uri={secrets.totpURI} onDone={() => setIsOn(true)} />;
-  return <BackupCodesStep codes={secrets.backupCodes} />;
+  return <BackupCodesStep codes={secrets.backupCodes} nextPath={nextPath} />;
 }
 
 function PasswordStep({ onDone }: { onDone: (secrets: Secrets) => void }) {
@@ -131,7 +130,13 @@ function ScanStep({ uri, onDone }: { uri: string; onDone: () => void }) {
   );
 }
 
-function BackupCodesStep({ codes }: { codes: string[] }) {
+function BackupCodesStep({
+  codes,
+  nextPath,
+}: {
+  codes: string[];
+  nextPath: string;
+}) {
   const t = useTranslations("auth.setup");
   const router = useRouter();
   const [isCopied, setIsCopied] = useState(false);
@@ -155,7 +160,7 @@ function BackupCodesStep({ codes }: { codes: string[] }) {
         <Button variant="outline" size="lg" onClick={copy}>
           <span aria-live="polite">{t(isCopied ? "copied" : "copy")}</span>
         </Button>
-        <Button size="lg" onClick={() => router.replace(ROUTES.start)}>
+        <Button size="lg" onClick={() => router.replace(nextPath)}>
           {t("finish")}
         </Button>
       </div>

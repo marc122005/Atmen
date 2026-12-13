@@ -200,6 +200,45 @@ export async function confirmUpload(
   }
 }
 
+/**
+ * Makes a picture someone uploaded their own, in the transaction that saves their profile. Returns the
+ * stored file of the picture before it, to delete once everything is saved.
+ */
+export async function setAvatar(
+  tx: Transaction,
+  userId: string,
+  fileId: string,
+) {
+  const own = {
+    ownerUserId: userId,
+    purpose: "AVATAR",
+    status: "READY",
+    deletedAt: null,
+  } as const;
+  const file = await tx.file.findFirst({
+    where: { ...own, id: fileId },
+    select: { id: true },
+  });
+  if (!file) throw notFound();
+  const { image } = await tx.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { image: true },
+  });
+  if (image === fileId) return null;
+  await tx.user.update({
+    where: { id: userId },
+    data: { image: fileId },
+    select: { id: true },
+  });
+  if (!image) return null;
+  const { storageKey } = await tx.file.update({
+    where: { id: image },
+    data: { deletedAt: new Date() },
+    select: { storageKey: true },
+  });
+  return storageKey;
+}
+
 /** For someone without an account, so it is limited for each IP address (AUTH-07). */
 export async function getLicenseUploadUrl(ip: string | null) {
   if (!(await takeAttempt("license-upload", [ip])))

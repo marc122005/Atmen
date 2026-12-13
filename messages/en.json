@@ -312,7 +312,9 @@
       "LICENSE_TAKEN": "This license number already has an account.",
       "PASSKEY_FAILED": "The passkey didn't work. Use your password instead.",
       "unexpected": "Something went wrong. Try again.",
-      "LICENSE_FILE_EXPIRED": "The license file is too old or was already used. Upload it again."
+      "LICENSE_FILE_EXPIRED": "The license file is too old or was already used. Upload it again.",
+      "SESSION_NOT_FRESH": "To add a passkey, sign out and sign in again first.",
+      "PASSKEY_NOT_ADDED": "The passkey was not added. It may already be on this device."
     }
   },
   "governorates": {
@@ -437,6 +439,112 @@
       "WRONG_FILE": "This file is damaged, or is not really {types}. Choose another one.",
       "TOO_MANY_UPLOADS": "Too many files. Wait 15 minutes, then try again.",
       "failed": "The upload didn't work. Try again."
+    }
+  },
+  "settings": {
+    "eyebrow": "Settings",
+    "title": "Your account",
+    "loading": "Loading…",
+    "loadFailed": "We couldn't load this.",
+    "retry": "Try again",
+    "saveFailed": "That didn't work. Try again.",
+    "cancel": "Cancel",
+    "comingSoon": "Coming soon",
+    "profile": {
+      "title": "Personal details",
+      "picture": "Your picture",
+      "pictureError": "Upload the picture again.",
+      "sex": "Gender",
+      "sexError": "Choose your gender.",
+      "MALE": "Male",
+      "FEMALE": "Female",
+      "governorate": "Governorate",
+      "governorateError": "Choose a governorate from the list.",
+      "noGovernorate": "Not set",
+      "nationalIdNote": "Saved and encrypted. Type here only to change it.",
+      "save": "Save changes",
+      "saved": "Your changes are saved.",
+      "problems": {
+        "NATIONAL_ID_TAKEN": "This National ID already belongs to another account.",
+        "TOO_MANY_ATTEMPTS": "You changed the National ID too many times. Wait 15 minutes, then try again.",
+        "failed": "Your changes were not saved. Try again."
+      }
+    },
+    "language": {
+      "title": "Language"
+    },
+    "security": {
+      "title": "Security",
+      "twoStep": {
+        "title": "Two-step verification",
+        "detail": "A code from your authenticator app when you sign in"
+      },
+      "turnOff": {
+        "title": "Turn off two-step verification?",
+        "body": "Your password alone will then be enough to open your medical file. Enter it to confirm.",
+        "confirm": "Turn it off"
+      },
+      "passkeys": {
+        "title": "Passkeys",
+        "detail": "Sign in with your fingerprint, face or screen lock",
+        "add": "Add a passkey",
+        "empty": "You have no passkeys yet.",
+        "unnamed": "Passkey",
+        "added": "Added {date}",
+        "remove": "Remove the passkey {name}",
+        "removeTitle": "Remove this passkey?",
+        "removeBody": "You won't be able to sign in with it any more.",
+        "confirm": "Remove it"
+      },
+      "devices": {
+        "title": "Signed-in devices",
+        "detail": "Sign out any device you don't know",
+        "signOutOthers": "Sign out the others",
+        "current": "This device",
+        "lastUsed": "Last used {date}",
+        "unknown": "Unknown device",
+        "signOut": "Sign out",
+        "signOutOne": "Sign out {name}"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "alwaysOn": "Security alerts are always on.",
+      "APPOINTMENT": {
+        "title": "Visits",
+        "detail": "Reminders, and changes to your bookings"
+      },
+      "CONSENT": {
+        "title": "Access to your file",
+        "detail": "When a doctor asks to see your records"
+      },
+      "PAYMENT": {
+        "title": "Payments",
+        "detail": "Invoices and receipts"
+      },
+      "AI": {
+        "title": "Atmen AI",
+        "detail": "When an answer or a lab explanation is ready"
+      },
+      "SYSTEM": {
+        "title": "News from Atmen",
+        "detail": "Changes to the app and the service"
+      },
+      "medicine": {
+        "title": "Medicine reminders",
+        "detail": "Every night at 10 PM"
+      }
+    },
+    "privacy": {
+      "title": "Privacy",
+      "ai": {
+        "title": "Let AI read my records",
+        "detail": "Needed for answers and lab explanations"
+      },
+      "usage": {
+        "title": "Help improve Atmen",
+        "detail": "Share anonymous usage data"
+      }
     }
   }
 }

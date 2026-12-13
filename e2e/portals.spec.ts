@@ -20,7 +20,9 @@ import { db } from "./database";
 
 setUpAccounts();
 
-const portalTexts = () => (test.info().project.name === "ar" ? ar : en).portals;
+const messages = () => (test.info().project.name === "ar" ? ar : en);
+const portalTexts = () => messages().portals;
+const settingsTexts = () => messages().settings;
 
 const ROLE_OF = {
   patient: "PATIENT",
@@ -47,6 +49,9 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
     await signInTo(page, portal);
     const t = portalTexts();
     const names: Record<string, string> = t[portal];
+    // Screens that are built have their own heading.
+    const headings: Record<string, string> =
+      portal === "patient" ? { settings: settingsTexts().title } : {};
     const sidebar = page.getByRole("navigation", { name: t.menu });
 
     await page.goto("/start");
@@ -57,7 +62,11 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
         .click();
       await page.waitForURL(path);
       await expect(
-        page.getByRole("heading", { level: 1, name: names[key], exact: true }),
+        page.getByRole("heading", {
+          level: 1,
+          name: headings[key] ?? names[key],
+          exact: true,
+        }),
       ).toBeVisible();
       await expect(sidebar.locator("[aria-current=page]")).toHaveText(
         names[key]!,
@@ -89,6 +98,38 @@ test("nobody gets in without signing in, or after signing out", async ({
   await page.waitForURL("/sign-in");
   await page.goto("/patient");
   await page.waitForURL("/sign-in");
+});
+
+test("signing out never says that someone was away", async ({ page }) => {
+  await signInTo(page, "patient");
+  // The page asks about the session as it opens, and only hears back once the session is gone.
+  let endSession: () => void = () => undefined;
+  const isEnded = new Promise<void>((resolve) => (endSession = resolve));
+  await page.route("**/api/auth/get-session", async (route) => {
+    await isEnded;
+    await route.continue();
+  });
+  await page.route(
+    "**/api/auth/sign-out",
+    async (route) => {
+      const response = await route.fetch();
+      const isAnswered = page.waitForResponse("**/api/auth/get-session");
+      endSession();
+      await isAnswered;
+      // Time for the page to act on that answer, as it would on a slow connection.
+      await page.waitForTimeout(500);
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  const isAsked = page.waitForRequest("**/api/auth/get-session");
+  await page.goto("/patient");
+  await isAsked;
+  await press(page, portalTexts().signOut);
+  await page.waitForURL(/\/sign-in/);
+  await expect(field(page, "email")).toBeVisible();
+  await expect(page).toHaveURL("/sign-in");
+  await expect(page.getByText(texts().signIn.sessionExpired)).toBeHidden();
 });
 
 test("a new doctor sets up two-step sign-in, then only sees the review page", async ({

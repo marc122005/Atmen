@@ -1,16 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createCaller } from "~/server/api/root";
-import { createTRPCContext } from "~/server/api/trpc";
 import { db } from "~/server/db";
 import { clearAttempts } from "~/server/lib/ratelimit";
 import { assertConsent } from "~/server/services/consent";
-import {
-  catchEmails,
-  createBrowser,
-  getHeaders,
-  signUpBody,
-} from "~/server/test/auth-client";
+import { catchEmails } from "~/server/test/auth-client";
+import { signUp } from "~/server/test/callers";
 import { setupTestDatabase } from "~/server/test/database";
 import { deleteStoredFiles, uploadLicense } from "~/server/test/files";
 
@@ -24,21 +18,6 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   await deleteStoredFiles();
 });
-
-/** Signs up and in for real, with an approved account. */
-async function signUp(email: string, changes: object = {}) {
-  const browser = createBrowser();
-  const body = signUpBody({ email, ...changes });
-  await browser.post("/sign-up/email", body);
-  const { id } = await db.user.update({
-    where: { email },
-    data: { emailVerified: true, status: "APPROVED" },
-  });
-  await browser.post("/sign-in/email", { email, password: body.password });
-  const call = async () =>
-    createCaller(await createTRPCContext({ headers: getHeaders(browser) }));
-  return { userId: id, call };
-}
 
 describe("consent router", () => {
   it("takes a request from the doctor and the answer from the patient", async () => {

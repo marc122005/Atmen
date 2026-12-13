@@ -1,9 +1,13 @@
 import { z } from "zod";
 
 import { toWesternDigits } from "~/lib/digits";
-import { toCairo } from "~/lib/time";
 import { ticketSchema } from "~/schemas/file";
-import { nationalIdSchema, phoneSchema } from "~/schemas/patient";
+import {
+  birthDateSchema,
+  nameSchema,
+  nationalIdSchema,
+  phoneSchema,
+} from "~/schemas/patient";
 
 /** What people can sign up as. Staff are invited, and admins are created by an admin (AUTH-02). */
 export const accountTypeSchema = z.enum(["PATIENT", "DOCTOR", "CLINIC"]);
@@ -12,7 +16,6 @@ export type AccountType = z.infer<typeof accountTypeSchema>;
 export const MIN_PASSWORD_LENGTH = 8;
 /** Better Auth's own limit. */
 export const MAX_PASSWORD_LENGTH = 128;
-const OLDEST_BIRTH_DATE = "1900-01-01";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const emailSchema = z.string().trim().pipe(z.email());
@@ -21,11 +24,6 @@ const newPasswordSchema = z
   .min(MIN_PASSWORD_LENGTH)
   .max(MAX_PASSWORD_LENGTH);
 
-const birthDateSchema = z.iso
-  .date()
-  .refine(
-    (date) => date >= OLDEST_BIRTH_DATE && date <= toCairo(new Date()).date,
-  );
 const licenseFields = {
   licenseNumber: text(50).transform(toWesternDigits),
   /** What the server gave for a license it has checked (src/server/services/file.ts). */
@@ -33,7 +31,7 @@ const licenseFields = {
 };
 
 const accountFields = {
-  name: text(100),
+  name: nameSchema,
   email: emailSchema,
   password: newPasswordSchema,
   agreesToTerms: z.literal(true),

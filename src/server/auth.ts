@@ -47,6 +47,8 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   telemetry: { enabled: false },
+  // A name and picture are saved by our own services, which check them and keep the medical file the same.
+  disabledPaths: ["/update-user"],
   logger: {
     // Its lower levels put email addresses in the text (PRIV-04).
     level: "error",
