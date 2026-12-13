@@ -1,7 +1,6 @@
 import "server-only";
 
 import { TRPCError } from "@trpc/server";
-import { createTranslator } from "next-intl";
 
 import {
   findCondition,
@@ -22,10 +21,9 @@ import { type Actor, type Transaction, writeAudit } from "~/server/lib/audit";
 import { takeAttempt } from "~/server/lib/ratelimit";
 import { notFound } from "~/server/services/medical-record";
 import { createMrn } from "~/server/services/sign-up";
+import { notify } from "~/server/services/notifications";
 import type { Prisma } from "../../../generated/prisma/client";
 import type { ProxyAccess, RecordScope } from "../../../generated/prisma/enums";
-import ar from "../../../messages/ar.json";
-import en from "../../../messages/en.json";
 
 /**
  * A family link has two directions, each with its own row: `patientId` is whose file it is about, and
@@ -33,7 +31,6 @@ import en from "../../../messages/en.json";
  * Being linked gives no access by itself. Opening a file through a link is in family-access.ts.
  */
 
-const MESSAGES = { ar, en };
 const noAccess = () => ({
   proxyAccess: "NONE" as const,
   proxyScopes: [] as RecordScope[],
@@ -286,7 +283,7 @@ export async function inviteRelative(
     where: {
       user: { email: email.toLowerCase(), role: "PATIENT", status: "APPROVED" },
     },
-    select: { id: true, user: { select: { id: true, locale: true } } },
+    select: { id: true, user: { select: { id: true } } },
   });
   if (!relative?.user) return;
   const { user } = relative;
@@ -318,22 +315,10 @@ export async function inviteRelative(
         data: { ...pair, ...invitation },
         select: { id: true },
       });
-    const t = createTranslator({
-      locale: user.locale,
-      messages: MESSAGES[user.locale],
-      namespace: "notifications.familyInvitation",
-    });
-    await tx.notification.create({
-      data: {
-        userId: user.id,
-        type: "SYSTEM",
-        channel: "IN_APP",
-        status: "SENT",
-        sentAt: new Date(),
-        title: t("title"),
-        body: t("body", { name: own.fullName }),
-      },
-      select: { id: true },
+    await notify(tx, {
+      userId: user.id,
+      event: "familyInvitation",
+      values: { name: own.fullName },
     });
   });
 }

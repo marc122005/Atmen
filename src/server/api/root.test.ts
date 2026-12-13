@@ -14,6 +14,7 @@ vi.mock("~/server/services/doctor-patients", () => ({}));
 vi.mock("~/server/services/doctor-directory", () => ({}));
 vi.mock("~/server/services/doctor-profile", () => ({}));
 vi.mock("~/server/services/doctor-records", () => ({}));
+vi.mock("~/server/services/notifications", () => ({}));
 vi.mock("~/server/services/reviews", () => ({}));
 vi.mock("~/server/services/doctor-schedule", () => ({}));
 vi.mock("~/server/services/emergency-card", () => ({}));

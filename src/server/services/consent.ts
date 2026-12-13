@@ -7,6 +7,7 @@ import type { AccessRequest, ConsentApproval } from "~/schemas/consent";
 import { db } from "~/server/db";
 import { type Actor, type Transaction, writeAudit } from "~/server/lib/audit";
 import { hasFamilyAccess } from "~/server/services/family-access";
+import { notify } from "~/server/services/notifications";
 import type { Prisma } from "../../../generated/prisma/client";
 import type { RecordScope } from "../../../generated/prisma/enums";
 
@@ -107,7 +108,7 @@ export async function requestAccess(
   return db.$transaction(async (tx) => {
     const doctor = await tx.doctor.findFirst({
       where: approvedDoctor(actorUserId),
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, user: { select: { name: true } } },
     });
     const appointment =
       doctor &&
@@ -117,7 +118,7 @@ export async function requestAccess(
           doctorId: doctor.id,
           status: { notIn: ["CANCELLED", "DECLINED"] },
         },
-        select: { id: true },
+        select: { id: true, patient: { select: { userId: true } } },
       }));
     if (!appointment) throw notFound();
 
@@ -154,6 +155,14 @@ export async function requestAccess(
       scopes,
       durationDays,
     });
+    const patientUserId = appointment.patient?.userId;
+    if (patientUserId)
+      await notify(tx, {
+        userId: patientUserId,
+        event: "access.requested",
+        values: { name: doctor.user.name },
+        data: { consentId: id },
+      });
     return { id };
   });
 }
@@ -174,6 +183,7 @@ export const approveConsent = (
       expiresAt: daysAfter(now, durationDays),
     },
     action: "CONSENT_GRANTED",
+    event: "access.approved",
     durationDays,
   });
 };
@@ -195,6 +205,7 @@ export const revokeConsent = (actor: Actor, consentId: string) =>
       revokedById: actor.actorUserId,
     },
     action: "CONSENT_REVOKED",
+    event: "access.revoked",
   });
 
 /** Changes a consent of the patient who is asking, if it still has the status `from`. */
@@ -205,11 +216,14 @@ async function changeOwnConsent(
     from,
     data,
     action,
+    event,
     durationDays,
   }: {
     from: "REQUESTED" | "ACTIVE";
     data: Prisma.ConsentUncheckedUpdateManyInput;
     action: ConsentAction;
+    /** What the doctor is told. */
+    event?: "access.approved" | "access.revoked";
     durationDays?: number;
   },
 ) {
@@ -220,10 +234,21 @@ async function changeOwnConsent(
     const [changed] = await tx.consent.updateManyAndReturn({
       where: { id: consentId, status: from, patient },
       data,
-      select: { id: true, patientId: true, scopes: true },
+      select: {
+        id: true,
+        patientId: true,
+        scopes: true,
+        granteeDoctor: { select: { userId: true } },
+      },
     });
     if (!changed) throw notFound();
     await writeConsentAudit(tx, actor, action, { ...changed, durationDays });
+    if (event && changed.granteeDoctor)
+      await notify(tx, {
+        userId: changed.granteeDoctor.userId,
+        event,
+        data: { consentId },
+      });
     return { id: changed.id };
   });
 }

@@ -118,7 +118,8 @@ test("a patient downloads the card in wallet size", async ({ page }) => {
 
 test("a card that can't load can be tried again", async ({ page }) => {
   let isBroken = true;
-  await page.route("**/api/trpc/emergencyCard.get**", (route) =>
+  // Requests from one page go together, so the card may not be the first in the address.
+  await page.route(/\/api\/trpc\/[^?]*emergencyCard\.get/, (route) =>
     isBroken ? route.abort() : route.continue(),
   );
   await openCard(page);

@@ -2,7 +2,6 @@ import "server-only";
 
 import * as Sentry from "@sentry/nextjs";
 import { after } from "next/server";
-import { createTranslator } from "next-intl";
 
 import { env } from "~/env";
 import { BREAK_GLASS_MINUTES } from "~/lib/constants";
@@ -17,15 +16,12 @@ import { logger } from "~/server/lib/logger";
 import { approvedDoctor } from "~/server/services/consent";
 import { loadCard } from "~/server/services/emergency-card";
 import { notFound } from "~/server/services/medical-record";
-import ar from "../../../messages/ar.json";
-import en from "../../../messages/en.json";
+import { getNotificationText, notify } from "~/server/services/notifications";
 
 /**
  * Break-glass: a doctor opens an emergency card without the patient's consent (AUDIT-07 to 09). It shows
  * the card and nothing else: `assertConsent` doesn't know about it, so the file stays closed.
  */
-
-const MESSAGES = { ar, en };
 
 const isApprovedDoctor = async (userId: string) =>
   (await db.doctor.count({ where: approvedDoctor(userId) })) > 0;
@@ -193,43 +189,23 @@ async function addAlerts(
   });
   const admins = await tx.user.findMany({
     where: { role: "ADMIN", status: "APPROVED" },
-    select: { id: true, locale: true },
+    select: { id: true },
   });
-  const getAlert = (
-    { id: userId, locale }: (typeof admins)[number],
-    reader: "patient" | "admin",
-  ) => {
-    const t = createTranslator({
-      locale,
-      messages: MESSAGES[locale],
-      namespace: "notifications.breakGlass",
-    });
-    return {
-      userId,
-      type: "BREAK_GLASS" as const,
-      title: t(`${reader}.title`),
-      body: t(`${reader}.body`, {
-        name: doctor.name,
-        minutes: BREAK_GLASS_MINUTES,
-      }),
-      data: { accessId },
-    };
-  };
-  const inApp = {
-    channel: "IN_APP",
-    status: "SENT",
-    sentAt: new Date(),
-  } as const;
-
-  await tx.notification.createMany({
-    data: [
-      ...admins.map((admin) => ({ ...getAlert(admin, "admin"), ...inApp })),
-      ...(user ? [{ ...getAlert(user, "patient"), ...inApp }] : []),
-    ],
-  });
+  const values = { name: doctor.name, minutes: BREAK_GLASS_MINUTES };
+  const data = { accessId };
+  for (const { id: userId } of admins)
+    await notify(tx, { userId, event: "breakGlass.admin", values, data });
   if (!user) return null;
+  const event = "breakGlass.patient";
+  await notify(tx, { userId: user.id, event, values, data });
   const { id } = await tx.notification.create({
-    data: { ...getAlert(user, "patient"), channel: "EMAIL" },
+    data: {
+      ...getNotificationText(user.locale, event, values),
+      userId: user.id,
+      type: "BREAK_GLASS",
+      channel: "EMAIL",
+      data,
+    },
     select: { id: true },
   });
   return { id, to: user.email, locale: user.locale };
