@@ -2,13 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { FileText } from "lucide-react";
+import { FileText, Lock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Fragment, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { AuthAlert } from "~/components/auth/auth-alert";
 import { SubmitButton } from "~/components/forms/submit-button";
+import { PrintPrescription } from "~/components/records/print-prescription";
 import { ReasonField, RecordForm } from "~/components/records/record-form";
 import { RecordSheet } from "~/components/records/record-sheet";
 import {
@@ -253,6 +254,21 @@ function Content({ record }: { record: MedicalRecord }) {
         </Part>
       )}
       {files.length > 0 && <Files files={files} />}
+      {record.privateNote && (
+        <section className="flex flex-col gap-1 rounded-md border bg-secondary p-4">
+          <h3 className="flex items-center gap-1.5 text-sm font-bold">
+            <Lock aria-hidden className="size-3.5" />
+            {t("details.privateNote")}
+          </h3>
+          <p className="text-sm break-words whitespace-pre-wrap">
+            <bdi>{record.privateNote}</bdi>
+          </p>
+        </section>
+      )}
+      {/* What a patient copied from paper has no doctor here to answer for it. */}
+      {prescription && record.doctorName && (
+        <PrintPrescription recordId={record.id} />
+      )}
     </>
   );
 }

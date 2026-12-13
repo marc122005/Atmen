@@ -74,7 +74,7 @@ export function getLabRange({ refText, refLow, refHigh }: LabResult) {
   return refHigh && `≤ ${refHigh}`;
 }
 
-type PrescribedMedicine = NonNullable<
+export type PrescribedMedicine = NonNullable<
   RecordDetails["prescription"]
 >["items"][number];
 

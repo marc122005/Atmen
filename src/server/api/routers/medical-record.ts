@@ -1,5 +1,6 @@
 import "server-only";
 
+import { printPrescriptionSchema } from "~/schemas/doctor-record";
 import { localeSchema } from "~/schemas/locale";
 import {
   addRecordSchema,
@@ -25,6 +26,7 @@ import {
   correctRecord,
   requestCorrection,
 } from "~/server/services/record-correction";
+import { printPrescription } from "~/server/services/doctor-records";
 import { exportRecords } from "~/server/services/record-export";
 
 const patientProcedure = roleProcedure(["PATIENT"]);
@@ -57,6 +59,11 @@ export const medicalRecordRouter = createTRPCRouter({
     .use(requirePermission("records:correct"))
     .input(correctionAnswerSchema)
     .mutation(({ ctx, input }) => answerCorrection(ctx.actor, input)),
+  /** A mutation, because each time is written in the audit log. */
+  printPrescription: roleProcedure(["PATIENT", "DOCTOR"])
+    .use(requirePermission("records:view"))
+    .input(printPrescriptionSchema)
+    .mutation(({ ctx, input }) => printPrescription(ctx.actor, input)),
   /** A mutation, because each export is written in the audit log. */
   export: patientProcedure
     .use(requirePermission("records:export"))
