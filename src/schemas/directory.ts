@@ -40,3 +40,12 @@ export const searchDoctorsSchema = pageSchema.extend({
   filters: directoryFiltersSchema,
 });
 export type DoctorSearch = z.infer<typeof searchDoctorsSchema>;
+
+const MAX_SLOT_DAYS = 14;
+/** `from` is a date in Cairo. */
+export const doctorSlotsSchema = z.object({
+  doctorId: z.uuid(),
+  from: z.iso.date(),
+  days: z.int().min(1).max(MAX_SLOT_DAYS),
+});
+export type DoctorSlots = z.infer<typeof doctorSlotsSchema>;

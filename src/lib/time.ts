@@ -69,10 +69,11 @@ export const minutesAfter = (instant: Date, minutes: number) =>
   addMinutes(instant, minutes);
 
 /** Calendar arithmetic in UTC, which has no clock changes. */
-export const nextDate = (date: string) =>
-  addHours(new Date(`${date}T00:00:00Z`), 24)
+export const addDays = (date: string, days: number) =>
+  addHours(new Date(`${date}T00:00:00Z`), days * 24)
     .toISOString()
     .slice(0, 10);
+export const nextDate = (date: string) => addDays(date, 1);
 
 /** Every date from `first` to `last`, with both. */
 export function datesBetween(first: string, last: string) {

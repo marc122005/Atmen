@@ -79,6 +79,16 @@ export const formatDay = (date: Date, locale: Locale) =>
     month: "long",
   });
 
+/** "Thu 6:30 PM" */
+export const formatShortDayTime = (date: Date, locale: Locale) =>
+  `${formatInCairo(date, locale, { weekday: "short" })} ${formatTime(date, locale)}`;
+
+/** "Thu" and "17 Dec", for two lines. */
+export const formatDayAndMonth = (date: Date, locale: Locale) => [
+  formatInCairo(date, locale, { weekday: "short" }),
+  formatInCairo(date, locale, { day: "numeric", month: "short" }),
+];
+
 /** "Monday", for 0 (Sunday) to 6 (Saturday). */
 export const formatWeekday = (weekday: number, locale: Locale) =>
   // 4 January 2026 was a Sunday.

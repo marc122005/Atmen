@@ -20,6 +20,7 @@ const PERMISSIONS = {
     "records:export",
     "emergency-card:manage",
     "family:manage",
+    "bookings:create",
   ],
   DOCTOR: [
     "records:create",

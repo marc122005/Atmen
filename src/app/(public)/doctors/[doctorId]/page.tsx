@@ -6,14 +6,19 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { cache } from "react";
 import { z } from "zod";
 
+import { SignInToBook } from "~/components/booking/sign-in-to-book";
 import { NextTimes } from "~/components/directory/next-times";
 import { Rating, VerifiedBadge } from "~/components/directory/doctor-facts";
 import { SettingsCard } from "~/components/settings/settings-card";
 import { Avatar, AvatarFallback } from "~/components/ui/avatar";
+import { Button } from "~/components/ui/button";
 import { formatMoney } from "~/lib/format";
 import { getInitials } from "~/lib/initials";
+import { PORTALS } from "~/lib/portals";
 import { ROUTES } from "~/lib/routes";
 import { daysAfter, toCairo } from "~/lib/time";
+import { getStartPath } from "~/server/lib/portal-access";
+import { getSession } from "~/server/lib/session";
 import { getAvailableSlots } from "~/server/services/availability";
 import { getPublicDoctor } from "~/server/services/doctor-directory";
 
@@ -42,12 +47,15 @@ export async function generateMetadata({
 export default async function DoctorPage({
   params,
 }: PageProps<"/doctors/[doctorId]">) {
-  const [doctor, t, tRecords, locale] = await Promise.all([
+  const [doctor, t, tRecords, tBooking, locale, session] = await Promise.all([
     params.then(({ doctorId }) => findDoctor(doctorId)),
     getTranslations("directory"),
     getTranslations("records"),
+    getTranslations("booking"),
     getLocale(),
+    getSession(),
   ]);
+  const bookingPath = `${PORTALS.patient.book}?doctor=${doctor.id}`;
   const now = new Date();
   const slots = await getAvailableSlots(
     doctor.id,
@@ -77,13 +85,13 @@ export default async function DoctorPage({
         <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
         {t("profile.back")}
       </Link>
-      <div className="flex items-center gap-5">
+      <div className="flex flex-wrap items-center gap-5">
         <Avatar className="size-20">
           <AvatarFallback aria-hidden className="text-xl">
             {getInitials(doctor.name)}
           </AvatarFallback>
         </Avatar>
-        <div className="flex min-w-0 flex-col items-start gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
           <h1 className="text-3xl tracking-tight break-words sm:text-4xl">
             {tRecords("doctor", { name: doctor.name })}
           </h1>
@@ -99,6 +107,16 @@ export default async function DoctorPage({
               .join(" · ")}
           </p>
         </div>
+        {!session ? (
+          <SignInToBook path={bookingPath} />
+        ) : (
+          // Only patients book.
+          getStartPath(session.user) === PORTALS.patient.home && (
+            <Button asChild size="lg">
+              <Link href={bookingPath}>{tBooking("bookThis")}</Link>
+            </Button>
+          )
+        )}
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
         <div className="flex min-w-0 flex-col gap-5">

@@ -30,7 +30,7 @@ import {
 } from "~/schemas/directory";
 import { type RouterOutputs, useTRPC } from "~/trpc/react";
 
-type Doctor = RouterOutputs["directory"]["search"]["items"][number];
+export type FoundDoctor = RouterOutputs["directory"]["search"]["items"][number];
 type Choices = {
   specialties: { id: string; name: string }[];
   areas: AreaChoice[];
@@ -38,7 +38,31 @@ type Choices = {
 
 const PAGE_SIZE = 12;
 
+/** The public page. */
 export function DirectoryScreen(choices: Choices) {
+  const t = useTranslations("directory");
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <p className="text-xs font-bold tracking-wide text-primary uppercase">
+          {t("eyebrow")}
+        </p>
+        <h1 className="text-4xl tracking-tight">{t("title")}</h1>
+        <p className="text-muted-foreground">{t("subtitle")}</p>
+      </div>
+      <DoctorFinder
+        {...choices}
+        renderAction={(doctor) => <ProfileLink doctor={doctor} />}
+      />
+    </div>
+  );
+}
+
+/** The search and what it finds. `renderAction` is at the end of each doctor's card. */
+export function DoctorFinder({
+  renderAction,
+  ...choices
+}: Choices & { renderAction: (doctor: FoundDoctor) => React.ReactNode }) {
   const t = useTranslations("directory");
   const trpc = useTRPC();
   const { filters, setFilters } = useDirectoryFilters();
@@ -55,14 +79,7 @@ export function DirectoryScreen(choices: Choices) {
   const showAll = () => setFilters(NO_FILTERS);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <p className="text-xs font-bold tracking-wide text-primary uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="text-4xl tracking-tight">{t("title")}</h1>
-        <p className="text-muted-foreground">{t("subtitle")}</p>
-      </div>
+    <>
       <FiltersForm {...choices} filters={filters} onSearch={setFilters} />
       {doctors ? (
         <div
@@ -78,7 +95,9 @@ export function DirectoryScreen(choices: Choices) {
               className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
             >
               {doctors.map((doctor) => (
-                <DoctorCard key={doctor.id} doctor={doctor} />
+                <DoctorCard key={doctor.id} doctor={doctor}>
+                  {renderAction(doctor)}
+                </DoctorCard>
               ))}
             </ul>
           ) : (
@@ -115,7 +134,7 @@ export function DirectoryScreen(choices: Choices) {
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -221,7 +240,13 @@ function FiltersForm({
   );
 }
 
-function DoctorCard({ doctor }: { doctor: Doctor }) {
+function DoctorCard({
+  doctor,
+  children,
+}: {
+  doctor: FoundDoctor;
+  children: React.ReactNode;
+}) {
   const t = useTranslations("directory");
   const tRecords = useTranslations("records");
   const locale = useLocale();
@@ -255,7 +280,7 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
             </p>
           </div>
         </div>
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-3">
+        <div className="mt-auto flex flex-col gap-4">
           <dl className="flex flex-col gap-0.5 text-sm">
             {inClinic !== null && (
               <Fee label={t("inClinic")} piasters={inClinic} />
@@ -265,17 +290,27 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
               <dd className="text-muted-foreground">{t("noFee")}</dd>
             )}
           </dl>
-          <Button asChild variant="outline">
-            <Link
-              href={`${ROUTES.doctors}/${doctor.id}`}
-              aria-label={t("viewOne", { name })}
-            >
-              {t("view")}
-            </Link>
-          </Button>
+          {children}
         </div>
       </Card>
     </li>
+  );
+}
+
+function ProfileLink({ doctor }: { doctor: FoundDoctor }) {
+  const t = useTranslations("directory");
+  const tRecords = useTranslations("records");
+  return (
+    <Button asChild variant="outline" className="self-start">
+      <Link
+        href={`${ROUTES.doctors}/${doctor.id}`}
+        aria-label={t("viewOne", {
+          name: tRecords("doctor", { name: doctor.name }),
+        })}
+      >
+        {t("view")}
+      </Link>
+    </Button>
   );
 }
 

@@ -1,10 +1,10 @@
 const STORAGE_KEY = "atmen-return-path";
-/** Only an emergency card, so nothing can send people to another page or site. */
-const ALLOWED = /^\/e\/[\w-]+$/;
+/** An emergency card or booking a doctor, so nothing can send people to another page or site. */
+const ALLOWED = /^(\/e\/[\w-]+|\/patient\/book\?doctor=[\da-f-]+)$/;
 
 /**
  * Where to go after signing in, when someone had to sign in first. Kept in this tab and not in the
- * address, because the path has the code of a patient's card.
+ * address, because the path can have the code of a patient's card.
  */
 export const setReturnPath = (path: string) =>
   sessionStorage.setItem(STORAGE_KEY, path);

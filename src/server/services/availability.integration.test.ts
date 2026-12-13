@@ -138,6 +138,7 @@ describe("a normal week", () => {
     expect((await getSlots("2027-04-08"))[0]).toEqual({
       startsAt: "2027-04-08T15:00:00.000Z",
       endsAt: "2027-04-08T15:30:00.000Z",
+      minutes: 30,
       visitType: "IN_CLINIC",
       clinicId: clinic.clinicId,
       branchId: clinic.branchId,

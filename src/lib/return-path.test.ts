@@ -19,8 +19,18 @@ describe("the page to go back to after signing in", () => {
     expect(takeReturnPath()).toBeNull();
   });
 
-  it("can only be an emergency card", () => {
-    for (const path of ["https://evil.test", "//evil.test/e/a", "/e/a/../b"]) {
+  it("can be booking a doctor", () => {
+    setReturnPath("/patient/book?doctor=019e0000-00ab");
+    expect(takeReturnPath()).toBe("/patient/book?doctor=019e0000-00ab");
+  });
+
+  it("can't be anything else", () => {
+    for (const path of [
+      "https://evil.test",
+      "//evil.test/e/a",
+      "/e/a/../b",
+      "/patient/book?doctor=a&x=//evil.test",
+    ]) {
       setReturnPath(path);
       expect(takeReturnPath()).toBeNull();
     }

@@ -78,6 +78,16 @@ export async function deleteAccounts(emails: string[]) {
     where: { OR: [{ clinic }, { doctor: { userId: ids } }] },
   });
   const hours = { where: { OR: [{ clinic }, { doctor: { userId: ids } }] } };
+  await db.appointment.deleteMany({
+    where: {
+      OR: [
+        { clinic },
+        { doctor: { userId: ids } },
+        { patient: { OR: [{ userId: ids }, { createdById: ids }] } },
+        { bookedById: ids },
+      ],
+    },
+  });
   await db.availabilityRule.deleteMany(hours);
   await db.availabilityException.deleteMany(hours);
   await db.clinicMember.deleteMany({ where: { clinic } });

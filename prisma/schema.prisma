@@ -344,6 +344,8 @@ model Doctor {
   /// Average and count are updated with each review, so sorting doctors stays fast.
   ratingAvg             Decimal            @default(0) @map("rating_avg") @db.Decimal(3, 2)
   ratingCount           Int                @default(0) @map("rating_count")
+  /// Bookings are confirmed at once, without the doctor answering each request.
+  autoConfirmBookings   Boolean            @default(false) @map("auto_confirm_bookings")
   createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 

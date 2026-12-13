@@ -1,0 +1,174 @@
+import "server-only";
+
+import { TRPCError } from "@trpc/server";
+
+import type { Booking } from "~/schemas/booking";
+import { db } from "~/server/db";
+import type { Actor } from "~/server/lib/audit";
+import {
+  findSlot,
+  forgetSlots,
+  type Slot,
+} from "~/server/services/availability";
+import { openFamilyFile } from "~/server/services/family-access";
+import { notifyAboutVisit } from "~/server/services/visit-notifications";
+import { Prisma } from "../../../generated/prisma/client";
+
+const BOOKED = {
+  id: true,
+  status: true,
+  startsAt: true,
+  visitType: true,
+  feePiasters: true,
+} as const satisfies Prisma.AppointmentSelect;
+
+/** The patient should choose another time (TIME-04). */
+const slotTaken = () =>
+  new TRPCError({ code: "CONFLICT", message: "SLOT_TAKEN" });
+
+/**
+ * Books a time with a doctor, for the patient or for someone whose file they manage. Everything that
+ * books goes through here (TIME-05). The fee and the length of the visit are what the doctor set, never
+ * what was sent (PAY-04).
+ *
+ * The database decides who gets a time: an exclusion constraint refuses the second of two visits
+ * (TIME-01). Sending the same `idempotencyKey` again gives the same visit (API-07).
+ */
+export async function book(actor: Actor, booking: Booking) {
+  const bookedById = actor.actorUserId;
+  if (!bookedById)
+    throw new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
+  const { doctorId, idempotencyKey } = booking;
+  const findEarlier = () =>
+    db.appointment.findFirst({
+      where: { idempotencyKey, bookedById },
+      select: BOOKED,
+    });
+
+  const { patientId } = await openFamilyFile(
+    actor,
+    booking.patientId,
+    "MANAGE",
+  );
+  const earlier = await findEarlier();
+  if (earlier) return earlier;
+  const slot = await findSlot(doctorId, booking);
+  if (!slot) {
+    // Taken by the same request a moment ago, or by someone else.
+    const own = await findEarlier();
+    if (own) return own;
+    throw slotTaken();
+  }
+
+  const save = () => saveBooking({ booking, slot, patientId, bookedById });
+  let appointment;
+  try {
+    // Postgres stops one of two bookings that wait for each other. The other one may have failed too.
+    appointment = await save().catch((error: unknown) => {
+      if (isDeadlock(error)) return save();
+      throw error;
+    });
+  } catch (error) {
+    if (!isOverlap(error) && !isDeadlock(error) && !isRepeated(error))
+      throw error;
+    const own = await findEarlier();
+    if (own) return own;
+    await forgetSlots(doctorId);
+    throw slotTaken();
+  }
+  await forgetSlots(doctorId);
+  return appointment;
+}
+
+function saveBooking({
+  booking: { doctorId, reason, idempotencyKey },
+  slot,
+  patientId,
+  bookedById,
+}: {
+  booking: Booking;
+  slot: Slot;
+  patientId: string;
+  bookedById: string;
+}) {
+  const { visitType, clinicId, branchId } = slot;
+  return db.$transaction(async (tx) => {
+    const doctor = await tx.doctor.findUniqueOrThrow({
+      where: { id: doctorId },
+      select: {
+        userId: true,
+        autoConfirmBookings: true,
+        feeInClinicPiasters: true,
+        feeTelehealthPiasters: true,
+      },
+    });
+    const isConfirmed = doctor.autoConfirmBookings;
+    const appointment = await tx.appointment.create({
+      data: {
+        doctorId,
+        patientId,
+        bookedById,
+        visitType,
+        clinicId,
+        branchId,
+        startsAt: new Date(slot.startsAt),
+        endsAt: new Date(slot.endsAt),
+        status: isConfirmed ? "CONFIRMED" : "REQUESTED",
+        source: "PATIENT_APP",
+        reason: reason === "" ? null : reason,
+        feePiasters:
+          visitType === "TELEHEALTH"
+            ? doctor.feeTelehealthPiasters
+            : doctor.feeInClinicPiasters,
+        idempotencyKey,
+      },
+      select: BOOKED,
+    });
+    await notifyAboutVisit(tx, {
+      userId: doctor.userId,
+      event: isConfirmed ? "booked" : "requested",
+      appointmentId: appointment.id,
+      startsAt: appointment.startsAt,
+    });
+    return appointment;
+  });
+}
+
+const hasCode = (error: unknown, code: string) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
+
+/** Two transactions that wait for each other (40P01). */
+const isDeadlock = (error: unknown) =>
+  hasCode(error, "P2034") || /deadlock detected/i.test(String(error));
+/** The same idempotency key, saved by a request at the same moment. */
+const isRepeated = (error: unknown) => hasCode(error, "P2002");
+/** Prisma has no code of its own for an exclusion constraint (23P01), but it gives its name. */
+const isOverlap = (error: unknown) =>
+  String(error).includes("no_overlapping_appointments");
+
+/** Who someone can book for: themselves first, then the relatives whose file they manage. */
+export async function listBookingPeople(actor: Actor) {
+  const own = await openFamilyFile(actor, undefined, "MANAGE");
+  const [{ fullName }, links] = await Promise.all([
+    db.patient.findUniqueOrThrow({
+      where: { id: own.patientId },
+      select: { fullName: true },
+    }),
+    db.familyLink.findMany({
+      where: {
+        relativePatientId: own.patientId,
+        status: "ACTIVE",
+        proxyAccess: "MANAGE",
+      },
+      orderBy: { id: "asc" },
+      select: { patient: { select: { id: true, fullName: true } } },
+    }),
+  ]);
+  return [
+    { patientId: own.patientId, name: fullName },
+    ...links.map(({ patient }) => ({
+      patientId: patient.id,
+      name: patient.fullName,
+    })),
+  ];
+}

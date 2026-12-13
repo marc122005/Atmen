@@ -972,6 +972,16 @@
     "familyInvitation": {
       "title": "A relative invited you",
       "body": "{name} wants to link with you as family. Open the Family page to answer."
+    },
+    "visit": {
+      "booked": {
+        "title": "New booking",
+        "body": "A visit was booked for {when}. It is already in your schedule."
+      },
+      "requested": {
+        "title": "New booking request",
+        "body": "A patient asks for a visit on {when}. Open Booking requests to answer."
+      }
     }
   },
   "breakGlass": {
@@ -1332,7 +1342,13 @@
       "range": "{from} to {to}",
       "failed": "That didn't work. Try again."
     },
-    "preview": "Preview public profile"
+    "preview": "Preview public profile",
+    "bookings": {
+      "title": "Bookings",
+      "auto": "Confirm bookings automatically",
+      "autoHint": "Off means you answer each request yourself",
+      "failed": "That didn't save. Try again."
+    }
   },
   "directory": {
     "metaTitle": "Find a doctor",
@@ -1390,5 +1406,52 @@
       "none": "No free times in the next two weeks.",
       "more": "and {count} more"
     }
+  },
+  "booking": {
+    "eyebrow": "Book a doctor",
+    "title": "Find a time that works for you",
+    "subtitle": "Choose a doctor, then a day and a time.",
+    "nextTimes": "Next free times",
+    "noTimes": "No free times this week.",
+    "choose": "Choose a time",
+    "chooseOne": "Choose a time with {name}",
+    "bookAt": "Book {name} on {when}",
+    "back": "Back to the doctors",
+    "where": "Where",
+    "whereError": "Choose where.",
+    "video": "Video visit",
+    "days": "Day",
+    "earlier": "Earlier days",
+    "later": "Later days",
+    "times": "Time",
+    "noTimesWeek": "No free times in these days. Try later ones.",
+    "pickDay": "Choose a day to see its times.",
+    "loadFailed": "We couldn't load the free times.",
+    "retry": "Try again",
+    "loading": "Loading the free times…",
+    "person": "Who is the visit for?",
+    "personError": "Choose who the visit is for.",
+    "reason": "Reason for the visit (optional)",
+    "reasonHint": "The doctor sees this before the visit.",
+    "reasonError": "Use up to 500 characters.",
+    "summary": "Your visit",
+    "summaryEmpty": "Choose a time to continue.",
+    "minutes": "{count} minutes",
+    "fee": "Fee",
+    "noFee": "Ask the clinic",
+    "confirm": "Confirm booking",
+    "taken": "That time was just booked. Choose another time.",
+    "failed": "The visit wasn't booked. Try again.",
+    "done": {
+      "CONFIRMED": "Booked: {name}",
+      "REQUESTED": "Request sent to {name}",
+      "confirmedBody": "Added to the doctor's schedule.",
+      "requestedBody": "The time is held for you until the doctor answers.",
+      "calendar": "Add to my calendar",
+      "another": "Book another visit",
+      "event": "Visit with {name}"
+    },
+    "bookThis": "Book a visit",
+    "peopleFailed": "We couldn't load who you can book for."
   }
 }

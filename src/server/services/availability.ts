@@ -1,6 +1,8 @@
 import "server-only";
 
+import { BOOKING_DAYS_AHEAD } from "~/lib/constants";
 import {
+  addDays,
   cairoSlots,
   datesBetween,
   endOfHours,
@@ -11,6 +13,7 @@ import {
   toEndTime,
   weekdayOf,
 } from "~/lib/time";
+import type { DoctorSlots } from "~/schemas/directory";
 import { db } from "~/server/db";
 import { cached, forget } from "~/server/lib/cache";
 import type { VisitType } from "../../../generated/prisma/enums";
@@ -32,6 +35,8 @@ export type Slot = {
   startsAt: string;
   /** With the break after the visit (TIME-02). */
   endsAt: string;
+  /** How long the visit itself is. */
+  minutes: number;
   visitType: VisitType;
   clinicId: string | null;
   branchId: string | null;
@@ -72,6 +77,20 @@ export async function getAvailableSlots(
   return slots.flat().filter(({ startsAt }) => startsAt > now);
 }
 
+/** A few days of the time in which patients can book. */
+export function listSlots({ doctorId, from, days }: DoctorSlots) {
+  const { first, last } = getBookingDates();
+  const start = from > first ? from : first;
+  const end = addDays(from, days - 1);
+  return getAvailableSlots(doctorId, start, end < last ? end : last);
+}
+
+/** From today until as far ahead as patients can book. */
+function getBookingDates() {
+  const { date: first } = toCairo(new Date());
+  return { first, last: addDays(first, BOOKING_DAYS_AHEAD) };
+}
+
 /** The same for one moment, straight from the database. For a booking. */
 export async function findSlot(
   doctorId: string,
@@ -79,6 +98,7 @@ export async function findSlot(
 ): Promise<Slot | null> {
   if (wanted.startsAt <= new Date()) return null;
   const { date } = toCairo(wanted.startsAt);
+  if (date > getBookingDates().last) return null;
   const startsAt = wanted.startsAt.toISOString();
   const schedule = await loadSchedule(doctorId, date, date);
   return (
@@ -215,7 +235,14 @@ function getSlotsOfDay({ rules, exceptions, visits }: Schedule, date: string) {
         !visits.some((period) => isOverlap(period, slot)) &&
         // Extra hours can be on top of the weekly ones. Those times are there only once.
         !(isExtra && isExtraTaken(visitType, slot));
-      if (isFree) open.push({ ...slot, visitType, clinicId, branchId });
+      if (isFree)
+        open.push({
+          ...slot,
+          minutes: hours.slotMinutes,
+          visitType,
+          clinicId,
+          branchId,
+        });
     }
   }
   return open

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { AboutCard } from "~/components/doctor-profile/about-card";
+import { BookingsCard } from "~/components/doctor-profile/bookings-card";
 import { ExceptionsCard } from "~/components/doctor-profile/exceptions-card";
 import { FeesCard } from "~/components/doctor-profile/fees-card";
 import { HoursCard } from "~/components/doctor-profile/hours-card";
@@ -59,6 +60,7 @@ export default async function DoctorSettingsPage() {
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <FeesCard />
+          <BookingsCard />
           <ExceptionsCard />
           <NotificationsCard isDoctor />
           <SecurityCard needsTwoStep />

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { z } from "zod";
+
 import { clinicDetailsSchema } from "~/schemas/auth";
 import {
   doctorFeesSchema,
@@ -16,6 +18,7 @@ import {
 import {
   getDoctorProfile,
   registerOwnClinic,
+  setAutoConfirm,
   updateDoctorFees,
   updateDoctorProfile,
 } from "~/server/services/doctor-profile";
@@ -39,6 +42,9 @@ export const doctorRouter = createTRPCRouter({
   updateFees: profileProcedure
     .input(doctorFeesSchema)
     .mutation(({ ctx, input }) => updateDoctorFees(ctx.actor, input)),
+  setAutoConfirm: profileProcedure
+    .input(z.object({ isOn: z.boolean() }))
+    .mutation(({ ctx, input }) => setAutoConfirm(ctx.actor, input.isOn)),
   registerClinic: profileProcedure
     .input(clinicDetailsSchema)
     .mutation(({ ctx, input }) => registerOwnClinic(ctx.actor, input)),

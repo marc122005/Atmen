@@ -69,6 +69,7 @@ export async function getDoctorProfile(actor: Actor) {
         bioEn: true,
         feeInClinicPiasters: true,
         feeTelehealthPiasters: true,
+        autoConfirmBookings: true,
         licenseNumber: true,
         verificationStatus: true,
         user: { select: { name: true } },
@@ -152,6 +153,14 @@ export async function updateDoctorFees(
   });
   // Without a fee there are no video visits to book.
   await Promise.all([forgetDirectory(), forgetSlots(doctorId)]);
+}
+
+export async function setAutoConfirm(actor: Actor, isOn: boolean) {
+  await db.doctor.update({
+    where: { id: await getOwnDoctorId(actor) },
+    data: { autoConfirmBookings: isOn },
+    select: { id: true },
+  });
 }
 
 /**
