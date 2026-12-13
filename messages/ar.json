@@ -1576,5 +1576,78 @@
       "proposed": "{name} يقدر دلوقتي يرد على الميعاد الجديد.",
       "movedUp": "زيارة {name} اتأكدت في ميعاد أبدر."
     }
+  },
+  "schedule": {
+    "eyebrow": "الجدول",
+    "view": "طريقة العرض",
+    "views": {
+      "day": "يوم",
+      "week": "أسبوع",
+      "month": "شهر"
+    },
+    "block": "اقفل وقت",
+    "before": "اللي قبل كده",
+    "today": "النهارده",
+    "after": "اللي بعد كده",
+    "emptyDay": "مفيش زيارات",
+    "dayOff": "إجازة",
+    "off": "إجازة {from} – {to}",
+    "count": "{count, plural, =0 {مفيش زيارات} one {زيارة واحدة} two {زيارتين} few {# زيارات} other {# زيارة}}",
+    "next": "اللي جاية",
+    "types": {
+      "IN_CLINIC": "في العيادة",
+      "TELEHEALTH": "فيديو"
+    },
+    "status": {
+      "REQUESTED": "مستنية ردك",
+      "CONFIRMED": "متأكدة",
+      "CHECKED_IN": "مستني",
+      "IN_PROGRESS": "جوه دلوقتي",
+      "COMPLETED": "خلصت",
+      "CANCELLED": "ملغية",
+      "DECLINED": "اترفضت",
+      "NO_SHOW": "ماحضرش"
+    },
+    "steps": {
+      "CHECKED_IN": "المريض وصل",
+      "IN_PROGRESS": "ابدأ الزيارة",
+      "COMPLETED": "خلّص الزيارة",
+      "NO_SHOW": "ماجاش"
+    },
+    "reason": "السبب",
+    "noReason": "ماكتبش سبب.",
+    "room": "الأوضة",
+    "fee": "السعر",
+    "records": "السجلات",
+    "sharedUntil": "متشاركة معاك لحد {date}",
+    "notShared": "مش متشاركة معاك",
+    "answer": "رد على الطلب",
+    "early": "تقدر تحدّث الزيارة دي في يومها.",
+    "missed": {
+      "title": "{name} ماجاش؟",
+      "body": "الزيارة هتتسجل إن المريض ماحضرهاش، وهو هيشوف ده."
+    }
+  },
+  "today": {
+    "title": "{greeting} يا {name}",
+    "subtitle": "يومك في نظرة سريعة.",
+    "openSchedule": "افتح الجدول",
+    "visits": "زيارات النهارده",
+    "visitsDetail": "{clinic} في العيادة · {video} بالفيديو",
+    "requests": "طلبات حجز جديدة",
+    "requestsDetail": "{count, plural, =0 {مفيش حاجة مستعجلة} other {# مستعجل}}",
+    "sharing": "مرضى مشاركين سجلاتهم",
+    "sharingDetail": "{count, plural, =0 {مفيش حاجة بتخلص الأسبوع ده} other {# بيخلصوا خلال أسبوع}}",
+    "list": "زيارات النهارده",
+    "empty": "مفيش عندك زيارات النهارده.",
+    "now": "جوه دلوقتي",
+    "openVisit": "افتح الزيارة",
+    "newRequests": "طلبات جديدة",
+    "seeAll": "شوف الكل",
+    "ai": {
+      "title": "المساعد الذكي للدكتور",
+      "body": "قريبًا هيلخّص السجلات اللي مرضاك بيشاركوها. القرار دايمًا ليك.",
+      "open": "افتح المساعد"
+    }
   }
 }

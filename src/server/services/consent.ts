@@ -22,6 +22,13 @@ export const approvedDoctor = (userId: string) =>
     user: { role: "DOCTOR", status: "APPROVED" },
   }) satisfies Prisma.DoctorWhereInput;
 
+/** A consent that works right now. An expired one can still be ACTIVE in the database (JOB-03). */
+export const isActiveConsent = () =>
+  ({
+    status: "ACTIVE",
+    expiresAt: { gt: new Date() },
+  }) satisfies Prisma.ConsentWhereInput;
+
 /**
  * The only way to a patient's medical data (AUTHZ-03). Call it before reading anything, once for each
  * scope. It looks at the database every time, so revoking works at once and an expired consent is refused
@@ -75,8 +82,7 @@ async function hasAccess(
       patientId,
       granteeType: "DOCTOR",
       granteeDoctor: approvedDoctor(actorUserId),
-      status: "ACTIVE",
-      expiresAt: { gt: new Date() },
+      ...isActiveConsent(),
       scopes: { has: scope },
     },
   });

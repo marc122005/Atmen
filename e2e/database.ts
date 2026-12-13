@@ -68,6 +68,8 @@ async function deleteRecords(patientIds: string[]) {
 
 /** Deletes accounts a test made. */
 export async function deleteAccounts(emails: string[]) {
+  // Without a list, Prisma leaves the filter out, and that means everyone.
+  if (!Array.isArray(emails)) throw new Error("Which accounts?");
   const users = await db.user.findMany({
     where: { email: { in: emails } },
     select: { id: true },

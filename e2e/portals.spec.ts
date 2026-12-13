@@ -63,7 +63,7 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
     const t = portalTexts();
     const names: Record<string, string> = t[portal];
     // Screens that are built have their own heading.
-    const headings: Record<string, string> =
+    const headings: Record<string, string | RegExp> =
       portal === "patient"
         ? {
             // The test account is called "Test Person".
@@ -78,6 +78,9 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
         : portal === "doctor"
           ? {
               settings: messages().doctorProfile.title,
+              // "Good morning, Dr. Test", and the dates of this week.
+              home: /Test/,
+              schedule: /\d/,
               requests:
                 messages() === ar ? "مفيش طلبات جديدة" : "No new requests",
             }

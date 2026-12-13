@@ -5,14 +5,10 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { PatientHome } from "~/components/patient-home/patient-home";
 import { Button } from "~/components/ui/button";
 import { formatDay } from "~/lib/format";
+import { getGreeting } from "~/lib/greeting";
 import { getFirstName } from "~/lib/initials";
 import { PORTALS } from "~/lib/portals";
-import { toCairo } from "~/lib/time";
 import { requirePortal } from "~/server/lib/portal-access";
-
-/** "12:00" and "17:00" compare as text, because every time has five characters. */
-const getGreeting = (time: string) =>
-  time < "12:00" ? "morning" : time < "17:00" ? "afternoon" : "evening";
 
 export default async function PatientHomePage() {
   const { user } = await requirePortal("patient");
@@ -24,7 +20,7 @@ export default async function PatientHomePage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-xs font-bold tracking-wide text-primary uppercase">
-            {t(`greeting.${getGreeting(toCairo(now).time)}`)}
+            {t(`greeting.${getGreeting(now)}`)}
           </p>
           <h1 className="text-4xl tracking-tight break-words">
             {t("title", { name: getFirstName(user.name) })}

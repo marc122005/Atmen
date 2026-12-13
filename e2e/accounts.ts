@@ -10,7 +10,8 @@ export const PASSWORD = "correct horse";
 export const digits = (length: number) =>
   Array.from({ length }, () => randomInt(10)).join("");
 
-let emails: string[];
+/** Empty from the start: the clean-up also runs when a test stops before its first line. */
+let emails: string[] = [];
 const newEmail = () => {
   const email = `e2e-${randomUUID()}@example.test`;
   emails.push(email);

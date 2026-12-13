@@ -2,24 +2,28 @@ import "server-only";
 
 import { TRPCError } from "@trpc/server";
 
-import type {
-  VisitDecline,
-  VisitInput,
-  VisitListInput,
-  VisitMove,
+import { addDays, fromCairoLocal, toCairo } from "~/lib/time";
+import {
+  NEXT_STEPS,
+  type ScheduleInput,
+  type VisitDecline,
+  type VisitInput,
+  type VisitListInput,
+  type VisitMove,
+  type VisitStepInput,
 } from "~/schemas/visit";
 import { db } from "~/server/db";
 import type { Actor } from "~/server/lib/audit";
 import { pageArgs, toPage } from "~/server/lib/pagination";
 import { ACTIVE_VISITS, findSlot } from "~/server/services/availability";
 import { holdTime, slotTaken } from "~/server/services/booking";
-import { approvedDoctor } from "~/server/services/consent";
+import { approvedDoctor, isActiveConsent } from "~/server/services/consent";
 import {
   notifyAboutVisit,
   type VisitEvent,
 } from "~/server/services/visit-notifications";
 import type { Prisma } from "../../../generated/prisma/client";
-import type { AppointmentStatus } from "../../../generated/prisma/enums";
+import { AppointmentStatus } from "../../../generated/prisma/enums";
 
 /** More than a doctor answers in one go. The next ones appear as these are answered. */
 const REQUESTS_SHOWN = 50;
@@ -163,6 +167,85 @@ export async function listRequests(actor: Actor) {
   };
 }
 
+/** Everything in the doctor's days from `from` on, also what still waits for their answer. */
+export async function listDoctorVisits(
+  actor: Actor,
+  { from, days }: ScheduleInput,
+) {
+  const doctorId = await getApprovedDoctorId(actor);
+  const visits = await db.appointment.findMany({
+    where: {
+      doctorId,
+      status: { notIn: ["CANCELLED", "DECLINED"] },
+      startsAt: {
+        gte: fromCairoLocal(from, "00:00"),
+        lt: fromCairoLocal(addDays(from, days), "00:00"),
+      },
+    },
+    // No more than a doctor can have: their visits never overlap (TIME-01).
+    orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      updatedAt: true,
+      status: true,
+      startsAt: true,
+      visitType: true,
+      reason: true,
+      urgency: true,
+      feePiasters: true,
+      patientId: true,
+      patient: { select: { fullName: true, dateOfBirth: true } },
+      clinicPatient: { select: { fullName: true, dateOfBirth: true } },
+      clinic: { select: { nameAr: true, nameEn: true } },
+      room: { select: { name: true } },
+    },
+  });
+  const consents = await db.consent.findMany({
+    where: {
+      granteeDoctorId: doctorId,
+      patientId: { in: visits.flatMap(({ patientId }) => patientId ?? []) },
+      ...isActiveConsent(),
+    },
+    select: { patientId: true, expiresAt: true },
+  });
+  return visits.map(({ updatedAt, patient, clinicPatient, room, ...visit }) => {
+    // One of them is always there (CHECK in SQL).
+    const { fullName, dateOfBirth } = (patient ?? clinicPatient)!;
+    const consent = consents.find(
+      ({ patientId }) => patientId === visit.patientId,
+    );
+    return {
+      ...visit,
+      version: updatedAt,
+      patientName: fullName,
+      dateOfBirth,
+      roomName: room?.name ?? null,
+      /** Until when the patient shares records with the doctor. Null when they don't. */
+      sharedUntil: consent?.expiresAt ?? null,
+    };
+  });
+}
+
+/** The patient arrived, is with the doctor, is done, or never came. */
+export async function setVisitStep(
+  actor: Actor,
+  { status, ...input }: VisitStepInput,
+) {
+  const visit = await findDoctorVisit(actor, input);
+  const now = new Date();
+  const isToday = toCairo(visit.startsAt).date <= toCairo(now).date;
+  // Nobody has missed a visit that hasn't begun.
+  if (!isToday || (status === "NO_SHOW" && visit.startsAt > now))
+    throw new TRPCError({ code: "BAD_REQUEST", message: "TOO_EARLY" });
+  await change(visit, input, {
+    from: Object.values(AppointmentStatus).filter((from) =>
+      NEXT_STEPS[from].includes(status),
+    ),
+    data: { status, ...(status === "CHECKED_IN" && { checkedInAt: now }) },
+    canHaveBegun: true,
+  });
+}
+
 async function getApprovedDoctorId({ actorUserId }: Actor) {
   const doctor = actorUserId
     ? await db.doctor.findFirst({
@@ -179,8 +262,7 @@ export async function acceptRequest(actor: Actor, input: VisitInput) {
   await change(visit, input, {
     from: ["REQUESTED"],
     data: { status: "CONFIRMED", proposedStartsAt: null },
-    tell: "patient",
-    event: "confirmed",
+    message: { tell: "patient", event: "confirmed" },
   });
 }
 
@@ -197,8 +279,7 @@ export async function declineRequest(
       ...endedBy(actor),
       cancelReason: reason,
     },
-    tell: "patient",
-    event: "declined",
+    message: { tell: "patient", event: "declined" },
   });
 }
 
@@ -212,8 +293,7 @@ export async function proposeTime(
   await change(visit, input, {
     from: ["REQUESTED"],
     data: { proposedStartsAt: startsAt },
-    tell: "patient",
-    event: "proposed",
+    message: { tell: "patient", event: "proposed" },
     when: startsAt,
   });
 }
@@ -229,8 +309,7 @@ export async function moveUpRequest(
     startsAt,
     from: ["REQUESTED"],
     data: { status: "CONFIRMED" },
-    tell: "patient",
-    event: "movedUp",
+    message: { tell: "patient", event: "movedUp" },
   });
 }
 
@@ -240,8 +319,7 @@ export async function cancelVisit(actor: Actor, input: VisitInput) {
   await change(visit, input, {
     from: [...CHANGEABLE],
     data: { status: "CANCELLED", proposedStartsAt: null, ...endedBy(actor) },
-    tell: "doctor",
-    event: "cancelled",
+    message: { tell: "doctor", event: "cancelled" },
   });
 }
 
@@ -256,8 +334,7 @@ export async function rescheduleVisit(
     startsAt,
     from: [...CHANGEABLE],
     data: { status: isConfirmed ? "CONFIRMED" : "REQUESTED" },
-    tell: "doctor",
-    event: isConfirmed ? "moved" : "requested",
+    message: { tell: "doctor", event: isConfirmed ? "moved" : "requested" },
   });
 }
 
@@ -269,8 +346,7 @@ export async function acceptProposal(actor: Actor, input: VisitInput) {
     startsAt: visit.proposedStartsAt,
     from: ["REQUESTED"],
     data: { status: "CONFIRMED" },
-    tell: "doctor",
-    event: "moved",
+    message: { tell: "doctor", event: "moved" },
   });
 }
 
@@ -325,8 +401,10 @@ async function getSlot(
 type Change = {
   from: AppointmentStatus[];
   data: Prisma.AppointmentUncheckedUpdateManyInput;
-  tell: "patient" | "doctor";
-  event: VisitEvent;
+  /** Left out when nobody needs a message. */
+  message?: { tell: "patient" | "doctor"; event: VisitEvent };
+  /** Also once the visit has begun. */
+  canHaveBegun?: boolean;
   /** The time in the message, when it isn't the time of the visit. */
   when?: Date;
 };
@@ -355,7 +433,7 @@ async function move(
 async function change(
   visit: Visit,
   { version }: VisitInput,
-  { from, data, tell, event, when = visit.startsAt }: Change,
+  { from, data, message, canHaveBegun, when = visit.startsAt }: Change,
 ) {
   await holdTime(visit.doctorId, () =>
     db.$transaction(async (tx) => {
@@ -364,19 +442,20 @@ async function change(
           id: visit.id,
           updatedAt: version,
           status: { in: from },
-          startsAt: { gt: new Date() },
+          ...(!canHaveBegun && { startsAt: { gt: new Date() } }),
           deletedAt: null,
         },
         data,
       });
       if (!count) throw changed();
+      if (!message) return;
       await notifyAboutVisit(tx, {
         // A child has no account, so whoever booked is told.
         userId:
-          tell === "doctor"
+          message.tell === "doctor"
             ? visit.doctor.userId
             : (visit.patient?.userId ?? visit.bookedById),
-        event,
+        event: message.event,
         appointmentId: visit.id,
         startsAt: when,
       });
