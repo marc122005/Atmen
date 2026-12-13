@@ -14,6 +14,7 @@ import {
 } from "~/components/settings/settings-card";
 import { Button } from "~/components/ui/button";
 import { ChooseTime } from "~/components/visits/choose-time";
+import { ReviewVisit } from "~/components/visits/review-visit";
 import {
   useRefreshVisits,
   useVisitError,
@@ -91,6 +92,7 @@ function VisitsCard({
                     {t("declineReason", { reason: visit.declineReason })}
                   </p>
                 )}
+                <ReviewVisit visit={visit} onDone={onDone} />
               </VisitRow>
             ) : (
               <VisitRow key={visit.id} visit={visit}>

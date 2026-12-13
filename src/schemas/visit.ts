@@ -21,6 +21,15 @@ export const declineVisitSchema = visitSchema.extend({
 });
 export type VisitDecline = z.infer<typeof declineVisitSchema>;
 
+export const RATINGS = [1, 2, 3, 4, 5] as const;
+/** No `version`: a visit that is over doesn't change. */
+export const reviewVisitSchema = z.object({
+  appointmentId: z.uuid(),
+  rating: z.int().min(1).max(5),
+  comment: z.string().trim().max(500),
+});
+export type VisitReview = z.infer<typeof reviewVisitSchema>;
+
 /** What a doctor can say about a visit from the day it is on. */
 export const VISIT_STEPS = [
   "CHECKED_IN",

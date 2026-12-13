@@ -3,6 +3,7 @@ import "server-only";
 import {
   declineVisitSchema,
   moveVisitSchema,
+  reviewVisitSchema,
   scheduleSchema,
   visitListSchema,
   visitSchema,
@@ -13,6 +14,7 @@ import {
   requirePermission,
   roleProcedure,
 } from "~/server/api/trpc";
+import { reviewVisit } from "~/server/services/reviews";
 import {
   acceptProposal,
   acceptRequest,
@@ -48,6 +50,9 @@ export const visitRouter = createTRPCRouter({
   acceptProposal: patientProcedure
     .input(visitSchema)
     .mutation(({ ctx, input }) => acceptProposal(ctx.actor, input)),
+  review: patientProcedure
+    .input(reviewVisitSchema)
+    .mutation(({ ctx, input }) => reviewVisit(ctx.actor, input)),
   requests: doctorProcedure.query(({ ctx }) => listRequests(ctx.actor)),
   schedule: doctorProcedure
     .input(scheduleSchema)

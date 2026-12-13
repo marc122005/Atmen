@@ -1533,6 +1533,19 @@
       "taken": "That time was just booked. Choose another time.",
       "changed": "This visit changed in the meantime. Check it and try again.",
       "failed": "That didn't work. Try again."
+    },
+    "review": {
+      "open": "Rate this visit",
+      "title": "How was your visit with {name}?",
+      "body": "You can rate a visit once. The doctor's page only shows the average, not what you write.",
+      "rating": "Your rating",
+      "stars": "{rating} out of 5 stars",
+      "ratingError": "Choose from 1 to 5 stars.",
+      "comment": "Your comment (optional)",
+      "commentError": "Use up to 500 letters.",
+      "send": "Send rating",
+      "done": "Thank you. Your rating is saved.",
+      "given": "You gave {rating} out of 5"
     }
   },
   "requests": {
