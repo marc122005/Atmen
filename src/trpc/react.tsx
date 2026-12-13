@@ -37,6 +37,8 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
         httpBatchStreamLink({
           transformer: SuperJSON,
           url: getBaseUrl() + "/api/trpc",
+          // Queries too: otherwise what someone searches for would be in the URL (PRIV-05).
+          methodOverride: "POST",
           headers: { "x-trpc-source": "nextjs-react" },
         }),
       ],

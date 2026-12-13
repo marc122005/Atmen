@@ -1,0 +1,82 @@
+import { z } from "zod";
+
+import { pageSchema } from "~/schemas/api";
+import { pastDateSchema } from "~/schemas/patient";
+import {
+  AllergyCategory,
+  AllergySeverity,
+  DiagnosisStatus,
+  ImagingModality,
+  RecordType,
+} from "../../generated/prisma/enums";
+
+export const MAX_RECORD_FILES = 5;
+
+const shortText = z.string().trim().max(200);
+
+const common = {
+  title: shortText.min(1),
+  /** The day it happened, on the calendar in Egypt. */
+  date: pastDateSchema,
+  details: z.string().trim().max(5000),
+  /** Files the patient just uploaded. */
+  fileIds: z
+    .array(z.uuid())
+    .max(MAX_RECORD_FILES)
+    .refine((ids) => new Set(ids).size === ids.length),
+};
+
+/** What patients can add to their own file. `title` is the medicine, allergy or test itself. */
+export const newRecordSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("LAB_REPORT"), ...common, labName: shortText }),
+  z.object({
+    type: z.literal("IMAGING"),
+    ...common,
+    modality: z.enum(ImagingModality),
+  }),
+  z.object({
+    type: z.literal("DIAGNOSIS"),
+    ...common,
+    clinicalStatus: z.enum(DiagnosisStatus),
+  }),
+  z.object({ type: z.literal("PRESCRIPTION"), ...common }),
+  z.object({
+    type: z.literal("MEDICATION"),
+    ...common,
+    dose: shortText,
+    frequency: shortText,
+    isActive: z.boolean(),
+  }),
+  z.object({
+    type: z.literal("ALLERGY"),
+    ...common,
+    category: z.enum(AllergyCategory),
+    severity: z.enum(AllergySeverity),
+    reaction: shortText,
+  }),
+  z.object({ type: z.literal("VISIT_NOTE"), ...common }),
+]);
+export type NewRecord = z.infer<typeof newRecordSchema>;
+
+/** Half-typed years, such as 0002, are real dates too. */
+const filterDateSchema = z.iso
+  .date()
+  .refine((date) => date >= "1900-01-01" && date < "2100-01-01");
+
+/** Both days are included. Either can be left out. */
+export const dateRangeSchema = z
+  .object({
+    from: filterDateSchema.optional(),
+    to: filterDateSchema.optional(),
+  })
+  .refine(({ from, to }) => !from || !to || from <= to);
+
+export const recordListSchema = pageSchema.extend({
+  /** All types when left out. */
+  types: z.array(z.enum(RecordType)).min(1).optional(),
+  dates: dateRangeSchema.optional(),
+  search: z.string().trim().max(100).optional(),
+});
+export type RecordListInput = z.infer<typeof recordListSchema>;
+
+export const recordIdSchema = z.object({ recordId: z.uuid() });

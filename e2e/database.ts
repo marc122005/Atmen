@@ -20,6 +20,50 @@ const storage = new StorageClient(`${storageUrl}/storage/v1`, {
   Authorization: `Bearer ${key}`,
 });
 
+/** In the order they can be deleted. */
+const RECORD_TABLES = [
+  "record_files",
+  "lab_results",
+  "lab_reports",
+  "imaging_studies",
+  "diagnoses",
+  "prescription_items",
+  "prescriptions",
+  "allergies",
+  "medications",
+  "clinical_notes",
+];
+
+/** Records can't be deleted (DATA-06), so this turns that rule off for one transaction. */
+async function deleteRecords(patientIds: string[]) {
+  const ids = (
+    await db.medicalRecord.findMany({
+      where: { patientId: { in: patientIds } },
+      select: { id: true },
+    })
+  ).map(({ id }) => id);
+  if (!ids.length) return;
+  const idColumn = (table: string) =>
+    ({ lab_results: "lab_report_id", prescription_items: "prescription_id" })[
+      table
+    ] ?? "record_id";
+  await db.$transaction(async (tx) => {
+    const tables = [
+      ...RECORD_TABLES.map((name) => ({ name, column: idColumn(name) })),
+      { name: "medical_records", column: "id" },
+    ];
+    for (const { name } of tables)
+      await tx.$executeRawUnsafe(`ALTER TABLE "${name}" DISABLE TRIGGER USER`);
+    for (const { name, column } of tables)
+      await tx.$executeRawUnsafe(
+        `DELETE FROM "${name}" WHERE "${column}" = ANY($1::uuid[])`,
+        ids,
+      );
+    for (const { name } of tables)
+      await tx.$executeRawUnsafe(`ALTER TABLE "${name}" ENABLE TRIGGER USER`);
+  });
+}
+
 /** Deletes accounts a test made. */
 export async function deleteAccounts(emails: string[]) {
   const users = await db.user.findMany({
@@ -36,11 +80,16 @@ export async function deleteAccounts(emails: string[]) {
   await db.clinic.deleteMany({ where: clinic });
   await db.doctorSpecialty.deleteMany({ where: { doctor: { userId: ids } } });
   await db.doctor.deleteMany({ where: { userId: ids } });
-  await db.patient.deleteMany({ where: { userId: ids } });
+  const patients = await db.patient.findMany({
+    where: { userId: ids },
+    select: { id: true },
+  });
+  await deleteRecords(patients.map(({ id }) => id));
   const files = { ownerUserId: ids };
   for (const { bucket, storageKey } of await db.file.findMany({ where: files }))
     await storage.from(bucket).remove([storageKey]);
   await db.file.deleteMany({ where: files });
+  await db.patient.deleteMany({ where: { userId: ids } });
   await db.verification.deleteMany({ where: { value: ids } });
   await db.user.deleteMany({ where: { id: ids } });
 }

@@ -360,6 +360,7 @@
     "clinicAccount": "حساب عيادة",
     "adminAccount": "حساب أدمن",
     "patientSearch": "دوّر في سجلاتك أو على دكتور…",
+    "timelineSearch": "دوّر في تاريخك الطبي…",
     "doctorSearch": "دوّر على مريض…",
     "clinicSearch": "دوّر على مرضى أو دكاترة أو فواتير…",
     "adminSearch": "دوّر على مستخدمين أو عيادات أو سجلات…",
@@ -545,6 +546,167 @@
         "title": "ساعدنا نحسّن أطمن",
         "detail": "شارك بيانات استخدام مجهولة"
       }
+    }
+  },
+  "records": {
+    "eyebrow": "التاريخ الطبي",
+    "title": "رحلتك الصحية",
+    "subtitle": "كل حاجة من كل دكتور ومعمل، في مكان واحد.",
+    "exportPdf": "نزّل PDF",
+    "requestCorrection": "اطلب تصحيح",
+    "add": "ضيف سجل",
+    "filters": {
+      "label": "النوع",
+      "all": "الكل",
+      "visits": "الزيارات",
+      "labs": "التحاليل",
+      "scans": "الأشعة",
+      "medicines": "الأدوية",
+      "allergies": "الحساسية"
+    },
+    "dates": {
+      "from": "من",
+      "to": "لحد",
+      "clear": "امسح التواريخ",
+      "error": "راجع التواريخ. الأول ماينفعش يكون بعد التاني."
+    },
+    "types": {
+      "VISIT_NOTE": "زيارة",
+      "NOTE": "ملاحظة",
+      "DIAGNOSIS": "تشخيص",
+      "LAB_REPORT": "تحليل",
+      "IMAGING": "أشعة",
+      "PRESCRIPTION": "روشتة",
+      "ALLERGY": "حساسية",
+      "MEDICATION": "دوا"
+    },
+    "doctor": "د. {name}",
+    "byYou": "إنت اللي ضفته",
+    "withFiles": "معاه ملفات",
+    "open": "افتح",
+    "openOne": "افتح {title}",
+    "more": "اعرض سجلات أقدم",
+    "close": "اقفل",
+    "loading": "بنحمّل سجلاتك…",
+    "loadFailed": "ماقدرناش نحمّل سجلاتك.",
+    "retry": "حاول تاني",
+    "empty": {
+      "title": "لسه مفيش حاجة هنا",
+      "body": "ضيف أول تحليل أو روشتة أو حساسية. هيفضل خاص بيك لحد ما تشاركه."
+    },
+    "noMatch": {
+      "title": "مفيش سجلات مطابقة",
+      "body": "جرّب كلمة أو نوع أو تاريخ تاني.",
+      "clear": "اعرض الكل"
+    },
+    "status": {
+      "labNormal": "طبيعي",
+      "labAbnormal": "بره الطبيعي",
+      "medicationActive": "بيتاخد دلوقتي",
+      "medicationStopped": "وقف",
+      "visitDone": "تمت"
+    },
+    "diagnosisStatus": {
+      "ACTIVE": "موجود",
+      "CHRONIC": "مزمن",
+      "RESOLVED": "خف"
+    },
+    "severity": {
+      "MILD": "بسيطة",
+      "MODERATE": "متوسطة",
+      "SEVERE": "شديدة",
+      "LIFE_THREATENING": "خطر على الحياة"
+    },
+    "category": {
+      "DRUG": "دوا",
+      "FOOD": "أكل",
+      "ENVIRONMENT": "تراب أو لقاح أو حيوانات",
+      "OTHER": "حاجة تانية"
+    },
+    "modality": {
+      "XRAY": "أشعة عادية",
+      "CT": "أشعة مقطعية",
+      "MRI": "رنين مغناطيسي",
+      "ULTRASOUND": "سونار",
+      "MAMMOGRAPHY": "ماموجرام",
+      "OTHER": "نوع تاني"
+    },
+    "flag": {
+      "NORMAL": "طبيعي",
+      "LOW": "واطي",
+      "HIGH": "عالي",
+      "CRITICAL_LOW": "واطي جداً",
+      "CRITICAL_HIGH": "عالي جداً",
+      "ABNORMAL": "مش طبيعي"
+    },
+    "form": {
+      "title": "ضيف سجل",
+      "body": "السجل مابيتعدلش بعد الحفظ، فراجعه قبل ما تحفظ.",
+      "type": "إيه نوعه؟",
+      "name": {
+        "LAB_REPORT": "اسم التحليل",
+        "IMAGING": "اسم الأشعة",
+        "DIAGNOSIS": "التشخيص",
+        "PRESCRIPTION": "اسم الروشتة",
+        "MEDICATION": "اسم الدوا",
+        "ALLERGY": "عندك حساسية من إيه؟",
+        "VISIT_NOTE": "العنوان"
+      },
+      "nameError": "اكتب هنا لحد 200 حرف.",
+      "date": "التاريخ",
+      "dateError": "اختار تاريخ مش في المستقبل.",
+      "labName": "المعمل (اختياري)",
+      "modality": "نوع الأشعة",
+      "modalityError": "اختار نوع الأشعة.",
+      "clinicalStatus": "الحالة",
+      "clinicalStatusError": "اختار الحالة.",
+      "dose": "الجرعة (اختياري)",
+      "frequency": "كل قد إيه (اختياري)",
+      "isActive": "باخد الدوا ده دلوقتي",
+      "category": "نوع الحساسية",
+      "categoryError": "اختار نوع الحساسية.",
+      "severity": "شديدة قد إيه؟",
+      "severityError": "اختار شدتها.",
+      "reaction": "بيحصلك إيه؟ (اختياري)",
+      "shortError": "اكتب لحد 200 حرف.",
+      "details": "التفاصيل (اختياري)",
+      "detailsError": "اكتب لحد 5,000 حرف.",
+      "files": "الملفات (اختياري)",
+      "filesError": "ارفع الملفات تاني.",
+      "removeFile": "شيل الملف {number}",
+      "waiting": "استنى لحد ما الملف يترفع.",
+      "choose": "اختار",
+      "save": "احفظ السجل",
+      "saved": "السجل اتضاف لتاريخك الطبي.",
+      "failed": "السجل ماتحفظش. جرّب تاني."
+    },
+    "details": {
+      "loading": "بنفتح السجل…",
+      "loadFailed": "ماقدرناش نفتح السجل ده.",
+      "source": "من",
+      "lab": "المعمل",
+      "modality": "نوع الأشعة",
+      "bodyPart": "مكان الأشعة",
+      "report": "التقرير",
+      "status": "الحالة",
+      "severity": "الشدة",
+      "onset": "بدأ",
+      "category": "النوع",
+      "reaction": "بيحصل إيه",
+      "dose": "الجرعة",
+      "frequency": "كل قد إيه",
+      "stopped": "وقف",
+      "validUntil": "صالحة لحد",
+      "notes": "ملاحظات الدكتور",
+      "text": "التفاصيل",
+      "results": "النتايج",
+      "range": "الطبيعي: {range}",
+      "medicines": "الأدوية",
+      "days": "{days} يوم",
+      "files": "الملفات",
+      "unnamedFile": "ملف {number}",
+      "openFile": "افتح الملف {name}",
+      "fileFailed": "الملف مافتحش. جرّب تاني."
     }
   }
 }

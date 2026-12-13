@@ -60,7 +60,7 @@ export const daysAfter = (instant: Date, days: number) =>
   addHours(instant, days * 24);
 
 /** Calendar arithmetic in UTC, which has no clock changes. */
-const nextDate = (date: string) =>
+export const nextDate = (date: string) =>
   addHours(new Date(`${date}T00:00:00Z`), 24)
     .toISOString()
     .slice(0, 10);

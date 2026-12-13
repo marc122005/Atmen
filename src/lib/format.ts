@@ -71,6 +71,10 @@ function formatInCairo(
 export const formatDate = (date: Date, locale: Locale) =>
   formatInCairo(date, locale, DATE_OPTIONS);
 
+/** "November 2026" */
+export const formatMonth = (date: Date, locale: Locale) =>
+  formatInCairo(date, locale, { month: "long", year: "numeric" });
+
 export const formatTime = (date: Date, locale: Locale) =>
   formatInCairo(date, locale, TIME_OPTIONS);
 

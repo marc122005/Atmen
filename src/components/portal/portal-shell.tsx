@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Bell, Search } from "lucide-react";
+import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -9,6 +9,10 @@ import { LanguageSwitcher } from "~/components/i18n/language-switcher";
 import { IdleGuard } from "~/components/portal/idle-guard";
 import { PortalMenu } from "~/components/portal/portal-menu";
 import { PortalNav } from "~/components/portal/portal-nav";
+import {
+  PortalSearch,
+  PortalSearchProvider,
+} from "~/components/portal/portal-search";
 import { SignOutButton } from "~/components/portal/sign-out-button";
 import { Button } from "~/components/ui/button";
 import { SESSION_IDLE_SECONDS } from "~/lib/constants";
@@ -37,55 +41,48 @@ export async function PortalShell({
   );
 
   return (
-    <div className="flex min-h-screen">
-      <a
-        href="#content"
-        className="sr-only z-50 rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
-      >
-        {t("skip")}
-      </a>
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-e lg:block">
-        {sidebar}
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex min-h-18 items-center gap-3 border-b px-4 py-3 sm:px-8">
-          <PortalMenu>{sidebar}</PortalMenu>
-          {/* Search and notifications start working in their own tasks. */}
-          <div className="relative hidden w-full max-w-104 sm:block">
-            <Search
-              aria-hidden
-              className="absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              type="search"
-              disabled
-              aria-label={t("search")}
-              placeholder={t(`${portal}Search`)}
-              className="h-11 w-full rounded-full border bg-card ps-11 pe-4 text-sm placeholder:text-muted-foreground"
-            />
-          </div>
-          <div className="ms-auto flex items-center gap-2">
-            <LanguageSwitcher />
-            <Button
-              variant="outline"
-              size="icon"
-              disabled
-              aria-label={t("notifications")}
-            >
-              <Bell aria-hidden />
-            </Button>
-          </div>
-        </header>
-        <main
-          id="content"
-          tabIndex={-1}
-          className="flex-1 p-4 outline-none sm:p-8"
+    <PortalSearchProvider>
+      <div className="flex min-h-screen">
+        <a
+          href="#content"
+          className="sr-only z-50 rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
         >
-          {children}
-        </main>
+          {t("skip")}
+        </a>
+        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-e lg:block">
+          {sidebar}
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex min-h-18 items-center gap-3 border-b px-4 py-3 sm:px-8">
+            <PortalMenu>{sidebar}</PortalMenu>
+            <PortalSearch
+              portal={portal}
+              className="hidden max-w-104 sm:block"
+            />
+            <div className="ms-auto flex items-center gap-2">
+              <LanguageSwitcher />
+              {/* Notifications start working in their own task. */}
+              <Button
+                variant="outline"
+                size="icon"
+                disabled
+                aria-label={t("notifications")}
+              >
+                <Bell aria-hidden />
+              </Button>
+            </div>
+          </header>
+          <main
+            id="content"
+            tabIndex={-1}
+            className="flex-1 p-4 outline-none sm:p-8"
+          >
+            {children}
+          </main>
+        </div>
+        <IdleGuard idleSeconds={SESSION_IDLE_SECONDS[user.role]} />
       </div>
-      <IdleGuard idleSeconds={SESSION_IDLE_SECONDS[user.role]} />
-    </div>
+    </PortalSearchProvider>
   );
 }
 

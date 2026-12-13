@@ -1,5 +1,7 @@
-import { PlaceholderPage } from "~/components/portal/placeholder-page";
+import { Timeline } from "~/components/records/timeline";
+import { requirePortal } from "~/server/lib/portal-access";
 
-export default function PatientMedicalHistoryPage() {
-  return <PlaceholderPage portal="patient" page="medicalHistory" />;
+export default async function PatientMedicalHistoryPage() {
+  await requirePortal("patient");
+  return <Timeline />;
 }

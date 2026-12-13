@@ -1249,7 +1249,8 @@ model ImagingStudy {
 
 model Prescription {
   recordId           String    @id @map("record_id") @db.Uuid
-  prescriberDoctorId String    @map("prescriber_doctor_id") @db.Uuid
+  /// Empty when the patient added a prescription from a doctor who is not on Atmen.
+  prescriberDoctorId String?   @map("prescriber_doctor_id") @db.Uuid
   issuedAt           DateTime  @map("issued_at") @db.Timestamptz(3)
   validUntil         DateTime? @map("valid_until") @db.Timestamptz(3)
   notes              String?
@@ -1257,7 +1258,7 @@ model Prescription {
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   record     MedicalRecord      @relation(fields: [recordId], references: [id], onDelete: Restrict)
-  prescriber Doctor             @relation(fields: [prescriberDoctorId], references: [id], onDelete: Restrict)
+  prescriber Doctor?            @relation(fields: [prescriberDoctorId], references: [id], onDelete: Restrict)
   items      PrescriptionItem[]
 
   @@index([prescriberDoctorId])

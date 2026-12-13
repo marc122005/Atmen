@@ -33,6 +33,8 @@ type FileUploadProps = {
   value: string;
   /** Gets the file's id. For a license, what the sign-up request needs instead. */
   onChange: (value: string) => void;
+  /** So a form can wait until the upload is done. */
+  onBusyChange?: (isBusy: boolean) => void;
   id?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
@@ -43,6 +45,7 @@ export function FileUpload({
   kind,
   value,
   onChange,
+  onBusyChange,
   ...a11y
 }: FileUploadProps) {
   const t = useTranslations("fileUpload");
@@ -80,6 +83,7 @@ export function FileUpload({
     onChange("");
     setName(file.name);
     setProgress(0);
+    onBusyChange?.(true);
     try {
       const { url, ticket } = await start.mutateAsync({
         kind,
@@ -97,6 +101,7 @@ export function FileUpload({
       setProblem(getProblem(error));
     } finally {
       setProgress(null);
+      onBusyChange?.(false);
     }
   }
 

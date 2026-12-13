@@ -32,10 +32,13 @@ export async function assertConsent({
   actor,
   patientId,
   scope,
+  recordId,
 }: {
   actor: Actor;
   patientId: string;
   scope: RecordScope;
+  /** When one record is opened, so the log says which one. */
+  recordId?: string;
 }): Promise<void> {
   const allowed = await hasAccess(actor, patientId, scope);
   // If this throws, nothing is shown (AUDIT-01).
@@ -43,8 +46,8 @@ export async function assertConsent({
     ...actor,
     action: "RECORD_VIEWED",
     patientId,
-    resourceType: "patient",
-    resourceId: patientId,
+    resourceType: recordId ? "medical_record" : "patient",
+    resourceId: recordId ?? patientId,
     metadata: { scopes: [scope], allowed },
   });
   if (!allowed) throw notFound();
