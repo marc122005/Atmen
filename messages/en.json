@@ -360,6 +360,7 @@
     "clinicAccount": "Clinic account",
     "adminAccount": "Admin account",
     "patientSearch": "Search your records, doctors…",
+    "timelineSearch": "Search your timeline…",
     "doctorSearch": "Search patients…",
     "clinicSearch": "Search patients, doctors, invoices…",
     "adminSearch": "Search users, clinics, logs…",
@@ -545,6 +546,167 @@
         "title": "Help improve Atmen",
         "detail": "Share anonymous usage data"
       }
+    }
+  },
+  "records": {
+    "eyebrow": "Medical history",
+    "title": "Your health timeline",
+    "subtitle": "Everything from every doctor and lab, in one place.",
+    "exportPdf": "Export PDF",
+    "requestCorrection": "Request a correction",
+    "add": "Add a record",
+    "filters": {
+      "label": "Type",
+      "all": "All",
+      "visits": "Visits",
+      "labs": "Labs",
+      "scans": "Scans",
+      "medicines": "Medicines",
+      "allergies": "Allergies"
+    },
+    "dates": {
+      "from": "From",
+      "to": "To",
+      "clear": "Clear dates",
+      "error": "Check the dates. The first one can't be after the second."
+    },
+    "types": {
+      "VISIT_NOTE": "Visit",
+      "NOTE": "Note",
+      "DIAGNOSIS": "Diagnosis",
+      "LAB_REPORT": "Lab",
+      "IMAGING": "Scan",
+      "PRESCRIPTION": "Prescription",
+      "ALLERGY": "Allergy",
+      "MEDICATION": "Medicine"
+    },
+    "doctor": "Dr. {name}",
+    "byYou": "Added by you",
+    "withFiles": "Files attached",
+    "open": "Open",
+    "openOne": "Open {title}",
+    "more": "Show older records",
+    "close": "Close",
+    "loading": "Loading your records…",
+    "loadFailed": "We couldn't load your records.",
+    "retry": "Try again",
+    "empty": {
+      "title": "Nothing here yet",
+      "body": "Add your first lab result, prescription or allergy. It stays private until you share it."
+    },
+    "noMatch": {
+      "title": "No records match",
+      "body": "Try another word, type or date.",
+      "clear": "Show everything"
+    },
+    "status": {
+      "labNormal": "Normal",
+      "labAbnormal": "Out of range",
+      "medicationActive": "Active",
+      "medicationStopped": "Stopped",
+      "visitDone": "Done"
+    },
+    "diagnosisStatus": {
+      "ACTIVE": "Active",
+      "CHRONIC": "Chronic",
+      "RESOLVED": "Resolved"
+    },
+    "severity": {
+      "MILD": "Mild",
+      "MODERATE": "Moderate",
+      "SEVERE": "Severe",
+      "LIFE_THREATENING": "Life-threatening"
+    },
+    "category": {
+      "DRUG": "Medicine",
+      "FOOD": "Food",
+      "ENVIRONMENT": "Dust, pollen or animals",
+      "OTHER": "Something else"
+    },
+    "modality": {
+      "XRAY": "X-ray",
+      "CT": "CT scan",
+      "MRI": "MRI",
+      "ULTRASOUND": "Ultrasound",
+      "MAMMOGRAPHY": "Mammogram",
+      "OTHER": "Other"
+    },
+    "flag": {
+      "NORMAL": "Normal",
+      "LOW": "Low",
+      "HIGH": "High",
+      "CRITICAL_LOW": "Very low",
+      "CRITICAL_HIGH": "Very high",
+      "ABNORMAL": "Not normal"
+    },
+    "form": {
+      "title": "Add a record",
+      "body": "Saved records can't be edited, so check them before you save.",
+      "type": "What is it?",
+      "name": {
+        "LAB_REPORT": "Test name",
+        "IMAGING": "Scan name",
+        "DIAGNOSIS": "Diagnosis",
+        "PRESCRIPTION": "Prescription name",
+        "MEDICATION": "Medicine name",
+        "ALLERGY": "What are you allergic to?",
+        "VISIT_NOTE": "Title"
+      },
+      "nameError": "Write this in up to 200 letters.",
+      "date": "Date",
+      "dateError": "Choose a date that isn't in the future.",
+      "labName": "Lab (optional)",
+      "modality": "Kind of scan",
+      "modalityError": "Choose the kind of scan.",
+      "clinicalStatus": "Status",
+      "clinicalStatusError": "Choose a status.",
+      "dose": "Dose (optional)",
+      "frequency": "How often (optional)",
+      "isActive": "I take this medicine now",
+      "category": "Kind of allergy",
+      "categoryError": "Choose the kind of allergy.",
+      "severity": "How bad is it?",
+      "severityError": "Choose how bad it is.",
+      "reaction": "What happens? (optional)",
+      "shortError": "Use up to 200 letters.",
+      "details": "Details (optional)",
+      "detailsError": "Use up to 5,000 letters.",
+      "files": "Files (optional)",
+      "filesError": "Upload the files again.",
+      "removeFile": "Remove file {number}",
+      "waiting": "Wait for the file to finish uploading.",
+      "choose": "Choose",
+      "save": "Save record",
+      "saved": "The record is in your timeline.",
+      "failed": "The record was not saved. Try again."
+    },
+    "details": {
+      "loading": "Opening the record…",
+      "loadFailed": "We couldn't open this record.",
+      "source": "From",
+      "lab": "Lab",
+      "modality": "Kind of scan",
+      "bodyPart": "Body part",
+      "report": "Report",
+      "status": "Status",
+      "severity": "How bad",
+      "onset": "Started",
+      "category": "Kind",
+      "reaction": "What happens",
+      "dose": "Dose",
+      "frequency": "How often",
+      "stopped": "Stopped",
+      "validUntil": "Valid until",
+      "notes": "Doctor's notes",
+      "text": "Details",
+      "results": "Results",
+      "range": "Normal: {range}",
+      "medicines": "Medicines",
+      "days": "{days} days",
+      "files": "Files",
+      "unnamedFile": "File {number}",
+      "openFile": "Open file {name}",
+      "fileFailed": "The file didn't open. Try again."
     }
   }
 }

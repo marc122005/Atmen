@@ -22,7 +22,6 @@ setUpAccounts();
 
 const messages = () => (test.info().project.name === "ar" ? ar : en);
 const portalTexts = () => messages().portals;
-const settingsTexts = () => messages().settings;
 
 const ROLE_OF = {
   patient: "PATIENT",
@@ -51,7 +50,12 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
     const names: Record<string, string> = t[portal];
     // Screens that are built have their own heading.
     const headings: Record<string, string> =
-      portal === "patient" ? { settings: settingsTexts().title } : {};
+      portal === "patient"
+        ? {
+            settings: messages().settings.title,
+            medicalHistory: messages().records.title,
+          }
+        : {};
     const sidebar = page.getByRole("navigation", { name: t.menu });
 
     await page.goto("/start");

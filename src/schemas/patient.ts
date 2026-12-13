@@ -23,12 +23,12 @@ export const phoneSchema = z
   .pipe(z.string().regex(/^(\+20|0020|20|0)?1[0125]\d{8}$/))
   .transform((value) => `+20${value.slice(-10)}`);
 
-const OLDEST_BIRTH_DATE = "1900-01-01";
-export const birthDateSchema = z.iso
+const OLDEST_DATE = "1900-01-01";
+/** A day that has already started in Egypt. */
+export const pastDateSchema = z.iso
   .date()
-  .refine(
-    (date) => date >= OLDEST_BIRTH_DATE && date <= toCairo(new Date()).date,
-  );
+  .refine((date) => date >= OLDEST_DATE && date <= toCairo(new Date()).date);
+export const birthDateSchema = pastDateSchema;
 
 export const nameSchema = z.string().trim().min(1).max(100);
 

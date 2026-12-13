@@ -195,7 +195,7 @@ erDiagram
 | `lab_reports` | record\_id, lab\_name?, collected\_at?, reported\_at? | PK/FK record\_id → medical\_records |
 | `lab_results` | lab\_report\_id, patient\_id, test\_name, test\_code?, value\_numeric? (numeric), value\_text?, unit?, ref\_low?, ref\_high?, ref\_text?, flag (`lab_flag`), confirmed\_by\_patient, sort\_order | PK id · FK lab\_report\_id → lab\_reports · FK (lab\_report\_id, patient\_id) → medical\_records · FK → patients · IDX lab\_report\_id · IDX (patient\_id, test\_code) |
 | `imaging_studies` | record\_id, modality (`imaging_modality`), body\_part?, study\_uid?, report\_text? | PK/FK record\_id → medical\_records |
-| `prescriptions` | record\_id, prescriber\_doctor\_id, issued\_at, valid\_until?, notes? | PK/FK record\_id → medical\_records · FK prescriber\_doctor\_id → doctors |
+| `prescriptions` | record\_id, prescriber\_doctor\_id?, issued\_at, valid\_until?, notes? | PK/FK record\_id → medical\_records · FK prescriber\_doctor\_id → doctors |
 | `prescription_items` | prescription\_id, drug\_name, strength?, form?, dose?, route?, frequency?, duration\_days?, instructions? | PK id · FK prescription\_id → prescriptions |
 | `allergies` | record\_id, allergen, category (`allergy_category`), reaction?, severity (`allergy_severity`), is\_active | PK/FK record\_id → medical\_records |
 | `medications` | record\_id, drug\_name, dose?, frequency?, started\_on?, stopped\_on?, is\_active, prescription\_item\_id? | PK/FK record\_id → medical\_records · FK → prescription\_items |
