@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { daysAfter, fromCairoLocal, toCairo } from "~/lib/time";
+import { addDays, daysAfter, fromCairoLocal, toCairo } from "~/lib/time";
 import { db } from "~/server/db";
 import { listSlots } from "~/server/services/availability";
 import { book, listBookingPeople } from "~/server/services/booking";
+import { countSharing } from "~/server/services/doctor-patients";
 import {
   setAutoConfirm,
   updateDoctorFees,
@@ -17,11 +18,13 @@ import {
   acceptRequest,
   cancelVisit,
   declineRequest,
+  listDoctorVisits,
   listPatientVisits,
   listRequests,
   moveUpRequest,
   proposeTime,
   rescheduleVisit,
+  setVisitStep,
 } from "~/server/services/visits";
 import { setupTestDatabase } from "~/server/test/database";
 import { createTestDoctor, createTestPatient } from "~/server/test/people";
@@ -267,6 +270,112 @@ describe("a patient changing a visit", () => {
     await expect(
       cancelVisit(patient.actor, await seen(id)),
     ).rejects.toMatchObject(CHANGED);
+  });
+});
+
+describe("the doctor's days", () => {
+  /** Puts a visit on a moment, as booking only takes free times ahead. */
+  const putAt = async (startsAt: Date, time = "17:00") => {
+    const { id } = await bookAt(time);
+    await db.appointment.update({
+      where: { id },
+      data: {
+        status: "CONFIRMED",
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 30 * 60_000),
+      },
+    });
+    return id;
+  };
+  const step = async (
+    id: string,
+    status: "CHECKED_IN" | "IN_PROGRESS" | "COMPLETED" | "NO_SHOW",
+  ) => setVisitStep(doctor.actor, { ...(await seen(id)), status });
+  const aMomentAgo = () => new Date(Date.now() - 60_000);
+
+  it("are days in Cairo, not in UTC (TIME-06)", async () => {
+    // 11:30 PM and 12:30 AM in Cairo.
+    const before = await putAt(at("23:30"), "17:00");
+    const after = await putAt(fromCairoLocal(addDays(date, 1), "00:30"));
+    const list = async (from: string, days: number) =>
+      (await listDoctorVisits(doctor.actor, { from, days })).map(
+        ({ id }) => id,
+      );
+    expect(await list(date, 1)).toEqual([before]);
+    expect(await list(addDays(date, 1), 1)).toEqual([after]);
+    expect(await list(date, 7)).toEqual([before, after]);
+  });
+
+  it("say if the patient shares records, and leave out cancelled visits", async () => {
+    const shared = await bookAt("17:00");
+    const gone = await bookAt("18:00", other);
+    await cancelVisit(other.actor, await seen(gone.id));
+    const getVisits = () =>
+      listDoctorVisits(doctor.actor, { from: date, days: 1 });
+    expect(await getVisits()).toMatchObject([
+      { id: shared.id, patientName: "patient", sharedUntil: null },
+    ]);
+    const expiresAt = daysAfter(new Date(), 5);
+    const consent = await db.consent.create({
+      data: {
+        patientId: patient.patientId,
+        granteeType: "DOCTOR",
+        granteeDoctorId: doctor.doctorId,
+        requestedById: doctor.userId,
+        status: "ACTIVE",
+        scopes: ["LABS"],
+        startsAt: new Date(),
+        expiresAt,
+      },
+    });
+    expect(await getVisits()).toMatchObject([{ sharedUntil: expiresAt }]);
+    expect(await countSharing(doctor.actor)).toEqual({
+      total: 1,
+      expiringSoon: 1,
+    });
+    await db.consent.update({
+      where: { id: consent.id },
+      data: { expiresAt: new Date(Date.now() - 1000), startsAt: new Date(0) },
+    });
+    expect(await getVisits()).toMatchObject([{ sharedUntil: null }]);
+    expect(await countSharing(doctor.actor)).toMatchObject({ total: 0 });
+  });
+
+  it("go from arriving to done", async () => {
+    const id = await putAt(aMomentAgo());
+    await step(id, "CHECKED_IN");
+    expect((await getVisit(id)).checkedInAt).not.toBeNull();
+    await expect(step(id, "COMPLETED")).rejects.toMatchObject(CHANGED);
+    await step(id, "IN_PROGRESS");
+    await step(id, "COMPLETED");
+    await expect(step(id, "IN_PROGRESS")).rejects.toMatchObject(CHANGED);
+    expect(await getVisit(id)).toMatchObject({ status: "COMPLETED" });
+  });
+
+  it("let someone who was missed arrive late", async () => {
+    const id = await putAt(aMomentAgo());
+    await step(id, "NO_SHOW");
+    await step(id, "CHECKED_IN");
+    expect(await getVisit(id)).toMatchObject({ status: "CHECKED_IN" });
+  });
+
+  it("don't begin before their day", async () => {
+    const { id } = await bookAt("17:00");
+    await acceptRequest(doctor.actor, await seen(id));
+    for (const status of ["CHECKED_IN", "NO_SHOW"] as const)
+      await expect(step(id, status)).rejects.toMatchObject({
+        message: "TOO_EARLY",
+      });
+    const stranger = await createTestDoctor("stranger");
+    await expect(
+      setVisitStep(stranger.actor, {
+        ...(await seen(id)),
+        status: "CHECKED_IN",
+      }),
+    ).rejects.toMatchObject(NOT_FOUND);
+    expect(
+      await listDoctorVisits(stranger.actor, { from: date, days: 7 }),
+    ).toEqual([]);
   });
 });
 

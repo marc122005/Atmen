@@ -15,6 +15,7 @@ import {
   requirePermission,
   roleProcedure,
 } from "~/server/api/trpc";
+import { countSharing } from "~/server/services/doctor-patients";
 import {
   getDoctorProfile,
   registerOwnClinic,
@@ -48,6 +49,10 @@ export const doctorRouter = createTRPCRouter({
   registerClinic: profileProcedure
     .input(clinicDetailsSchema)
     .mutation(({ ctx, input }) => registerOwnClinic(ctx.actor, input)),
+  /** How many patients share records with the doctor. */
+  sharing: roleProcedure(["DOCTOR"])
+    .use(requirePermission("consents:request"))
+    .query(({ ctx }) => countSharing(ctx.actor)),
   schedule: profileProcedure.query(({ ctx }) => getDoctorSchedule(ctx.actor)),
   setWorkingHours: profileProcedure
     .input(workingHoursSchema)

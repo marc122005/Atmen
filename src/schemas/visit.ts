@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { pageSchema } from "~/schemas/api";
+import type { AppointmentStatus } from "../../generated/prisma/enums";
 
 /**
  * `version` is the `version` of the visit on the screen. If it changed in the meantime, nothing happens:
@@ -19,6 +20,41 @@ export const declineVisitSchema = visitSchema.extend({
   reason: z.string().trim().min(1).max(500),
 });
 export type VisitDecline = z.infer<typeof declineVisitSchema>;
+
+/** What a doctor can say about a visit from the day it is on. */
+export const VISIT_STEPS = [
+  "CHECKED_IN",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "NO_SHOW",
+] as const satisfies AppointmentStatus[];
+export type VisitStep = (typeof VISIT_STEPS)[number];
+
+/** What can come after what. Someone who was missed can still arrive late. */
+export const NEXT_STEPS: Record<AppointmentStatus, VisitStep[]> = {
+  REQUESTED: [],
+  CONFIRMED: ["CHECKED_IN", "IN_PROGRESS", "NO_SHOW"],
+  CHECKED_IN: ["IN_PROGRESS", "NO_SHOW"],
+  IN_PROGRESS: ["COMPLETED"],
+  COMPLETED: [],
+  CANCELLED: [],
+  DECLINED: [],
+  NO_SHOW: ["CHECKED_IN"],
+};
+
+export const visitStepSchema = visitSchema.extend({
+  status: z.enum(VISIT_STEPS),
+});
+export type VisitStepInput = z.infer<typeof visitStepSchema>;
+
+/** A month on a calendar with full weeks. */
+const MAX_SCHEDULE_DAYS = 42;
+/** `from` is a date in Cairo. */
+export const scheduleSchema = z.object({
+  from: z.iso.date(),
+  days: z.int().min(1).max(MAX_SCHEDULE_DAYS),
+});
+export type ScheduleInput = z.infer<typeof scheduleSchema>;
 
 export const visitListSchema = pageSchema.extend({
   when: z.enum(["upcoming", "past"]),

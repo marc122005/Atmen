@@ -1576,5 +1576,78 @@
       "proposed": "{name} can now answer the new time.",
       "movedUp": "The visit of {name} is confirmed for an earlier time."
     }
+  },
+  "schedule": {
+    "eyebrow": "Schedule",
+    "view": "View",
+    "views": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "block": "Block time",
+    "before": "Earlier",
+    "today": "Today",
+    "after": "Later",
+    "emptyDay": "No visits",
+    "dayOff": "Day off",
+    "off": "Off {from} – {to}",
+    "count": "{count, plural, =0 {No visits} one {# visit} other {# visits}}",
+    "next": "Next",
+    "types": {
+      "IN_CLINIC": "In clinic",
+      "TELEHEALTH": "Video"
+    },
+    "status": {
+      "REQUESTED": "Waiting for your answer",
+      "CONFIRMED": "Confirmed",
+      "CHECKED_IN": "Waiting",
+      "IN_PROGRESS": "In room",
+      "COMPLETED": "Done",
+      "CANCELLED": "Cancelled",
+      "DECLINED": "Declined",
+      "NO_SHOW": "Missed"
+    },
+    "steps": {
+      "CHECKED_IN": "Patient arrived",
+      "IN_PROGRESS": "Start visit",
+      "COMPLETED": "Finish visit",
+      "NO_SHOW": "Didn't come"
+    },
+    "reason": "Reason",
+    "noReason": "No reason given.",
+    "room": "Room",
+    "fee": "Fee",
+    "records": "Records",
+    "sharedUntil": "Shared with you until {date}",
+    "notShared": "Not shared with you",
+    "answer": "Answer the request",
+    "early": "You can update this visit on its day.",
+    "missed": {
+      "title": "{name} didn't come?",
+      "body": "The visit is marked as missed, and the patient sees that."
+    }
+  },
+  "today": {
+    "title": "{greeting}, {name}",
+    "subtitle": "Here is your day.",
+    "openSchedule": "Open schedule",
+    "visits": "Visits today",
+    "visitsDetail": "{clinic} in clinic · {video} by video",
+    "requests": "New booking requests",
+    "requestsDetail": "{count, plural, =0 {None marked urgent} other {# marked urgent}}",
+    "sharing": "Patients sharing records",
+    "sharingDetail": "{count, plural, =0 {None end this week} one {# ends within a week} other {# end within a week}}",
+    "list": "Today's visits",
+    "empty": "You have no visits today.",
+    "now": "Now in room",
+    "openVisit": "Open visit",
+    "newRequests": "New requests",
+    "seeAll": "See all",
+    "ai": {
+      "title": "AI clinical assistant",
+      "body": "Soon it sums up the records your patients share. You always decide.",
+      "open": "Open assistant"
+    }
   }
 }
