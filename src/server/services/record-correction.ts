@@ -14,19 +14,20 @@ import { type Actor, type Transaction, writeAudit } from "~/server/lib/audit";
 import { encrypt } from "~/server/lib/encryption";
 import { assertConsent } from "~/server/services/consent";
 import {
-  assertUsableFiles,
+  canManageRecord,
   getTypeDetails,
-  isWrittenBy,
+  isFromFamily,
   KEPT_DETAILS,
   notFound,
   readReason,
   sealReason,
   startOfDay,
+  takeFiles,
 } from "~/server/services/medical-record";
 
 /**
  * A saved record is never edited. Its correction is a new version, and the old one stays readable
- * (DATA-06). Patients correct what they added themselves. What a doctor wrote, only that doctor corrects,
+ * (DATA-06). Patients correct what they or their family added. What a doctor wrote, only that doctor corrects,
  * after the patient asks for it.
  */
 
@@ -47,7 +48,7 @@ async function lockCurrent(tx: Transaction, recordId: string) {
       doctorId: true,
       clinicId: true,
       appointmentId: true,
-      createdById: true,
+      createdBy: { select: { role: true } },
       patient: { select: { userId: true } },
       labResults: {
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
@@ -71,7 +72,7 @@ async function saveNewVersion(
   if (type !== old.type)
     throw new TRPCError({ code: "BAD_REQUEST", message: "WRONG_TYPE" });
   const { patientId, scope, source, sensitivity } = old;
-  await assertUsableFiles(tx, fileIds, patientId, {
+  await takeFiles(tx, fileIds, patientId, {
     ownerUserId: actor.actorUserId,
     correctedId: old.id,
   });
@@ -141,8 +142,8 @@ const writeAmended = (
     tx,
   );
 
-/** A patient corrects something they added. */
-export async function correctOwnRecord(
+/** A patient, or whoever manages their file, corrects something the family added. */
+export async function correctRecord(
   actor: Actor,
   { recordId, reason, record }: Correction,
 ) {
@@ -150,7 +151,7 @@ export async function correctOwnRecord(
   if (!actorUserId) throw notFound();
   return db.$transaction(async (tx) => {
     const old = await lockCurrent(tx, recordId);
-    if (old.patient.userId !== actorUserId || !isWrittenBy(old, actorUserId))
+    if (!isFromFamily(old) || !(await canManageRecord(actor, old, tx)))
       throw notFound();
     const id = await saveNewVersion(
       tx,
@@ -166,14 +167,15 @@ export async function correctOwnRecord(
 
 /** A patient asks the doctor who wrote a record to correct it. One open request at a time. */
 export async function requestCorrection(
-  { actorUserId }: Actor,
+  actor: Actor,
   { recordId, reason }: CorrectionRequest,
 ) {
+  const { actorUserId } = actor;
   if (!actorUserId) throw notFound();
   return db.$transaction(async (tx) => {
     const record = await lockCurrent(tx, recordId);
     // Without a doctor there is nobody to answer.
-    if (record.patient.userId !== actorUserId || !record.doctorId)
+    if (!record.doctorId || !(await canManageRecord(actor, record, tx)))
       throw notFound();
     const open = await tx.amendmentRequest.count({
       where: { recordId, status: "OPEN" },

@@ -71,6 +71,40 @@ function formatInCairo(
 export const formatDate = (date: Date, locale: Locale) =>
   formatInCairo(date, locale, DATE_OPTIONS);
 
+/** "Tuesday, 8 December" */
+export const formatDay = (date: Date, locale: Locale) =>
+  formatInCairo(date, locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+/** "Wed, 9 Dec" */
+export const formatShortDay = (date: Date, locale: Locale) =>
+  formatInCairo(date, locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+
+/** "Thu 6:30 PM" */
+export const formatShortDayTime = (date: Date, locale: Locale) =>
+  `${formatInCairo(date, locale, { weekday: "short" })} ${formatTime(date, locale)}`;
+
+/** "Thu" and "17 Dec", for two lines. */
+export const formatDayAndMonth = (date: Date, locale: Locale) => [
+  formatInCairo(date, locale, { weekday: "short" }),
+  formatInCairo(date, locale, { day: "numeric", month: "short" }),
+];
+
+/** "Monday", for 0 (Sunday) to 6 (Saturday). */
+export const formatWeekday = (weekday: number, locale: Locale) =>
+  // 4 January 2026 was a Sunday.
+  new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2026, 0, 4 + weekday)));
+
 /** "November 2026" */
 export const formatMonth = (date: Date, locale: Locale) =>
   formatInCairo(date, locale, { month: "long", year: "numeric" });

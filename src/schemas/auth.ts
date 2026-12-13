@@ -18,7 +18,7 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
-const emailSchema = z.string().trim().pipe(z.email());
+export const emailSchema = z.string().trim().pipe(z.email());
 const newPasswordSchema = z
   .string()
   .min(MIN_PASSWORD_LENGTH)
@@ -36,6 +36,16 @@ const accountFields = {
   password: newPasswordSchema,
   agreesToTerms: z.literal(true),
 };
+
+/** What has to be known about a clinic before its license can be checked. */
+export const clinicDetailsSchema = z.object({
+  clinicNameAr: text(150),
+  clinicNameEn: text(150),
+  ...licenseFields,
+  areaId: z.uuid(),
+  addressLine: text(300),
+});
+export type ClinicDetails = z.infer<typeof clinicDetailsSchema>;
 
 /** Shared by the form and the server. Each account type has its own fields. */
 export const signUpSchema = z.discriminatedUnion("accountType", [
@@ -55,11 +65,7 @@ export const signUpSchema = z.discriminatedUnion("accountType", [
   z.object({
     accountType: z.literal("CLINIC"),
     ...accountFields,
-    clinicNameAr: text(150),
-    clinicNameEn: text(150),
-    ...licenseFields,
-    areaId: z.uuid(),
-    addressLine: text(300),
+    ...clinicDetailsSchema.shape,
   }),
 ]);
 export type SignUp = z.infer<typeof signUpSchema>;

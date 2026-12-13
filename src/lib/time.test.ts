@@ -2,10 +2,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   cairoSlots,
+  datesBetween,
+  endOfHours,
   fromCairoLocal,
   getAge,
   startOfCairoDay,
   toCairo,
+  weekdayOf,
 } from "./time";
 
 const iso = (date: Date) => date.toISOString();
@@ -48,6 +51,25 @@ describe.each([
       });
       expect(toCairo(new Date("2026-01-17T21:30:00Z")).weekday).toBe(6);
     });
+  });
+
+  it("lists dates with both ends, and knows their weekdays", () => {
+    expect(datesBetween("2026-04-23", "2026-04-25")).toEqual([
+      "2026-04-23",
+      "2026-04-24",
+      "2026-04-25",
+    ]);
+    expect(datesBetween("2026-04-25", "2026-04-23")).toEqual([]);
+    expect(weekdayOf("2026-04-24")).toBe(5);
+  });
+
+  it("ends hours at midnight when the day is over", () => {
+    expect(iso(endOfHours("2026-01-15", "00:00"))).toBe(
+      "2026-01-15T22:00:00.000Z",
+    );
+    expect(iso(endOfHours("2026-01-15", "21:00"))).toBe(
+      "2026-01-15T19:00:00.000Z",
+    );
   });
 
   describe("fromCairoLocal", () => {

@@ -3,16 +3,26 @@ import "server-only";
 import { TRPCError } from "@trpc/server";
 
 import { fromCairoLocal, nextDate } from "~/lib/time";
-import type { NewRecord, RecordListInput } from "~/schemas/medical-record";
+import {
+  type AddRecord,
+  type NewRecord,
+  type RecordListInput,
+  SCOPE_OF,
+} from "~/schemas/medical-record";
 import { db } from "~/server/db";
 import { type Actor, type Transaction, writeAudit } from "~/server/lib/audit";
 import { decrypt, encrypt } from "~/server/lib/encryption";
 import { pageArgs, toPage } from "~/server/lib/pagination";
 import { assertConsent } from "~/server/services/consent";
+import {
+  hasFamilyAccess,
+  openFamilyFile,
+} from "~/server/services/family-access";
 import type { Prisma } from "../../../generated/prisma/client";
 import type {
   RecordScope,
   RecordSensitivity,
+  UserRole,
 } from "../../../generated/prisma/enums";
 
 export const notFound = () =>
@@ -35,17 +45,17 @@ const containing = (search: string) =>
     mode: "insensitive",
   }) as const;
 
-/** The patient's own timeline, newest first. Only the version of each record that counts now. */
-export async function listOwnRecords(
-  { actorUserId }: Actor,
-  { types, dates, search, ...page }: RecordListInput,
+/** The timeline of a file, newest first. Only the version of each record that counts now. */
+export async function listRecords(
+  actor: Actor,
+  { patientId, types, dates, search, ...page }: RecordListInput,
 ) {
-  if (!actorUserId) throw notFound();
+  const { records } = await openFamilyFile(actor, patientId, "VIEW");
   const text = search ? containing(search) : null;
   const rows = await db.medicalRecord.findMany({
     ...pageArgs(page),
     where: {
-      patient: { userId: actorUserId },
+      ...records,
       status: "ACTIVE",
       ...(types && { type: { in: types } }),
       occurredAt: {
@@ -69,6 +79,7 @@ export async function listOwnRecords(
       type: true,
       title: true,
       occurredAt: true,
+      createdById: true,
       ...AUTHOR,
       labReport: { select: { labName: true } },
       labResults: { select: { flag: true } },
@@ -89,9 +100,11 @@ export async function listOwnRecords(
         allergy,
         medication,
         _count,
+        createdById,
         ...record
       }) => ({
         ...record,
+        isAddedByViewer: createdById === actor.actorUserId,
         doctorName: doctor?.user.name ?? null,
         labName: labReport?.labName ?? null,
         /** Null when there are no results to compare, such as only a PDF. */
@@ -218,11 +231,29 @@ export const sealReason = (sensitivity: RecordSensitivity, reason: string) =>
 export const readReason = (sensitivity: RecordSensitivity, reason: string) =>
   sensitivity === "RESTRICTED" ? decrypt(reason) : reason;
 
-/** What patients added themselves, also when the AI read it from their file. */
-export const isWrittenBy = (
-  record: { createdById: string; doctorId: string | null },
-  userId: string | null,
-) => record.createdById === userId && record.doctorId === null;
+/** What patients or their family added, also when the AI read it from their file. */
+export const isFromFamily = (record: {
+  createdBy: { role: UserRole };
+  doctorId: string | null;
+}) => record.createdBy.role === "PATIENT" && record.doctorId === null;
+
+/** Whether someone may correct a record: the patient, or a relative who manages their file. */
+export async function canManageRecord(
+  { actorUserId }: Actor,
+  record: {
+    id: string;
+    patientId: string;
+    scope: RecordScope;
+    patient: { userId: string | null };
+  },
+  tx?: Transaction,
+) {
+  if (!actorUserId) return false;
+  if (record.patient.userId === actorUserId) return true;
+  const { id: recordId, patientId, scope } = record;
+  const part = { patientId, scope, recordId, need: "MANAGE" } as const;
+  return hasFamilyAccess(actorUserId, part, tx);
+}
 
 /** One version of a record with its details and files. Opening it is in the audit log, also when it is refused. */
 export async function getRecord(actor: Actor, recordId: string) {
@@ -237,8 +268,9 @@ export async function getRecord(actor: Actor, recordId: string) {
     status,
     sensitivity,
     createdAt,
-    createdById,
+    createdBy,
     doctorId,
+    patient,
     supersedes,
     amendmentReason,
     amendmentRequests: [request],
@@ -250,8 +282,9 @@ export async function getRecord(actor: Actor, recordId: string) {
       status: true,
       sensitivity: true,
       createdAt: true,
-      createdById: true,
+      createdBy: { select: { role: true } },
       doctorId: true,
+      patient: { select: { userId: true } },
       amendmentReason: true,
       supersedes: { select: { id: true, deletedAt: true } },
       amendmentRequests: {
@@ -263,7 +296,10 @@ export async function getRecord(actor: Actor, recordId: string) {
   });
   const isCurrent = status === "ACTIVE";
   const canAsk =
-    actor.actorRole === "PATIENT" && isCurrent && request?.status !== "OPEN";
+    actor.actorRole === "PATIENT" &&
+    isCurrent &&
+    request?.status !== "OPEN" &&
+    (await canManageRecord(actor, { ...owner, id: recordId, patient }));
   return {
     ...toRecordDetails(details),
     isCurrent,
@@ -276,26 +312,16 @@ export async function getRecord(actor: Actor, recordId: string) {
     request: request
       ? { ...request, reason: readReason(sensitivity, request.reason) }
       : null,
-    /** Patients correct what they wrote. For the rest they ask the doctor who wrote it. */
+    /** Patients correct what they or their family wrote. For the rest they ask the doctor who wrote it. */
     canCorrect: !canAsk
       ? null
-      : isWrittenBy({ createdById, doctorId }, actor.actorUserId)
+      : isFromFamily({ createdBy, doctorId })
         ? ("directly" as const)
         : doctorId
           ? ("by-asking" as const)
           : null,
   };
 }
-
-const SCOPE_OF = {
-  VISIT_NOTE: "VISITS",
-  DIAGNOSIS: "DIAGNOSES",
-  LAB_REPORT: "LABS",
-  IMAGING: "IMAGING",
-  PRESCRIPTION: "PRESCRIPTIONS",
-  ALLERGY: "ALLERGIES",
-  MEDICATION: "MEDICATIONS",
-} as const satisfies Record<NewRecord["type"], RecordScope>;
 
 /** What a correction takes over from the older version, because the form doesn't ask for it. */
 export const KEPT_DETAILS = {
@@ -433,10 +459,11 @@ export function getTypeDetails(
 }
 
 /**
- * Only the patient's own uploads that are not part of another record: sharing this one would share those
- * too. A correction can also keep the files of the version it corrects.
+ * Puts files in someone's medical file. Only the uploads of whoever is saving, when they are not part of
+ * another record: sharing this one would share those too. A correction can also keep the files of the
+ * version it corrects.
  */
-export async function assertUsableFiles(
+export async function takeFiles(
   tx: Transaction,
   fileIds: string[],
   patientId: string,
@@ -446,35 +473,42 @@ export async function assertUsableFiles(
     where: {
       ...IS_READABLE_FILE,
       id: { in: fileIds },
-      patientId,
       bucket: "records",
       OR: [
         { ownerUserId, records: { none: {} } },
         ...(correctedId
-          ? [{ records: { some: { recordId: correctedId } } }]
+          ? [{ patientId, records: { some: { recordId: correctedId } } }]
           : []),
       ],
     },
   });
   if (usable !== fileIds.length) throw notFound();
+  // An upload starts in the file of whoever did it. A parent can do it for their child.
+  await tx.file.updateMany({
+    where: { id: { in: fileIds }, patientId: { not: patientId } },
+    data: { patientId },
+  });
 }
 
-/** Patients can add to their own file. Nobody can change it afterwards (DATA-06). */
-export async function addOwnRecord(actor: Actor, record: NewRecord) {
+/** Patients can add to a file they manage. Nobody can change it afterwards (DATA-06). */
+export async function addRecord(
+  actor: Actor,
+  { patientId: forPatientId, record }: AddRecord,
+) {
   const { actorUserId } = actor;
   if (!actorUserId) throw notFound();
   const { type, title, date, details, fileIds } = record;
   const scope = SCOPE_OF[type];
   const occurredAt = startOfDay(date);
+  const { patientId, scopes } = await openFamilyFile(
+    actor,
+    forPatientId,
+    "MANAGE",
+  );
+  if (scopes && !scopes.includes(scope)) throw notFound();
 
   return db.$transaction(async (tx) => {
-    const patient = await tx.patient.findUnique({
-      where: { userId: actorUserId },
-      select: { id: true },
-    });
-    if (!patient) throw notFound();
-    const patientId = patient.id;
-    await assertUsableFiles(tx, fileIds, patientId, {
+    await takeFiles(tx, fileIds, patientId, {
       ownerUserId: actorUserId,
     });
 

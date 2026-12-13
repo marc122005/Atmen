@@ -36,6 +36,7 @@ import { getTypeName } from "~/lib/record-facts";
 import { toCairo } from "~/lib/time";
 import { dateRangeSchema } from "~/schemas/medical-record";
 import { useTRPC } from "~/trpc/react";
+import type { RecordScope } from "../../../generated/prisma/enums";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -51,8 +52,24 @@ function useDelayed(text: string) {
 
 const NO_DATES = { from: "", to: "" };
 
-export function Timeline() {
+/** A relative's file, when it isn't the patient's own. */
+export type FamilyFile = {
+  patientId: string;
+  /** The parts that are shared. */
+  scopes: RecordScope[];
+  canManage: boolean;
+};
+
+/** `heading` replaces the title of the patient's own timeline. */
+export function Timeline({
+  file,
+  heading,
+}: {
+  file?: FamilyFile;
+  heading?: React.ReactNode;
+}) {
   const t = useTranslations("records");
+  const canManage = file?.canManage ?? true;
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { text, setText } = usePortalSearch();
@@ -77,6 +94,7 @@ export function Timeline() {
   const query = useInfiniteQuery(
     trpc.medicalRecord.list.infiniteQueryOptions(
       {
+        patientId: file?.patientId,
         types: filter ? [...RECORD_FILTERS[filter]] : undefined,
         dates: range.data,
         search: search || undefined,
@@ -104,38 +122,42 @@ export function Timeline() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <p className="text-xs font-bold tracking-wide text-primary uppercase">
-            {t("eyebrow")}
-          </p>
-          <h1 className="text-4xl tracking-tight">{t("title")}</h1>
-          <p className="text-muted-foreground">{t("subtitle")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          <ExportButton />
-          <Button
-            variant="outline"
-            aria-pressed={isChoosing}
-            disabled={!records?.length}
-            onClick={() => {
-              setDone(null);
-              setIsChoosing(!isChoosing);
-            }}
-            className="aria-pressed:border-primary aria-pressed:bg-accent"
-          >
-            {t("requestCorrection")}
-          </Button>
-          <Button
-            onClick={() => {
-              setDone(null);
-              setIsChoosing(false);
-              setIsAdding(true);
-            }}
-          >
-            <Plus aria-hidden />
-            {t("add")}
-          </Button>
-        </div>
+        {heading ?? (
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-bold tracking-wide text-primary uppercase">
+              {t("eyebrow")}
+            </p>
+            <h1 className="text-4xl tracking-tight">{t("title")}</h1>
+            <p className="text-muted-foreground">{t("subtitle")}</p>
+          </div>
+        )}
+        {canManage && (
+          <div className="flex flex-wrap gap-2.5">
+            <ExportButton patientId={file?.patientId} />
+            <Button
+              variant="outline"
+              aria-pressed={isChoosing}
+              disabled={!records?.length}
+              onClick={() => {
+                setDone(null);
+                setIsChoosing(!isChoosing);
+              }}
+              className="aria-pressed:border-primary aria-pressed:bg-accent"
+            >
+              {t("requestCorrection")}
+            </Button>
+            <Button
+              onClick={() => {
+                setDone(null);
+                setIsChoosing(false);
+                setIsAdding(true);
+              }}
+            >
+              <Plus aria-hidden />
+              {t("add")}
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* On phones the header has no room for it. */}
@@ -179,7 +201,7 @@ export function Timeline() {
               />
             ) : (
               <Nothing
-                kind={isFiltered ? "noMatch" : "empty"}
+                kind={isFiltered ? "noMatch" : file ? "emptyFamily" : "empty"}
                 onShowAll={showAll}
               />
             )}
@@ -207,6 +229,7 @@ export function Timeline() {
 
       {isAdding && (
         <AddRecord
+          file={file}
           onClose={() => setIsAdding(false)}
           onSaved={() => {
             setIsAdding(false);
@@ -363,7 +386,7 @@ function TimelineRow({
     labName,
     clinic && (locale === "ar" ? clinic.nameAr : clinic.nameEn),
     doctorName && t("doctor", { name: doctorName }),
-    !doctorName && !clinic && t("byYou"),
+    !doctorName && !clinic && t(record.isAddedByViewer ? "byYou" : "byFamily"),
     record.fileCount > 0 && t("withFiles"),
   ]
     .filter(Boolean)
@@ -413,7 +436,7 @@ function Nothing({
   kind,
   onShowAll,
 }: {
-  kind: "empty" | "noMatch";
+  kind: "empty" | "emptyFamily" | "noMatch";
   onShowAll: () => void;
 }) {
   const t = useTranslations("records");

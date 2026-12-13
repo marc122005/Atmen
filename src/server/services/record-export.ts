@@ -4,27 +4,28 @@ import type { Locale } from "~/i18n/config";
 import { db } from "~/server/db";
 import { type Actor, writeAudit } from "~/server/lib/audit";
 import { renderRecordsPdf } from "~/server/pdf/records";
+import { openFamilyFile } from "~/server/services/family-access";
 import {
-  notFound,
   RECORD_DETAILS,
   toRecordDetails,
 } from "~/server/services/medical-record";
 
-/** Everything in the patient's own timeline as one PDF, newest first (PRIV-07). */
-export async function exportOwnRecords(
+/** Everything in a timeline as one PDF, newest first (PRIV-07). Also for whoever manages the file. */
+export async function exportRecords(
   actor: Actor,
-  locale: Locale,
+  { patientId: forPatientId, locale }: { patientId?: string; locale: Locale },
 ): Promise<{ pdf: string }> {
-  const { actorUserId } = actor;
-  if (!actorUserId) throw notFound();
-  const patient = await db.patient.findUnique({
-    where: { userId: actorUserId },
-    select: { id: true, fullName: true, mrn: true, dateOfBirth: true },
+  const { patientId, records } = await openFamilyFile(
+    actor,
+    forPatientId,
+    "MANAGE",
+  );
+  const person = await db.patient.findUniqueOrThrow({
+    where: { id: patientId },
+    select: { fullName: true, mrn: true, dateOfBirth: true },
   });
-  if (!patient) throw notFound();
-  const { id: patientId, ...person } = patient;
   const rows = await db.medicalRecord.findMany({
-    where: { patientId, status: "ACTIVE" },
+    where: { ...records, status: "ACTIVE" },
     orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
     select: { ...RECORD_DETAILS, scope: true },
   });

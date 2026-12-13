@@ -13,8 +13,17 @@ import {
 import { OPTIONAL_NOTIFICATIONS } from "~/schemas/notification";
 import { useTRPC } from "~/trpc/react";
 
-export function NotificationsCard() {
+/** What each kind is about depends on who gets it. */
+export function NotificationsCard({
+  isDoctor = false,
+}: {
+  isDoctor?: boolean;
+}) {
   const t = useTranslations("settings");
+  const about = isDoctor ? "doctorNotifications" : "notifications";
+  const later = isDoctor
+    ? "doctorNotifications.urgent"
+    : "notifications.medicine";
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const query = useQuery(trpc.notification.preferences.queryOptions());
@@ -37,8 +46,8 @@ export function NotificationsCard() {
             {OPTIONAL_NOTIFICATIONS.map((type) => (
               <SwitchRow
                 key={type}
-                title={t(`notifications.${type}.title`)}
-                detail={t(`notifications.${type}.detail`)}
+                title={t(`${about}.${type}.title`)}
+                detail={t(`${about}.${type}.detail`)}
                 checked={
                   save.isPending && save.variables.type === type
                     ? save.variables.enabled
@@ -49,8 +58,8 @@ export function NotificationsCard() {
               />
             ))}
             <ComingSoonRow
-              title={t("notifications.medicine.title")}
-              detail={t("notifications.medicine.detail")}
+              title={t(`${later}.title`)}
+              detail={t(`${later}.detail`)}
             />
           </div>
           <p className="text-[0.8125rem] text-muted-foreground">

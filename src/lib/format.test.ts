@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   formatDate,
   formatDateTime,
+  formatDay,
   formatMoney,
   formatNumber,
   formatPhone,
   formatTime,
+  formatWeekday,
 } from "./format";
 
 // Intl adds invisible direction marks and no-break spaces. They are kept in the UI and ignored here.
@@ -58,6 +60,18 @@ describe("dates", () => {
     expect(visible(formatDateTime(summerEvening, "en"))).toBe(
       "18 Sep 2026, 6:30 PM",
     );
+  });
+
+  it("writes the day with its weekday", () => {
+    expect(visible(formatDay(summerEvening, "en"))).toBe(
+      "Friday, 18 September",
+    );
+    expect(visible(formatDay(summerEvening, "ar"))).toBe("الجمعة، 18 سبتمبر");
+  });
+
+  it("names the days of the week from Sunday", () => {
+    expect(formatWeekday(0, "en")).toBe("Sunday");
+    expect(formatWeekday(6, "ar")).toBe("السبت");
   });
 
   it("uses Cairo winter time (UTC+2) and summer time (UTC+3)", () => {

@@ -344,6 +344,8 @@ model Doctor {
   /// Average and count are updated with each review, so sorting doctors stays fast.
   ratingAvg             Decimal            @default(0) @map("rating_avg") @db.Decimal(3, 2)
   ratingCount           Int                @default(0) @map("rating_count")
+  /// Bookings are confirmed at once, without the doctor answering each request.
+  autoConfirmBookings   Boolean            @default(false) @map("auto_confirm_bookings")
   createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -487,8 +489,8 @@ model Clinic {
   createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner                User                  @relation("ClinicOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
-  verifiedBy           User?                 @relation("ClinicVerifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
+  owner                User                    @relation("ClinicOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  verifiedBy           User?                   @relation("ClinicVerifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
   branches             ClinicBranch[]
   rooms                Room[]
   members              ClinicMember[]
@@ -497,6 +499,7 @@ model Clinic {
   verificationRequests VerificationRequest[]
   activeSessions       Session[]
   availabilityRules    AvailabilityRule[]
+  extraHours           AvailabilityException[]
   appointments         Appointment[]
 
   logo           File?           @relation("ClinicLogo", fields: [logoFileId], references: [id], onDelete: Restrict)
@@ -539,11 +542,12 @@ model ClinicBranch {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  clinic            Clinic             @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  area              Area               @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  clinic            Clinic                  @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  area              Area                    @relation(fields: [areaId], references: [id], onDelete: Restrict)
   rooms             Room[]
   defaultForMembers ClinicMember[]
   availabilityRules AvailabilityRule[]
+  extraHours        AvailabilityException[]
   appointments      Appointment[]
 
   tasks    ClinicTask[]
@@ -836,13 +840,20 @@ model AvailabilityException {
   startsAt  DateTime      @map("starts_at") @db.Timestamptz(3)
   endsAt    DateTime      @map("ends_at") @db.Timestamptz(3)
   type      ExceptionType
+  /// Only for extra hours (CHECK in SQL): what patients can book then, and where.
+  visitType VisitType?    @map("visit_type")
+  clinicId  String?       @map("clinic_id") @db.Uuid
+  branchId  String?       @map("branch_id") @db.Uuid
   reason    String?
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  doctor Doctor        @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  clinic Clinic?       @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  branch ClinicBranch? @relation(fields: [clinicId, branchId], references: [clinicId, id], onDelete: Restrict)
 
   @@index([doctorId, startsAt])
+  @@index([clinicId, branchId])
   @@map("availability_exceptions")
 }
 
@@ -1421,6 +1432,8 @@ model FamilyLink {
   relativePatientId String             @map("relative_patient_id") @db.Uuid
   relationship      FamilyRelationship
   proxyAccess       ProxyAccess        @default(NONE) @map("proxy_access")
+  /// The parts of the file the relative may see. Never MENTAL_HEALTH (CHECK in SQL).
+  proxyScopes       RecordScope[]      @default([]) @map("proxy_scopes")
   status            LinkStatus         @default(PENDING)
   invitedById       String             @map("invited_by_id") @db.Uuid
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)

@@ -1,9 +1,14 @@
 import "server-only";
 
 import { accountRouter } from "~/server/api/routers/account";
+import { visitRouter } from "~/server/api/routers/visit";
+import { bookingRouter } from "~/server/api/routers/booking";
 import { breakGlassRouter } from "~/server/api/routers/break-glass";
 import { consentRouter } from "~/server/api/routers/consent";
+import { directoryRouter } from "~/server/api/routers/directory";
+import { doctorRouter } from "~/server/api/routers/doctor";
 import { emergencyCardRouter } from "~/server/api/routers/emergency-card";
+import { familyRouter } from "~/server/api/routers/family";
 import { fileRouter } from "~/server/api/routers/file";
 import { medicalRecordRouter } from "~/server/api/routers/medical-record";
 import { notificationRouter } from "~/server/api/routers/notification";
@@ -11,11 +16,17 @@ import { patientRouter } from "~/server/api/routers/patient";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 /** Primary tRPC router. Register every router from src/server/api/routers here. */
+
 export const appRouter = createTRPCRouter({
   account: accountRouter,
+  booking: bookingRouter,
+  visit: visitRouter,
   breakGlass: breakGlassRouter,
   consent: consentRouter,
+  directory: directoryRouter,
+  doctor: doctorRouter,
   emergencyCard: emergencyCardRouter,
+  family: familyRouter,
   file: fileRouter,
   medicalRecord: medicalRecordRouter,
   notification: notificationRouter,

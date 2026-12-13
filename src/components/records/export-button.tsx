@@ -10,7 +10,7 @@ import { downloadPdf } from "~/lib/download";
 import { useTRPC } from "~/trpc/react";
 
 /** Downloads everything in the timeline as a PDF, in the language of the page. */
-export function ExportButton() {
+export function ExportButton({ patientId }: { patientId?: string }) {
   const t = useTranslations("records");
   const locale = useLocale();
   const trpc = useTRPC();
@@ -26,7 +26,7 @@ export function ExportButton() {
       <Button
         variant="outline"
         disabled={isPending}
-        onClick={() => mutate({ locale })}
+        onClick={() => mutate({ patientId, locale })}
       >
         <Upload aria-hidden />
         {t(isPending ? "exporting" : "exportPdf")}

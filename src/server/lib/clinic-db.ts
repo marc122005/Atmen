@@ -15,6 +15,7 @@ export const CLINIC_MODELS = new Set([
   "ClinicService",
   "VerificationRequest",
   "AvailabilityRule",
+  "AvailabilityException",
   "Appointment",
   "Invoice",
   "InvoiceItem",

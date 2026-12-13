@@ -3,16 +3,14 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import ar from "../messages/ar.json" with { type: "json" };
 import en from "../messages/en.json" with { type: "json" };
 import {
-  addLicense,
   createCode,
   createPatient,
   field,
-  finishSignUp,
+  makeDoctor,
   PASSWORD,
   press,
   setUpAccounts,
   signIn,
-  startSignUp,
   texts,
 } from "./accounts";
 import { db } from "./database";
@@ -55,35 +53,6 @@ async function makeCard(page: Page) {
   return { patientId, userId: user.id, path };
 }
 
-/** An approved doctor with two-step verification, signed out again. */
-async function makeDoctor(page: Page) {
-  const t = texts();
-  const email = await startSignUp(page, "DOCTOR");
-  await field(page, "specialtyId").click();
-  await page.getByRole("option").first().click();
-  await addLicense(page);
-  const { id, doctor } = await finishSignUp(page, email);
-  await db.user.update({
-    where: { id },
-    data: { emailVerified: true, status: "APPROVED" },
-  });
-  await db.doctor.update({
-    where: { id: doctor!.id },
-    data: { verificationStatus: "APPROVED" },
-  });
-  await signIn(page, email);
-  await page.waitForURL("/two-step/setup");
-  await field(page, "password").fill(PASSWORD);
-  await press(page, t.setup.continue);
-  const key = await page.locator("code").innerText();
-  await page.getByLabel(t.fields.code.label).fill(createCode(key));
-  await press(page, t.setup.turnOn);
-  await press(page, t.setup.finish);
-  await page.waitForURL("/doctor");
-  await page.context().clearCookies({ name: /session/ });
-  return { email, key };
-}
-
 async function newPage(browser: Browser) {
   const { storageState } = test.info().project.use;
   const context = await browser.newContext({
@@ -111,6 +80,7 @@ test("a doctor scans a card, signs in, gives a reason and sees only the card", a
 
   const doctorPage = await newPage(browser);
   const { email, key } = await makeDoctor(doctorPage);
+  await doctorPage.context().clearCookies({ name: /session/ });
   await doctorPage.goto(path);
   await expect(doctorPage.getByText(t.signIn.body)).toBeVisible();
   await doctorPage.getByRole("link", { name: t.signIn.action }).click();

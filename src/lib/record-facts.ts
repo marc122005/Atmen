@@ -61,7 +61,10 @@ export function getRecordFacts(
 
 type LabResult = RecordDetails["labResults"][number];
 
-export const getLabValue = ({ value, unit }: LabResult) =>
+export const getLabValue = ({
+  value,
+  unit,
+}: Pick<LabResult, "value" | "unit">) =>
   [value, unit].filter(Boolean).join(" ");
 
 export function getLabRange({ refText, refLow, refHigh }: LabResult) {

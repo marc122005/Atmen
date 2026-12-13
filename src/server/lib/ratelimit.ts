@@ -4,13 +4,14 @@ import * as Sentry from "@sentry/nextjs";
 import { Ratelimit } from "@upstash/ratelimit";
 
 import { env } from "~/env";
+import { ATTEMPT_WINDOW_MINUTES } from "~/lib/constants";
 import { blindIndex } from "~/server/lib/encryption";
 import { logger } from "~/server/lib/logger";
 import { createRedis } from "~/server/lib/redis";
 
 /** Attempts allowed for each kind of action, per account and per IP address (AUTH-07). */
 export const MAX_ATTEMPTS = 5;
-export const WINDOW_MINUTES = 15;
+export const WINDOW_MINUTES = ATTEMPT_WINDOW_MINUTES;
 
 const WINDOW_MS = WINDOW_MINUTES * 60_000;
 const REDIS_TIMEOUT_MS = 2_000;
@@ -21,7 +22,8 @@ type LimitedAction =
   | "password-reset"
   | "sign-up"
   | "license-upload"
-  | "national-id";
+  | "national-id"
+  | "family-invite";
 
 type Store = {
   /** Counts one attempt. False when there were too many already. */

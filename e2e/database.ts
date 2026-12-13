@@ -77,6 +77,19 @@ export async function deleteAccounts(emails: string[]) {
   await db.verificationRequest.deleteMany({
     where: { OR: [{ clinic }, { doctor: { userId: ids } }] },
   });
+  const hours = { where: { OR: [{ clinic }, { doctor: { userId: ids } }] } };
+  await db.appointment.deleteMany({
+    where: {
+      OR: [
+        { clinic },
+        { doctor: { userId: ids } },
+        { patient: { OR: [{ userId: ids }, { createdById: ids }] } },
+        { bookedById: ids },
+      ],
+    },
+  });
+  await db.availabilityRule.deleteMany(hours);
+  await db.availabilityException.deleteMany(hours);
   await db.clinicMember.deleteMany({ where: { clinic } });
   await db.clinicBranch.deleteMany({ where: { clinic } });
   await db.clinic.deleteMany({ where: clinic });
@@ -85,8 +98,10 @@ export async function deleteAccounts(emails: string[]) {
   });
   await db.doctorSpecialty.deleteMany({ where: { doctor: { userId: ids } } });
   await db.doctor.deleteMany({ where: { userId: ids } });
+  // Also the children they added, who have no account.
+  const ofAccounts = { OR: [{ userId: ids }, { createdById: ids }] };
   const patients = await db.patient.findMany({
-    where: { userId: ids },
+    where: ofAccounts,
     select: { id: true },
   });
   const patientIds = patients.map(({ id }) => id);
@@ -96,6 +111,15 @@ export async function deleteAccounts(emails: string[]) {
   await deleteRecords(patientIds);
   const ofPatients = { where: { patientId: { in: patientIds } } };
   await db.breakGlassAccess.deleteMany(ofPatients);
+  await db.familyHistoryEntry.deleteMany(ofPatients);
+  await db.familyLink.deleteMany({
+    where: {
+      OR: [
+        { patientId: { in: patientIds } },
+        { relativePatientId: { in: patientIds } },
+      ],
+    },
+  });
   await db.notification.deleteMany({ where: { userId: ids } });
   await db.emergencyContact.deleteMany(ofPatients);
   await db.emergencyProfile.deleteMany(ofPatients);
@@ -103,7 +127,7 @@ export async function deleteAccounts(emails: string[]) {
   for (const { bucket, storageKey } of await db.file.findMany({ where: files }))
     await storage.from(bucket).remove([storageKey]);
   await db.file.deleteMany({ where: files });
-  await db.patient.deleteMany({ where: { userId: ids } });
+  await db.patient.deleteMany({ where: ofAccounts });
   await db.verification.deleteMany({ where: { value: ids } });
   await db.user.deleteMany({ where: { id: ids } });
 }

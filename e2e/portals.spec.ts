@@ -7,6 +7,7 @@ import {
   addLicense,
   createCode,
   createPatient,
+  digits,
   field,
   finishSignUp,
   PASSWORD,
@@ -37,7 +38,20 @@ async function signInTo(page: Page, portal: Portal) {
   await page.waitForURL("/patient");
   await db.user.update({
     where: { email },
-    data: { role: ROLE_OF[portal], twoFactorEnabled: true },
+    data: {
+      role: ROLE_OF[portal],
+      twoFactorEnabled: true,
+      // Every doctor has one since they signed up.
+      doctor:
+        portal === "doctor"
+          ? {
+              create: {
+                licenseNumber: `E2E-${digits(10)}`,
+                verificationStatus: "APPROVED",
+              },
+            }
+          : undefined,
+    },
   });
 }
 
@@ -52,12 +66,22 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
     const headings: Record<string, string> =
       portal === "patient"
         ? {
+            // The test account is called "Test Person".
+            home: messages().patientHome.title.replace("{name}", "Test"),
             settings: messages().settings.title,
             medicalHistory: messages().records.title,
             access: messages().access.title,
             emergencyCard: messages().emergencyCard.title,
+            family: messages().family.title,
+            book: messages().booking.title,
           }
-        : {};
+        : portal === "doctor"
+          ? {
+              settings: messages().doctorProfile.title,
+              requests:
+                messages() === ar ? "مفيش طلبات جديدة" : "No new requests",
+            }
+          : {};
     const sidebar = page.getByRole("navigation", { name: t.menu });
 
     await page.goto("/start");

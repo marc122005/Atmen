@@ -1,5 +1,7 @@
-import { PlaceholderPage } from "~/components/portal/placeholder-page";
+import { RequestsScreen } from "~/components/visits/requests-screen";
+import { requirePortal } from "~/server/lib/portal-access";
 
-export default function DoctorRequestsPage() {
-  return <PlaceholderPage portal="doctor" page="requests" />;
+export default async function DoctorRequestsPage() {
+  await requirePortal("doctor");
+  return <RequestsScreen />;
 }

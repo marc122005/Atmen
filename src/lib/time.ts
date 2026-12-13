@@ -10,6 +10,12 @@ import { TIME_ZONE } from "./constants";
  */
 
 const END_OF_DAY = "24:00";
+/** How the database and forms write the end of a day. */
+const MIDNIGHT = "00:00";
+
+/** An end time of "00:00" is the end of the day, not its start. */
+export const toEndTime = (time: string) =>
+  time === MIDNIGHT ? END_OF_DAY : time;
 
 /** What the calendar and clock in Cairo show at that moment. `weekday` is 0 for Sunday to 6 for Saturday. */
 export function toCairo(instant: Date) {
@@ -63,10 +69,31 @@ export const minutesAfter = (instant: Date, minutes: number) =>
   addMinutes(instant, minutes);
 
 /** Calendar arithmetic in UTC, which has no clock changes. */
-export const nextDate = (date: string) =>
-  addHours(new Date(`${date}T00:00:00Z`), 24)
+export const addDays = (date: string, days: number) =>
+  addHours(new Date(`${date}T00:00:00Z`), days * 24)
     .toISOString()
     .slice(0, 10);
+export const nextDate = (date: string) => addDays(date, 1);
+
+/** Every date from `first` to `last`, with both. */
+export function datesBetween(first: string, last: string) {
+  const dates: string[] = [];
+  for (let date = first; date <= last; date = nextDate(date)) dates.push(date);
+  return dates;
+}
+
+/** 0 for Sunday to 6 for Saturday. */
+export const weekdayOf = (date: string) =>
+  new Date(`${date}T00:00:00Z`).getUTCDay();
+
+/**
+ * "17:00" as Prisma wants it for a column with only a time, and back. It has no day and no time zone, so
+ * UTC only keeps the digits the same (TIME-07).
+ */
+export const toTimeColumn = (time: string) =>
+  new Date(`1970-01-01T${time}:00Z`);
+export const fromTimeColumn = (value: Date) =>
+  value.toISOString().slice(11, 16);
 
 /** In full years, on the calendar in Cairo. `birthDate` is a date without a time, so it is in UTC. */
 export function getAge(birthDate: Date, now: Date) {
@@ -76,6 +103,12 @@ export function getAge(birthDate: Date, now: Date) {
   const hadBirthday = date.slice(5) >= born.slice(5);
   return hadBirthday ? years : years - 1;
 }
+
+/** The moment when hours on `date` end. "24:00" and "00:00" are both midnight at the end of that day. */
+export const endOfHours = (date: string, endTime: string) =>
+  toEndTime(endTime) === END_OF_DAY
+    ? fromCairoLocal(nextDate(date), MIDNIGHT)
+    : fromCairoLocal(date, endTime);
 
 type WorkingHours = {
   date: string;
@@ -103,10 +136,7 @@ export function cairoSlots({
   if (startTime >= endTime)
     throw new RangeError("Working hours must end after they start");
 
-  const closesAt =
-    endTime === END_OF_DAY
-      ? fromCairoLocal(nextDate(date), "00:00")
-      : fromCairoLocal(date, endTime);
+  const closesAt = endOfHours(date, endTime);
 
   const slots: { startsAt: Date; endsAt: Date }[] = [];
   let startsAt = fromCairoLocal(date, startTime);

@@ -6,6 +6,7 @@ import { daysAfter } from "~/lib/time";
 import type { AccessRequest, ConsentApproval } from "~/schemas/consent";
 import { db } from "~/server/db";
 import { type Actor, type Transaction, writeAudit } from "~/server/lib/audit";
+import { hasFamilyAccess } from "~/server/services/family-access";
 import type { Prisma } from "../../../generated/prisma/client";
 import type { RecordScope } from "../../../generated/prisma/enums";
 
@@ -26,7 +27,9 @@ export const approvedDoctor = (userId: string) =>
  * scope. It looks at the database every time, so revoking works at once and an expired consent is refused
  * even if its status hasn't changed yet (JOB-03). Every attempt is in the audit log, also refused ones.
  *
- * Patients may open their own file. A clinic's staff may not: nobody can give a clinic a consent yet.
+ * Patients may open their own file, and what a relative shares with them: give the `recordId` too, because
+ * a private record is never shared with family. A clinic's staff may not: nobody can give a clinic a
+ * consent yet.
  */
 export async function assertConsent({
   actor,
@@ -40,7 +43,7 @@ export async function assertConsent({
   /** When one record is opened, so the log says which one. */
   recordId?: string;
 }): Promise<void> {
-  const allowed = await hasAccess(actor, patientId, scope);
+  const allowed = await hasAccess(actor, patientId, scope, recordId);
   // If this throws, nothing is shown (AUDIT-01).
   await writeAudit({
     ...actor,
@@ -57,11 +60,14 @@ async function hasAccess(
   { actorUserId, actorRole }: Actor,
   patientId: string,
   scope: RecordScope,
+  recordId?: string,
 ) {
   if (!actorUserId) return false;
   if (actorRole === "PATIENT") {
     const own = { id: patientId, userId: actorUserId };
-    return (await db.patient.count({ where: own })) > 0;
+    if ((await db.patient.count({ where: own })) > 0) return true;
+    const part = { patientId, scope, recordId, need: "VIEW" } as const;
+    return hasFamilyAccess(actorUserId, part);
   }
   if (actorRole !== "DOCTOR") return false;
   const count = await db.consent.count({

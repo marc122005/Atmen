@@ -37,7 +37,11 @@ export function PortalSearch({
 }) {
   const t = useTranslations("portals");
   const { text, setText } = usePortalSearch();
-  const isTimeline = usePathname() === PORTALS.patient.medicalHistory;
+  const pathname = usePathname();
+  const isTimeline =
+    pathname === PORTALS.patient.medicalHistory ||
+    // The file of someone in the family.
+    pathname.startsWith(`${PORTALS.patient.family}/`);
 
   return (
     <div className={cn("relative w-full", className)}>

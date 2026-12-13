@@ -9,6 +9,7 @@ import { db } from "~/server/db";
 import { type Actor, writeAudit } from "~/server/lib/audit";
 import { blindIndex, decrypt, encrypt } from "~/server/lib/encryption";
 import { renderWalletCard } from "~/server/pdf/emergency-card";
+import { openFamilyFile } from "~/server/services/family-access";
 import { notFound } from "~/server/services/medical-record";
 import type { AuditAction } from "../../../generated/prisma/enums";
 
@@ -214,6 +215,18 @@ async function loadFinishedCard(actor: Actor) {
   const { profile } = card;
   if (!profile) throw notFound();
   return { patientId, card: { ...card, profile } };
+}
+
+/** For a relative who may see the file. Null when the patient never made a card. Each time is in the log. */
+export async function getFamilyCard(actor: Actor, patientId: string) {
+  await openFamilyFile(actor, patientId, "VIEW");
+  const { card } = await loadCard({ id: patientId });
+  if (!card.profile) return null;
+  await logCard(actor, "RECORD_VIEWED", patientId);
+  const { allergies, medicines, contacts } = card;
+  // Not the link in the QR code: that is for the patient to hand out.
+  const { url: _, ...profile } = card.profile;
+  return { allergies, medicines, contacts, profile };
 }
 
 /** The browser prints the page after this: printing is in the audit log too (AUDIT-01). */

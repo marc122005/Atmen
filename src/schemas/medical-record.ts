@@ -7,6 +7,7 @@ import {
   AllergySeverity,
   DiagnosisStatus,
   ImagingModality,
+  type RecordScope,
   RecordType,
 } from "../../generated/prisma/enums";
 
@@ -58,6 +59,17 @@ export const newRecordSchema = z.discriminatedUnion("type", [
 ]);
 export type NewRecord = z.infer<typeof newRecordSchema>;
 
+/** The part of the file each type belongs to. */
+export const SCOPE_OF = {
+  VISIT_NOTE: "VISITS",
+  DIAGNOSIS: "DIAGNOSES",
+  LAB_REPORT: "LABS",
+  IMAGING: "IMAGING",
+  PRESCRIPTION: "PRESCRIPTIONS",
+  ALLERGY: "ALLERGIES",
+  MEDICATION: "MEDICATIONS",
+} as const satisfies Record<NewRecord["type"], RecordScope>;
+
 /** Half-typed years, such as 0002, are real dates too. */
 const filterDateSchema = z.iso
   .date()
@@ -71,7 +83,17 @@ export const dateRangeSchema = z
   })
   .refine(({ from, to }) => !from || !to || from <= to);
 
+/** Whose file it is: a relative's, or the person's own when left out. */
+export const filePatientSchema = z.object({ patientId: z.uuid().optional() });
+
+/** Something new in a file. */
+export const addRecordSchema = filePatientSchema.extend({
+  record: newRecordSchema,
+});
+export type AddRecord = z.infer<typeof addRecordSchema>;
+
 export const recordListSchema = pageSchema.extend({
+  ...filePatientSchema.shape,
   /** All types when left out. */
   types: z.array(z.enum(RecordType)).min(1).optional(),
   dates: dateRangeSchema.optional(),

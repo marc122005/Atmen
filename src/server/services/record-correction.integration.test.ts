@@ -9,10 +9,10 @@ import { createTestDoctor, createTestPatient } from "~/server/test/people";
 import type { Prisma } from "../../../generated/prisma/client";
 import type { RecordScope } from "../../../generated/prisma/enums";
 
-import { addOwnRecord, getRecord, listOwnRecords } from "./medical-record";
+import { addRecord, getRecord, listRecords } from "./medical-record";
 import {
   answerCorrection,
-  correctOwnRecord,
+  correctRecord,
   requestCorrection,
 } from "./record-correction";
 
@@ -55,7 +55,7 @@ const correct = (
   recordId: string,
   record: NewRecord = lab({ title: "Blood sugar" }),
   actor = patient.actor,
-) => correctOwnRecord(actor, { recordId, reason: REASON, record });
+) => correctRecord(actor, { recordId, reason: REASON, record });
 const ask = (recordId: string, actor = patient.actor) =>
   requestCorrection(actor, { recordId, reason: REASON });
 const answer = (
@@ -126,10 +126,10 @@ const getActions = async () =>
 
 describe("a patient correcting their own record", () => {
   it("saves a new version and keeps the old one (DATA-06)", async () => {
-    const { id: oldId } = await addOwnRecord(patient.actor, lab());
+    const { id: oldId } = await addRecord(patient.actor, { record: lab() });
     const { id } = await correct(oldId);
 
-    const { items } = await listOwnRecords(patient.actor, { limit: 20 });
+    const { items } = await listRecords(patient.actor, { limit: 20 });
     expect(items).toMatchObject([{ id, title: "Blood sugar" }]);
     expect(await getRecord(patient.actor, id)).toMatchObject({
       title: "Blood sugar",
@@ -157,7 +157,7 @@ describe("a patient correcting their own record", () => {
   });
 
   it("changes nothing when it can't be logged", async () => {
-    const { id } = await addOwnRecord(patient.actor, lab());
+    const { id } = await addRecord(patient.actor, { record: lab() });
     vi.spyOn(audit, "writeAudit").mockRejectedValueOnce(new Error("failed"));
     await expect(correct(id)).rejects.toThrow("failed");
     expect(await db.medicalRecord.findMany()).toMatchObject([
@@ -166,7 +166,7 @@ describe("a patient correcting their own record", () => {
   });
 
   it("is only for their own current records, of the same type", async () => {
-    const { id } = await addOwnRecord(patient.actor, lab());
+    const { id } = await addRecord(patient.actor, { record: lab() });
     const { id: byDoctor } = await createDoctorRecord();
     await expect(correct(id, lab(), other.actor)).rejects.toMatchObject(
       NOT_FOUND,
@@ -182,7 +182,7 @@ describe("a patient correcting their own record", () => {
   });
 
   it("works once when sent twice at the same moment", async () => {
-    const { id } = await addOwnRecord(patient.actor, lab());
+    const { id } = await addRecord(patient.actor, { record: lab() });
     const results = await Promise.allSettled([correct(id), correct(id)]);
     expect(results.map(({ status }) => status).sort()).toEqual([
       "fulfilled",
@@ -198,11 +198,12 @@ describe("a patient correcting their own record", () => {
       createFile(),
       createFile(),
     ]);
-    const { id } = await addOwnRecord(
-      patient.actor,
-      lab({ fileIds: [kept.id, removed.id] }),
-    );
-    await addOwnRecord(patient.actor, lab({ fileIds: [elsewhere.id] }));
+    const { id } = await addRecord(patient.actor, {
+      record: lab({ fileIds: [kept.id, removed.id] }),
+    });
+    await addRecord(patient.actor, {
+      record: lab({ fileIds: [elsewhere.id] }),
+    });
     await expect(
       correct(id, lab({ fileIds: [elsewhere.id] })),
     ).rejects.toMatchObject(NOT_FOUND);
@@ -215,7 +216,7 @@ describe("a patient correcting their own record", () => {
   });
 
   it("keeps what the form doesn't ask for", async () => {
-    const { id } = await addOwnRecord(patient.actor, lab());
+    const { id } = await addRecord(patient.actor, { record: lab() });
     await db.labResult.create({
       data: {
         labReportId: id,
@@ -236,7 +237,7 @@ describe("a patient correcting their own record", () => {
 
 describe("a patient asking a doctor for a correction", () => {
   it("is for a doctor's record, one request at a time", async () => {
-    const { id: own } = await addOwnRecord(patient.actor, lab());
+    const { id: own } = await addRecord(patient.actor, { record: lab() });
     const { id } = await createDoctorRecord();
     const open = () => getRecord(patient.actor, id);
     expect(await open()).toMatchObject({

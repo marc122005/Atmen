@@ -111,6 +111,39 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await press(page, texts().signIn.submit.PATIENT);
 }
 
+/** A doctor who has asked for labs and scans. Doctors have no screen to ask from yet (phase 4). */
+export async function askAsDoctor(patientId: string, name: string) {
+  const email = newEmail();
+  const { id: userId } = await db.user.create({
+    data: {
+      name,
+      email,
+      emailVerified: true,
+      role: "DOCTOR",
+      status: "APPROVED",
+    },
+  });
+  const { id: granteeDoctorId } = await db.doctor.create({
+    data: {
+      userId,
+      licenseNumber: `E2E-${digits(10)}`,
+      verificationStatus: "APPROVED",
+    },
+  });
+  await db.consent.create({
+    data: {
+      patientId,
+      granteeType: "DOCTOR",
+      granteeDoctorId,
+      requestedById: userId,
+      scopes: ["LABS", "IMAGING"],
+      purpose: "Checking your eyes",
+      requestedDurationDays: 7,
+    },
+  });
+  return messages().records.doctor.replace("{name}", name);
+}
+
 /** What an authenticator app shows (RFC 6238). */
 export function createCode(key: string) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -123,4 +156,32 @@ export function createCode(key: string) {
   const hash = createHmac("sha1", Buffer.from(bytes)).update(counter).digest();
   const value = hash.readUInt32BE(hash.at(-1)! & 15) & 0x7fffffff;
   return String(value % 1_000_000).padStart(6, "0");
+}
+
+/** An approved doctor with two-step verification, signed in. */
+export async function makeDoctor(page: Page) {
+  const t = texts();
+  const email = await startSignUp(page, "DOCTOR");
+  await field(page, "specialtyId").click();
+  await page.getByRole("option").first().click();
+  await addLicense(page);
+  const { id, doctor } = await finishSignUp(page, email);
+  await db.user.update({
+    where: { id },
+    data: { emailVerified: true, status: "APPROVED" },
+  });
+  await db.doctor.update({
+    where: { id: doctor!.id },
+    data: { verificationStatus: "APPROVED" },
+  });
+  await signIn(page, email);
+  await page.waitForURL("/two-step/setup");
+  await field(page, "password").fill(PASSWORD);
+  await press(page, t.setup.continue);
+  const key = await page.locator("code").innerText();
+  await page.getByLabel(t.fields.code.label).fill(createCode(key));
+  await press(page, t.setup.turnOn);
+  await press(page, t.setup.finish);
+  await page.waitForURL("/doctor");
+  return { email, key, userId: id, doctorId: doctor!.id };
 }

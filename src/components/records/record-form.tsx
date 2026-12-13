@@ -18,6 +18,7 @@ import { FormField, TextField } from "~/components/forms/form-field";
 import { SubmitButton } from "~/components/forms/submit-button";
 import { RecordFiles } from "~/components/records/record-files";
 import { RecordSheet } from "~/components/records/record-sheet";
+import type { FamilyFile } from "~/components/records/timeline";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Label } from "~/components/ui/label";
 import {
@@ -35,6 +36,7 @@ import {
   correctionReasonSchema,
   type NewRecord,
   newRecordSchema,
+  SCOPE_OF,
 } from "~/schemas/medical-record";
 import type { RecordDetails } from "~/server/services/medical-record";
 import { useTRPC } from "~/trpc/react";
@@ -102,25 +104,30 @@ const getValues = (record: RecordDetails) => ({
 
 /** In its own panel. */
 export function AddRecord({
+  file,
   onClose,
   onSaved,
 }: {
+  /** A relative's, instead of the patient's own. */
+  file?: FamilyFile;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const t = useTranslations("records.form");
   return (
     <RecordSheet title={t("title")} description={t("body")} onClose={onClose}>
-      <RecordForm onSaved={onSaved} />
+      <RecordForm file={file} onSaved={onSaved} />
     </RecordSheet>
   );
 }
 
 /** Adds a record, or corrects one: that has a reason, and can't become another type. */
 export function RecordForm({
+  file,
   corrected,
   onSaved,
 }: {
+  file?: FamilyFile;
   corrected?: RecordDetails;
   onSaved: () => void;
 }) {
@@ -131,7 +138,12 @@ export function RecordForm({
   const dir = TEXT_DIRECTION[useLocale()];
   const trpc = useTRPC();
   const typeId = useId();
-  const [type, setType] = useState<NewType>(corrected?.type ?? "LAB_REPORT");
+  const types = TYPES.filter(
+    (value) => !file || file.scopes.includes(SCOPE_OF[value]),
+  );
+  const [type, setType] = useState<NewType>(
+    corrected?.type ?? types[0] ?? "LAB_REPORT",
+  );
   const [isUploading, setIsUploading] = useState(false);
   const add = useMutation(trpc.medicalRecord.add.mutationOptions());
   const correct = useMutation(trpc.medicalRecord.correct.mutationOptions());
@@ -151,7 +163,7 @@ export function RecordForm({
     try {
       if (corrected)
         await correct.mutateAsync({ recordId: corrected.id, reason, record });
-      else await add.mutateAsync(record);
+      else await add.mutateAsync({ patientId: file?.patientId, record });
     } catch {
       return; // Shown below, from `isError`.
     }
@@ -182,7 +194,7 @@ export function RecordForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper">
-              {TYPES.map((value) => (
+              {types.map((value) => (
                 <SelectItem key={value} value={value}>
                   {tTypes(value === "VISIT_NOTE" ? "NOTE" : value)}
                 </SelectItem>
