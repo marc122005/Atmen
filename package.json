@@ -27,6 +27,7 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:test": "prisma migrate deploy --config prisma.test.config.ts",
     "db:seed": "prisma db seed --",
+    "db:approve-doctor": "tsx prisma/setup/approve-doctor.ts",
     "postinstall": "prisma generate",
     "prepare": "husky"
   },
@@ -41,6 +42,7 @@
     "initVersion": "7.40.0"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.120",
     "@better-auth/passkey": "^1.7.30",
     "@fontsource/tajawal": "^5.3.1",
     "@hookform/resolvers": "^7.0.13",
@@ -56,6 +58,7 @@
     "@trpc/tanstack-react-query": "^11.36.11",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
+    "ai": "^7.1.5",
     "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

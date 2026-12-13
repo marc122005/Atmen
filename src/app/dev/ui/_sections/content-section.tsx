@@ -67,8 +67,6 @@ export function ContentSection() {
 
           <AiCard
             title={t("cards.aiTitle")}
-            chipLabel={t("cards.aiChip")}
-            disclaimer={t("cards.aiDisclaimer")}
             sources={LAB_DATES.map((date) => (
               <Badge key={date.toISOString()} variant="secondary">
                 {t("cards.aiSource", { date: formatDate(date, locale) })}
