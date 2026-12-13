@@ -40,7 +40,7 @@ const changed = () =>
   new TRPCError({ code: "CONFLICT", message: "VISIT_CHANGED" });
 
 /** A patient's own visits, and those they booked for a relative whose file they still manage. */
-const visitsOf = (userId: string) =>
+export const visitsOf = (userId: string) =>
   ({
     OR: [
       { patient: { userId } },
@@ -101,12 +101,21 @@ export async function listPatientVisits(
         select: { area: { select: { nameAr: true, nameEn: true } } },
       },
       patient: { select: { userId: true, fullName: true } },
+      review: { select: { rating: true } },
     },
   });
   const { items, nextCursor } = toPage(rows, page);
   return {
     items: items.map(
-      ({ updatedAt, doctor, branch, patient, cancelReason, ...visit }) => ({
+      ({
+        updatedAt,
+        doctor,
+        branch,
+        patient,
+        cancelReason,
+        review,
+        ...visit
+      }) => ({
         ...visit,
         version: updatedAt,
         doctorName: doctor.user.name,
@@ -114,6 +123,8 @@ export async function listPatientVisits(
         area: branch?.area ?? null,
         /** Null for their own visit. */
         patientName: patient?.userId === actorUserId ? null : patient?.fullName,
+        /** The stars they gave. Null when they didn't yet. */
+        rating: review?.rating ?? null,
         /** Why the doctor said no. */
         declineReason: visit.status === "DECLINED" ? cancelReason : null,
       }),

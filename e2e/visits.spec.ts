@@ -196,3 +196,52 @@ test("a doctor moves one up, and declines with a reason", async ({
   await expect(patientPage.getByText("I am away that week")).toBeVisible();
   await close();
 });
+
+test("a patient rates a visit once, and the doctor's page shows it", async ({
+  page,
+  browser,
+}) => {
+  const t = messages();
+  const { patientPage, visitId, close } = await setUp(page, browser);
+  const startsAt = new Date(Date.now() - 2 * DAY);
+  const { doctorId } = await db.appointment.update({
+    where: { id: visitId },
+    data: {
+      status: "COMPLETED",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 30 * 60 * 1000),
+    },
+  });
+  // Also remembered by the server, until the review changes it.
+  await patientPage.goto(`/doctors/${doctorId}`);
+  await expect(patientPage.getByText(t.directory.noReviews)).toBeVisible();
+
+  const review = t.visits.review;
+  const stars = (rating: number) =>
+    review.stars.replace("{rating}", String(rating));
+  await patientPage.goto("/patient/visits");
+  await press(patientPage, review.open);
+  const dialog = patientPage.getByRole("alertdialog");
+  await press(patientPage, review.send);
+  await expect(dialog.getByText(review.ratingError)).toBeVisible();
+  // With the keyboard, because the radios are only drawn as stars.
+  await dialog.getByRole("radio", { name: stars(3) }).press("Space");
+  await patientPage.keyboard.press("ArrowDown");
+  await expect(dialog.getByRole("radio", { name: stars(4) })).toBeChecked();
+  await dialog.getByRole("textbox").fill("Explained everything");
+  await press(patientPage, review.send);
+  await expect(patientPage.getByText(review.done)).toBeVisible();
+  await expect(
+    patientPage.getByText(review.given.replace("{rating}", "4")),
+  ).toBeVisible();
+  await expect(
+    patientPage.getByRole("button", { name: review.open }),
+  ).toBeHidden();
+
+  await patientPage.goto(`/doctors/${doctorId}`);
+  await expect(patientPage.getByText("4.0 (1)")).toBeVisible();
+  await expect(patientPage.locator("body")).not.toContainText(
+    "Explained everything",
+  );
+  await close();
+});
