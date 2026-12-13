@@ -181,9 +181,9 @@ test("someone idle is warned, can go on, and is signed out in the end", async ({
   await page.clock.install();
   await signInTo(page, "doctor");
   const t = portalTexts();
-  const isLoaded = page.waitForResponse("**/api/auth/get-session");
-  await page.goto("/doctor");
-  await isLoaded;
+  // The page starts counting with this request. Only from here on, so it isn't the one of the page before.
+  await page.goto("/doctor", { waitUntil: "commit" });
+  await page.waitForResponse("**/api/auth/get-session");
 
   const warning = page.getByRole("alertdialog", { name: t.idle.title });
   await page.clock.fastForward("28:00");
