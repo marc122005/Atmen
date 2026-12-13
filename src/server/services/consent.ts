@@ -30,8 +30,8 @@ export const isActiveConsent = () =>
   }) satisfies Prisma.ConsentWhereInput;
 
 /**
- * The only way to a patient's medical data (AUTHZ-03). Call it before reading anything, once for each
- * scope. It looks at the database every time, so revoking works at once and an expired consent is refused
+ * The only way to a patient's medical data (AUTHZ-03). Call it before reading anything, with the scope of
+ * what is read. With several scopes, all of them must be allowed. It looks at the database every time, so revoking works at once and an expired consent is refused
  * even if its status hasn't changed yet (JOB-03). Every attempt is in the audit log, also refused ones.
  *
  * Patients may open their own file, and what a relative shares with them: give the `recordId` too, because
@@ -46,11 +46,12 @@ export async function assertConsent({
 }: {
   actor: Actor;
   patientId: string;
-  scope: RecordScope;
+  scope: RecordScope | RecordScope[];
   /** When one record is opened, so the log says which one. */
   recordId?: string;
 }): Promise<void> {
-  const allowed = await hasAccess(actor, patientId, scope, recordId);
+  const scopes = Array.isArray(scope) ? scope : [scope];
+  const allowed = await hasAccess(actor, patientId, scopes, recordId);
   // If this throws, nothing is shown (AUDIT-01).
   await writeAudit({
     ...actor,
@@ -58,7 +59,7 @@ export async function assertConsent({
     patientId,
     resourceType: recordId ? "medical_record" : "patient",
     resourceId: recordId ?? patientId,
-    metadata: { scopes: [scope], allowed },
+    metadata: { scopes, allowed },
   });
   if (!allowed) throw notFound();
 }
@@ -66,15 +67,19 @@ export async function assertConsent({
 async function hasAccess(
   { actorUserId, actorRole }: Actor,
   patientId: string,
-  scope: RecordScope,
+  scopes: RecordScope[],
   recordId?: string,
 ) {
-  if (!actorUserId) return false;
+  // Nothing was asked for, so there is nothing to allow.
+  if (!actorUserId || !scopes.length) return false;
   if (actorRole === "PATIENT") {
     const own = { id: patientId, userId: actorUserId };
     if ((await db.patient.count({ where: own })) > 0) return true;
-    const part = { patientId, scope, recordId, need: "VIEW" } as const;
-    return hasFamilyAccess(actorUserId, part);
+    for (const scope of scopes) {
+      const part = { patientId, scope, recordId, need: "VIEW" } as const;
+      if (!(await hasFamilyAccess(actorUserId, part))) return false;
+    }
+    return true;
   }
   if (actorRole !== "DOCTOR") return false;
   const count = await db.consent.count({
@@ -83,7 +88,7 @@ async function hasAccess(
       granteeType: "DOCTOR",
       granteeDoctor: approvedDoctor(actorUserId),
       ...isActiveConsent(),
-      scopes: { has: scope },
+      scopes: { hasEvery: scopes },
     },
   });
   return count > 0;

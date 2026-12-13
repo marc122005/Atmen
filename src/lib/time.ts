@@ -1,4 +1,10 @@
-import { addHours, addMinutes, isValid } from "date-fns";
+import {
+  addHours,
+  addMinutes,
+  differenceInMilliseconds,
+  isValid,
+} from "date-fns";
+import { millisecondsInDay } from "date-fns/constants";
 import { formatInTimeZone, getTimezoneOffset } from "date-fns-tz";
 
 import { TIME_ZONE } from "./constants";
@@ -153,3 +159,10 @@ function isRepeatedHour(instant: Date) {
   const { date, time } = toCairo(instant);
   return fromCairoLocal(date, time) < instant;
 }
+
+/** Whole days until then. The last hours still count as a day. */
+export const getDaysLeft = (until: Date, now: Date) =>
+  Math.max(
+    0,
+    Math.ceil(differenceInMilliseconds(until, now) / millisecondsInDay),
+  );

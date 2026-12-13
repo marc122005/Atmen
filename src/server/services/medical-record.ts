@@ -39,7 +39,7 @@ const AUTHOR = {
 const IS_READABLE_FILE = { status: "READY", deletedAt: null } as const;
 
 /** In a search, "%" and "_" mean themselves. Prisma leaves them as "anything" (LIKE). */
-const containing = (search: string) =>
+export const containing = (search: string) =>
   ({
     contains: search.replace(/[\\%_]/g, "\\$&"),
     mode: "insensitive",
@@ -51,11 +51,20 @@ export async function listRecords(
   { patientId, types, dates, search, ...page }: RecordListInput,
 ) {
   const { records } = await openFamilyFile(actor, patientId, "VIEW");
+  return findRecords(actor, records, { types, dates, search, ...page });
+}
+
+/** Only what `allowed` lets through, so check first what that is. */
+export async function findRecords(
+  actor: Actor,
+  allowed: Prisma.MedicalRecordWhereInput,
+  { types, dates, search, ...page }: Omit<RecordListInput, "patientId">,
+) {
   const text = search ? containing(search) : null;
   const rows = await db.medicalRecord.findMany({
     ...pageArgs(page),
     where: {
-      ...records,
+      ...allowed,
       status: "ACTIVE",
       ...(types && { type: { in: types } }),
       occurredAt: {
@@ -309,9 +318,10 @@ export async function getRecord(actor: Actor, recordId: string) {
       : null,
     previousId: supersedes && !supersedes.deletedAt ? supersedes.id : null,
     /** The last time the patient asked for a correction of this version. */
-    request: request
-      ? { ...request, reason: readReason(sensitivity, request.reason) }
-      : null,
+    request:
+      actor.actorRole === "PATIENT" && request
+        ? { ...request, reason: readReason(sensitivity, request.reason) }
+        : null,
     /** Patients correct what they or their family wrote. For the rest they ask the doctor who wrote it. */
     canCorrect: !canAsk
       ? null

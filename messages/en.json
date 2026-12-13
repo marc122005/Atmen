@@ -431,7 +431,9 @@
       "aiSafety": "AI safety & audit",
       "security": "Security",
       "settings": "Settings"
-    }
+    },
+    "patientsSearch": "Search by name, MRN or condition…",
+    "recordSearch": "Search in this record…"
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -1626,7 +1628,9 @@
     "missed": {
       "title": "{name} didn't come?",
       "body": "The visit is marked as missed, and the patient sees that."
-    }
+    },
+    "openRecord": "Open patient record",
+    "requestAccess": "Request access to records"
   },
   "today": {
     "title": "{greeting}, {name}",
@@ -1649,5 +1653,93 @@
       "body": "Soon it sums up the records your patients share. You always decide.",
       "open": "Open assistant"
     }
+  },
+  "patients": {
+    "eyebrow": "My patients",
+    "title": "{count, plural, =0 {No patients share their records with you yet} one {# patient shares their records with you} other {# patients share their records with you}}",
+    "request": "Request access",
+    "filters": {
+      "label": "Show",
+      "all": "All",
+      "endingSoon": "Access ending soon",
+      "seenThisMonth": "Seen this month"
+    },
+    "columns": {
+      "patient": "Patient",
+      "age": "Age",
+      "condition": "Main condition",
+      "ends": "Access ends in",
+      "lastVisit": "Last visit"
+    },
+    "sex": {
+      "FEMALE": "F",
+      "MALE": "M"
+    },
+    "sexLong": {
+      "FEMALE": "Female",
+      "MALE": "Male"
+    },
+    "noCondition": "None recorded",
+    "notShared": "Not shared",
+    "empty": "Once a patient lets you see their records, you find them here.",
+    "noMatch": "No patient matches this.",
+    "more": "Show more patients"
+  },
+  "requestAccess": {
+    "title": "Request access",
+    "body": "The patient chooses what to share and for how long. You see nothing until they say yes.",
+    "patient": "Patient",
+    "patientError": "Choose a patient.",
+    "what": "What do you need to see?",
+    "whatError": "Choose at least one thing.",
+    "purpose": "Why do you need it?",
+    "purposeHint": "The patient reads this.",
+    "purposeError": "Write a short reason.",
+    "send": "Send request",
+    "sent": "Request sent. The patient decides.",
+    "waiting": "You have asked already. The patient hasn't answered yet.",
+    "nobody": "There is no one to ask right now. You can ask patients who have a visit with you and don't share their records yet.",
+    "alreadyOpen": "There is already a request or access for this patient.",
+    "failed": "The request wasn't sent. Try again."
+  },
+  "patientFile": {
+    "back": "My patients",
+    "age": "{age} years",
+    "sharedWithYou": "Shared with you · {left} left",
+    "choose": {
+      "title": "Choose a patient first",
+      "body": "Open a patient from your list to see what they share with you."
+    },
+    "notShared": {
+      "title": "This file isn't shared with you",
+      "body": "The access may have ended, or the patient turned it off."
+    },
+    "tabs": {
+      "label": "Parts of the file",
+      "timeline": "Timeline",
+      "labs": "Labs",
+      "medicines": "Medicines",
+      "scans": "Scans",
+      "notes": "Visits & diagnoses",
+      "family": "Family history"
+    },
+    "locked": {
+      "title": "Not shared with you: {scopes}",
+      "body": "Only the patient can share more.",
+      "short": "Not shared with you"
+    },
+    "allergies": {
+      "title": "Allergies",
+      "empty": "No allergies recorded."
+    },
+    "medicines": {
+      "title": "Current medicines",
+      "empty": "No current medicines recorded."
+    },
+    "byPatient": "Added by the patient or their family",
+    "empty": "Nothing here yet.",
+    "noMatch": "Nothing matches this search.",
+    "emptyFamily": "No family history recorded.",
+    "more": "Show older records"
   }
 }

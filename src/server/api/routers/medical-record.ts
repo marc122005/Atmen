@@ -35,7 +35,7 @@ export const medicalRecordRouter = createTRPCRouter({
     .input(recordListSchema)
     .query(({ ctx, input }) => listRecords(ctx.actor, input)),
   /** Each time is written in the audit log. */
-  get: patientProcedure
+  get: roleProcedure(["PATIENT", "DOCTOR"])
     .use(requirePermission("records:view"))
     .input(recordIdSchema)
     .query(({ ctx, input }) => getRecord(ctx.actor, input.recordId)),

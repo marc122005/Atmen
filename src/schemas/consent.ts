@@ -10,7 +10,7 @@ export const CONSENT_DURATIONS = [1, 2, 7, 30] as const;
 export type ConsentDuration = (typeof CONSENT_DURATIONS)[number];
 const MAX_PURPOSE_LENGTH = 500;
 
-const scopesSchema = z
+export const scopesSchema = z
   .array(z.enum(RecordScope))
   .min(1)
   .transform((scopes) => [...new Set(scopes)]);

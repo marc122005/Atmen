@@ -26,6 +26,7 @@ import {
   type RecordFilter,
   type TimelineRecord,
 } from "~/components/records/record-type";
+import { useDelayed } from "~/components/records/use-delayed";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
@@ -37,18 +38,6 @@ import { toCairo } from "~/lib/time";
 import { dateRangeSchema } from "~/schemas/medical-record";
 import { useTRPC } from "~/trpc/react";
 import type { RecordScope } from "../../../generated/prisma/enums";
-
-const SEARCH_DELAY_MS = 300;
-
-/** The text, once someone stops typing. */
-function useDelayed(text: string) {
-  const [delayed, setDelayed] = useState(text);
-  useEffect(() => {
-    const timer = setTimeout(() => setDelayed(text), SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [text]);
-  return delayed;
-}
 
 const NO_DATES = { from: "", to: "" };
 
@@ -191,7 +180,7 @@ export function Timeline({
             className={cn(query.isPlaceholderData && "opacity-60")}
           >
             {records.length ? (
-              <Months
+              <RecordMonths
                 records={records}
                 isChoosing={isChoosing}
                 onOpen={(record) => {
@@ -325,13 +314,16 @@ function DateFilter({
   );
 }
 
-function Months({
+export function RecordMonths({
   records,
-  isChoosing,
+  isChoosing = false,
+  addedByOthers,
   onOpen,
 }: {
   records: TimelineRecord[];
-  isChoosing: boolean;
+  isChoosing?: boolean;
+  /** Who added what no doctor or clinic wrote. Their family when left out. */
+  addedByOthers?: string;
   onOpen: (record: TimelineRecord) => void;
 }) {
   const locale = useLocale();
@@ -359,6 +351,7 @@ function Months({
                 key={record.id}
                 record={record}
                 isChoosing={isChoosing}
+                addedByOthers={addedByOthers}
                 onOpen={() => onOpen(record)}
               />
             ))}
@@ -372,10 +365,12 @@ function Months({
 function TimelineRow({
   record,
   isChoosing,
+  addedByOthers,
   onOpen,
 }: {
   record: TimelineRecord;
   isChoosing: boolean;
+  addedByOthers?: string;
   onOpen: () => void;
 }) {
   const t = useTranslations("records");
@@ -386,7 +381,9 @@ function TimelineRow({
     labName,
     clinic && (locale === "ar" ? clinic.nameAr : clinic.nameEn),
     doctorName && t("doctor", { name: doctorName }),
-    !doctorName && !clinic && t(record.isAddedByViewer ? "byYou" : "byFamily"),
+    !doctorName &&
+      !clinic &&
+      (record.isAddedByViewer ? t("byYou") : (addedByOthers ?? t("byFamily"))),
     record.fileCount > 0 && t("withFiles"),
   ]
     .filter(Boolean)
