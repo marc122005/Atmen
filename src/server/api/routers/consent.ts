@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  accessLogSchema,
   approveConsentSchema,
   consentIdSchema,
   requestAccessSchema,
@@ -10,6 +11,7 @@ import {
   requirePermission,
   roleProcedure,
 } from "~/server/api/trpc";
+import { listAccessLog, listOwnConsents } from "~/server/services/access";
 import {
   approveConsent,
   rejectConsent,
@@ -22,6 +24,13 @@ const patientProcedure = roleProcedure(["PATIENT"]).use(
 );
 
 export const consentRouter = createTRPCRouter({
+  /** Requests that wait for an answer, and who has access now. */
+  list: patientProcedure.query(({ ctx }) => listOwnConsents(ctx.actor)),
+  /** Who opened the patient's own file. */
+  accessLog: roleProcedure(["PATIENT"])
+    .use(requirePermission("access-log:view"))
+    .input(accessLogSchema)
+    .query(({ ctx, input }) => listAccessLog(ctx.actor, input)),
   requestAccess: roleProcedure(["DOCTOR"])
     .use(requirePermission("consents:request"))
     .input(requestAccessSchema)

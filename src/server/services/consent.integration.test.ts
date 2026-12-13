@@ -369,7 +369,11 @@ describe("the patient's answer", () => {
   it("counts once", async () => {
     await book();
     const { id } = await ask();
-    const yes = { consentId: id, scopes: ["LABS" as const], durationDays: 1 };
+    const yes = {
+      consentId: id,
+      scopes: ["LABS" as const],
+      durationDays: 1 as const,
+    };
     const results = await Promise.allSettled([
       approveConsent(patient.actor, yes),
       rejectConsent(patient.actor, id),

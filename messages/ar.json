@@ -746,5 +746,93 @@
       "OPEN": "طلبت تصحيح يوم {date}، والدكتور لسه ماردّش.",
       "REJECTED": "طلبت تصحيح يوم {date}، والدكتور ساب السجل زي ما هو."
     }
+  },
+  "access": {
+    "eyebrow": "الصلاحيات والخصوصية",
+    "title": "مين يقدر يشوف ملفك",
+    "subtitle": "محدش بيشوف سجلاتك غير لما توافق. وتقدر تغيّر رأيك في أي وقت.",
+    "scopes": {
+      "VISITS": "الزيارات",
+      "DIAGNOSES": "التشخيصات",
+      "LABS": "التحاليل",
+      "IMAGING": "الأشعة",
+      "PRESCRIPTIONS": "الروشتات",
+      "MEDICATIONS": "الأدوية",
+      "ALLERGIES": "الحساسية",
+      "FAMILY_HISTORY": "تاريخ العيلة",
+      "MENTAL_HEALTH": "الصحة النفسية"
+    },
+    "durations": {
+      "1": "24 ساعة",
+      "2": "48 ساعة",
+      "7": "7 أيام",
+      "30": "30 يوم"
+    },
+    "days": "{count, plural, one {يوم واحد} two {يومين} few {# أيام} other {# يوم}}",
+    "request": {
+      "region": "طلب من {name}",
+      "waiting": "مستني ردك",
+      "verified": "موثّق",
+      "visit": "زيارة {date}",
+      "reason": "السبب: {reason}",
+      "asked": "المدة المطلوبة: {duration}",
+      "what": "تسمح بإيه؟",
+      "whatError": "اختار حاجة واحدة على الأقل تشاركها.",
+      "howLong": "لمدة قد إيه؟",
+      "decline": "ارفض",
+      "allow": "اسمح لمدة {duration}",
+      "allowed": "{name} يقدر يشوف دلوقتي اللي اخترته.",
+      "declined": "رفضت الطلب من {name}.",
+      "failed": "ردك ماتحفظش. جرّب تاني."
+    },
+    "active": {
+      "title": "مسموح لهم دلوقتي",
+      "empty": "محدش يقدر يشوف سجلاتك دلوقتي.",
+      "until": "لحد {date}",
+      "turnOff": "اقفل",
+      "turnOffOne": "اقفل الوصول عن {name}",
+      "done": "{name} مابقاش يقدر يشوف سجلاتك."
+    },
+    "revoke": {
+      "title": "تقفل الوصول عن {name}؟",
+      "body": "مش هيقدر يفتح سجلاتك تاني. ولو احتاج يشوفها، لازم يطلب منك من جديد.",
+      "confirm": "اقفل الوصول",
+      "failed": "الوصول ماتقفلش. جرّب تاني."
+    },
+    "log": {
+      "title": "مين فتح ملفك",
+      "locked": "مايتعدّلش",
+      "empty": "لسه محدش فتح ملفك.",
+      "more": "اعرض نشاط أقدم",
+      "someone": "حد تاني",
+      "clinic": "عيادة",
+      "team": "فريق أطمن",
+      "file": "ملفك",
+      "RECORD_VIEWED": "<who>{actor}</who> فتح {what}",
+      "refused": "<who>{actor}</who> حاول يفتح {what} واترفض",
+      "RECORD_CREATED": "<who>{actor}</who> ضاف حاجة في {what}",
+      "RECORD_AMENDED": "<who>{actor}</who> صحّح حاجة في {what}",
+      "RECORD_EXPORTED": "<who>{actor}</who> نزّل نسخة من {what}",
+      "ownExport": "<who>إنت</who> نزّلت نسخة من ملفك",
+      "FILE_URL_ISSUED": "<who>{actor}</who> فتح مستند من {what}",
+      "AI_QUERY": "<who>أطمن AI</who> قرا {what} عشان يجاوب على سؤال",
+      "BREAK_GLASS_OPENED": "<who>{actor}</who> فتح كارت الطوارئ بتاعك",
+      "CONSENT_REQUESTED": "<who>{actor}</who> طلب يشوف {what}",
+      "CONSENT_GRANTED": "<who>إنت</who> سمحت لـ {grantee} يشوف {what} لمدة {duration}",
+      "CONSENT_REJECTED": "<who>إنت</who> رفضت الطلب من {grantee}",
+      "CONSENT_REVOKED": "<who>إنت</who> قفلت الوصول عن {grantee}",
+      "what": {
+        "VISITS": "زياراتك",
+        "DIAGNOSES": "تشخيصاتك",
+        "LABS": "تحاليلك",
+        "IMAGING": "أشعتك",
+        "PRESCRIPTIONS": "روشتاتك",
+        "MEDICATIONS": "أدويتك",
+        "ALLERGIES": "سجل الحساسية بتاعك",
+        "FAMILY_HISTORY": "تاريخ عيلتك",
+        "MENTAL_HEALTH": "سجلات صحتك النفسية"
+      },
+      "aDoctor": "دكتور"
+    }
   }
 }

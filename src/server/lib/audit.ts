@@ -26,6 +26,10 @@ const metadataSchema = z.strictObject({
 });
 export type AuditMetadata = z.infer<typeof metadataSchema>;
 
+/** Of an entry that is already saved. */
+export const readAuditMetadata = (metadata: unknown): AuditMetadata =>
+  metadataSchema.parse(metadata ?? {});
+
 /** Null means unknown: a failed login may have no user. Required, so nobody forgets them by accident. */
 type AuditEntry = Pick<
   AuditLog,

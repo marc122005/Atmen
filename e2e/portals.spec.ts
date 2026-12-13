@@ -54,6 +54,7 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
         ? {
             settings: messages().settings.title,
             medicalHistory: messages().records.title,
+            access: messages().access.title,
           }
         : {};
     const sidebar = page.getByRole("navigation", { name: t.menu });

@@ -17,6 +17,9 @@ const newEmail = () => {
   return email;
 };
 
+/** For an account that a test makes itself, so it is cleaned up too. */
+export const trackEmail = (email: string) => void emails.push(email);
+
 /** Gives each test its own accounts and address, and cleans up after it. */
 export function setUpAccounts() {
   test.beforeEach(async ({ context }) => {

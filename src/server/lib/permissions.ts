@@ -13,6 +13,7 @@ const PERMISSIONS = {
   PATIENT: [
     "profile:manage",
     "consents:manage",
+    "access-log:view",
     "records:view",
     "records:upload",
     "records:correct",
