@@ -80,6 +80,18 @@ export async function deleteAccounts(emails: string[]) {
     where: { OR: [{ clinic }, { doctor: { userId: ids } }] },
   });
   const hours = { where: { OR: [{ clinic }, { doctor: { userId: ids } }] } };
+  // Also the children they added, who have no account.
+  const ofAccounts = { OR: [{ userId: ids }, { createdById: ids }] };
+  const patients = await db.patient.findMany({
+    where: ofAccounts,
+    select: { id: true },
+  });
+  const patientIds = patients.map(({ id }) => id);
+  await db.amendmentRequest.deleteMany({
+    where: { patientId: { in: patientIds } },
+  });
+  await deleteRecords(patientIds);
+  // After the records, because those can belong to a visit.
   await db.appointment.deleteMany({
     where: {
       OR: [
@@ -100,17 +112,6 @@ export async function deleteAccounts(emails: string[]) {
   });
   await db.doctorSpecialty.deleteMany({ where: { doctor: { userId: ids } } });
   await db.doctor.deleteMany({ where: { userId: ids } });
-  // Also the children they added, who have no account.
-  const ofAccounts = { OR: [{ userId: ids }, { createdById: ids }] };
-  const patients = await db.patient.findMany({
-    where: ofAccounts,
-    select: { id: true },
-  });
-  const patientIds = patients.map(({ id }) => id);
-  await db.amendmentRequest.deleteMany({
-    where: { patientId: { in: patientIds } },
-  });
-  await deleteRecords(patientIds);
   const ofPatients = { where: { patientId: { in: patientIds } } };
   await db.breakGlassAccess.deleteMany(ofPatients);
   await db.familyHistoryEntry.deleteMany(ofPatients);

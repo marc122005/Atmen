@@ -11,6 +11,7 @@ import {
   useScopeNames,
 } from "~/components/family/use-family";
 import { SharedRecords } from "~/components/patients/shared-records";
+import { WriteCard } from "~/components/patients/write-record";
 import { PortalSearch } from "~/components/portal/portal-search";
 import {
   CardPlaceholder,
@@ -113,6 +114,7 @@ export function PatientFile({ patientId }: { patientId: string }) {
         <div className="flex min-w-0 flex-col gap-5">
           <Allergies allergies={data.allergies} />
           <Medicines medicines={data.medicines} />
+          <WriteCard patientId={patientId} file={data} />
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import {
   patientFileSchema,
   sharedRecordsSchema,
 } from "~/schemas/doctor-patient";
+import { writeRecordSchema } from "~/schemas/doctor-record";
 import {
   createTRPCRouter,
   requirePermission,
@@ -17,6 +18,7 @@ import {
   listSharedRecords,
   openPatientFile,
 } from "~/server/services/doctor-patients";
+import { writeRecord } from "~/server/services/doctor-records";
 
 const doctorProcedure = roleProcedure(["DOCTOR"]);
 const readProcedure = doctorProcedure.use(requirePermission("records:view"));
@@ -35,6 +37,11 @@ export const doctorPatientRouter = createTRPCRouter({
   records: readProcedure
     .input(sharedRecordsSchema)
     .query(({ ctx, input }) => listSharedRecords(ctx.actor, input)),
+  /** A prescription, a diagnosis or a note. */
+  write: doctorProcedure
+    .use(requirePermission("records:create"))
+    .input(writeRecordSchema)
+    .mutation(({ ctx, input }) => writeRecord(ctx.actor, input)),
   familyHistory: readProcedure
     .input(patientFileSchema)
     .query(({ ctx, input }) =>

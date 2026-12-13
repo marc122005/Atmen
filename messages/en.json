@@ -741,7 +741,8 @@
       "files": "Files",
       "unnamedFile": "File {number}",
       "openFile": "Open file {name}",
-      "fileFailed": "The file didn't open. Try again."
+      "fileFailed": "The file didn't open. Try again.",
+      "privateNote": "Your private note. The patient can't see it."
     },
     "pdf": {
       "title": "Medical history",
@@ -1741,5 +1742,65 @@
     "noMatch": "Nothing matches this search.",
     "emptyFamily": "No family history recorded.",
     "more": "Show older records"
+  },
+  "writeRecord": {
+    "title": "Add to this file",
+    "body": "The patient sees it right away. It can't be edited after you save.",
+    "saved": "Saved in the patient's file.",
+    "save": "Save to the file",
+    "failed": "It wasn't saved. Try again.",
+    "nothingShared": "To write here, the patient has to share prescriptions, diagnoses or visits with you.",
+    "PRESCRIPTION": {
+      "open": "Write a prescription",
+      "item": "Medicine {number}",
+      "drugName": "Medicine name",
+      "drugNameError": "Write the name of the medicine.",
+      "strength": "Strength (optional)",
+      "dose": "Dose",
+      "doseError": "Write the dose.",
+      "frequency": "How often",
+      "frequencyError": "Write how often.",
+      "durationDays": "Days (optional)",
+      "durationDaysError": "From 1 to 365 days.",
+      "instructions": "Instructions (optional)",
+      "shortError": "Use up to 200 letters.",
+      "add": "Add another medicine",
+      "remove": "Remove medicine {number}",
+      "notes": "Notes for the patient (optional)",
+      "allergies": {
+        "none": "No allergies recorded for this patient.",
+        "some": "This patient is allergic to:",
+        "notShared": "Allergies aren't shared with you. Ask the patient before you prescribe."
+      }
+    },
+    "DIAGNOSIS": {
+      "open": "Add a diagnosis",
+      "name": "Diagnosis"
+    },
+    "VISIT_NOTE": {
+      "open": "Add a visit note",
+      "name": "Title",
+      "details": "Note for the patient",
+      "detailsError": "Write a note of up to 5,000 letters.",
+      "privateNote": "Private note, only for you (optional)"
+    },
+    "mentalHealth": {
+      "label": "This is about mental health",
+      "detail": "The details are saved encrypted, and it is never shared with family. Keep the title general."
+    }
+  },
+  "prescription": {
+    "title": "Prescription",
+    "license": "License {number}",
+    "patient": "Patient",
+    "age": "Age",
+    "years": "{age} years",
+    "fileNumber": "File number",
+    "date": "Date",
+    "notes": "Notes",
+    "signature": "Doctor's signature",
+    "print": "Print prescription",
+    "making": "Making your PDF…",
+    "failed": "The PDF wasn't made. Try again."
   }
 }

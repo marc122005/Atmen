@@ -264,6 +264,19 @@ export async function canManageRecord(
   return hasFamilyAccess(actorUserId, part, tx);
 }
 
+/** Only for the doctor who wrote it, never for the patient or another doctor (PRIV-02). */
+async function readPrivateNote(
+  { actorUserId, actorRole }: Actor,
+  recordId: string,
+) {
+  if (!actorUserId || actorRole !== "DOCTOR") return null;
+  const note = await db.clinicalNote.findFirst({
+    where: { recordId, record: { doctor: { userId: actorUserId } } },
+    select: { privateNoteEnc: true },
+  });
+  return note?.privateNoteEnc ? decrypt(note.privateNoteEnc) : null;
+}
+
 /** One version of a record with its details and files. Opening it is in the audit log, also when it is refused. */
 export async function getRecord(actor: Actor, recordId: string) {
   const owner = await db.medicalRecord.findUnique({
@@ -304,6 +317,7 @@ export async function getRecord(actor: Actor, recordId: string) {
     },
   });
   const isCurrent = status === "ACTIVE";
+  const privateNote = await readPrivateNote(actor, recordId);
   const canAsk =
     actor.actorRole === "PATIENT" &&
     isCurrent &&
@@ -311,6 +325,8 @@ export async function getRecord(actor: Actor, recordId: string) {
     (await canManageRecord(actor, { ...owner, id: recordId, patient }));
   return {
     ...toRecordDetails(details),
+    // Not even the name of it for anyone else.
+    ...(privateNote && { privateNote }),
     isCurrent,
     /** Empty for a first version. */
     correction: amendmentReason

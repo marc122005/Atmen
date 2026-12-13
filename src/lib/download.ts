@@ -18,7 +18,10 @@ export function downloadFile(
 }
 
 /** Saves a PDF from the server (base64) on the device. */
-export const downloadPdf = (pdf: string, kind: "records" | "emergency-card") =>
+export const downloadPdf = (
+  pdf: string,
+  kind: "records" | "emergency-card" | "prescription",
+) =>
   downloadFile(
     Uint8Array.from(atob(pdf), (sign) => sign.charCodeAt(0)),
     { type: "application/pdf", kind, extension: "pdf" },
