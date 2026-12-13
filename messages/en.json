@@ -358,7 +358,6 @@
     "closeMenu": "Close menu",
     "skip": "Skip to content",
     "search": "Search",
-    "notifications": "Notifications",
     "signOut": "Sign out",
     "restricted": "Restricted access",
     "patientAccount": "Patient account",
@@ -1008,6 +1007,20 @@
       "movedUp": {
         "title": "Your visit is earlier",
         "body": "The doctor confirmed your visit for an earlier time: {when}."
+      }
+    },
+    "access": {
+      "requested": {
+        "title": "A doctor asks to see your records",
+        "body": "Dr. {name} asks for access. Open Access & privacy to see what for, and to answer."
+      },
+      "approved": {
+        "title": "A patient shares records with you",
+        "body": "Open My patients to see their file."
+      },
+      "revoked": {
+        "title": "A patient turned off your access",
+        "body": "You can't open their file any more."
       }
     }
   },
@@ -1815,5 +1828,16 @@
     "print": "Print prescription",
     "making": "Making your PDF…",
     "failed": "The PDF wasn't made. Try again."
+  },
+  "bell": {
+    "open": "Notifications",
+    "openUnread": "Notifications, {count} new",
+    "title": "Notifications",
+    "body": "What happened with your visits and your access.",
+    "new": "New",
+    "readAll": "Mark all as read",
+    "more": "Show older",
+    "empty": "Nothing yet. We tell you here when something changes.",
+    "failed": "That didn't work. Try again."
   }
 }

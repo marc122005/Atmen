@@ -99,6 +99,21 @@ test("a doctor accepts, and the patient sees it and then cancels", async ({
   ).toBeVisible();
   await expect(page.getByText(t.requests.empty)).toBeVisible();
 
+  // The bell says so, and leads to the visits.
+  const bell = (count: string) =>
+    patientPage.getByRole("button", {
+      name: count ? t.bell.openUnread.replace("{count}", count) : t.bell.open,
+      exact: true,
+    });
+  await patientPage.goto("/patient");
+  await bell("1").click();
+  await patientPage
+    .getByRole("dialog")
+    .getByRole("link", { name: t.notifications.visit.confirmed.title })
+    .click();
+  await patientPage.waitForURL("/patient/visits");
+  await expect(bell("")).toBeVisible();
+
   // Home and the visits both say so.
   await patientPage.goto("/patient");
   await expect(
@@ -225,8 +240,13 @@ test("a patient rates a visit once, and the doctor's page shows it", async ({
   await press(patientPage, review.send);
   await expect(dialog.getByText(review.ratingError)).toBeVisible();
   // With the keyboard, because the radios are only drawn as stars.
-  await dialog.getByRole("radio", { name: stars(3) }).press("Space");
-  await patientPage.keyboard.press("ArrowDown");
+  // The form moves the focus to the first star, and once more in a timer. A key before that would go there.
+  await expect(dialog.getByRole("radio", { name: stars(1) })).toBeFocused();
+  await patientPage.evaluate(() => new Promise((done) => setTimeout(done)));
+  const three = dialog.getByRole("radio", { name: stars(3) });
+  await three.press("Space");
+  await expect(three).toBeChecked();
+  await three.press("ArrowDown");
   await expect(dialog.getByRole("radio", { name: stars(4) })).toBeChecked();
   await dialog.getByRole("textbox").fill("Explained everything");
   await press(patientPage, review.send);

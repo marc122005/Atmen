@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -7,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "~/components/brand/brand-logo";
 import { LanguageSwitcher } from "~/components/i18n/language-switcher";
 import { IdleGuard } from "~/components/portal/idle-guard";
+import { NotificationBell } from "~/components/portal/notification-bell";
 import { PortalMenu } from "~/components/portal/portal-menu";
 import { PortalNav } from "~/components/portal/portal-nav";
 import {
@@ -14,7 +14,6 @@ import {
   PortalSearchProvider,
 } from "~/components/portal/portal-search";
 import { SignOutButton } from "~/components/portal/sign-out-button";
-import { Button } from "~/components/ui/button";
 import { SESSION_IDLE_SECONDS } from "~/lib/constants";
 import { getInitials } from "~/lib/initials";
 import { type Portal, PORTALS } from "~/lib/portals";
@@ -62,15 +61,7 @@ export async function PortalShell({
             />
             <div className="ms-auto flex items-center gap-2">
               <LanguageSwitcher />
-              {/* Notifications start working in their own task. */}
-              <Button
-                variant="outline"
-                size="icon"
-                disabled
-                aria-label={t("notifications")}
-              >
-                <Bell aria-hidden />
-              </Button>
+              <NotificationBell />
             </div>
           </header>
           <main
