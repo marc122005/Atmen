@@ -7,6 +7,7 @@ import {
   addLicense,
   createCode,
   createPatient,
+  digits,
   field,
   finishSignUp,
   PASSWORD,
@@ -37,7 +38,15 @@ async function signInTo(page: Page, portal: Portal) {
   await page.waitForURL("/patient");
   await db.user.update({
     where: { email },
-    data: { role: ROLE_OF[portal], twoFactorEnabled: true },
+    data: {
+      role: ROLE_OF[portal],
+      twoFactorEnabled: true,
+      // Every doctor has one since they signed up.
+      doctor:
+        portal === "doctor"
+          ? { create: { licenseNumber: `E2E-${digits(10)}` } }
+          : undefined,
+    },
   });
 }
 

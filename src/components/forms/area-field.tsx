@@ -18,14 +18,20 @@ import type { Governorate } from "../../../generated/prisma/enums";
 
 export type AreaChoice = { id: string; name: string; governorate: Governorate };
 
+/** A select can't have an empty choice. */
+const NOTHING = "NOTHING";
+
 /** The neighbourhood of a clinic, in a list by governorate. */
 export function AreaField<T extends FieldValues, Output>({
   areas,
+  nothing,
   ...props
 }: {
   control: Control<T, unknown, Output>;
   name: FieldPath<T>;
   areas: AreaChoice[];
+  /** The text for no area at all, which gives null. Without it an area is required. */
+  nothing?: string;
 }) {
   const t = useTranslations("auth");
   const tGovernorate = useTranslations("governorates");
@@ -41,13 +47,14 @@ export function AreaField<T extends FieldValues, Output>({
         <Select
           {...field}
           dir={dir}
-          value={String(value ?? "")}
-          onValueChange={onChange}
+          value={typeof value === "string" ? value : nothing ? NOTHING : ""}
+          onValueChange={(next) => onChange(next === NOTHING ? null : next)}
         >
           <SelectTrigger ref={ref} {...a11y}>
             <SelectValue placeholder={t("signUp.area")} />
           </SelectTrigger>
           <SelectContent position="popper">
+            {nothing && <SelectItem value={NOTHING}>{nothing}</SelectItem>}
             {governorates.map((governorate) => (
               <SelectGroup key={governorate}>
                 <SelectLabel>{tGovernorate(governorate)}</SelectLabel>

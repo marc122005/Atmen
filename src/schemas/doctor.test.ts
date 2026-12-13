@@ -5,10 +5,10 @@ import {
   doctorFeesFormSchema,
   doctorProfileFormSchema,
   extraHoursSchema,
-  toPounds,
   workingHoursFormSchema,
   workingHoursSchema,
 } from "./doctor";
+import { toPounds } from "./money";
 
 const CLINIC = "019e0000-0000-7000-8000-000000000001";
 const OTHER_CLINIC = "019e0000-0000-7000-8000-000000000002";

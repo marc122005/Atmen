@@ -1,10 +1,7 @@
 import { z } from "zod";
 
-import { toWesternDigits } from "~/lib/digits";
 import { daysAfter, nextDate, toCairo } from "~/lib/time";
-
-const PIASTERS_PER_POUND = 100;
-const MAX_FEE_POUNDS = 100_000;
+import { MAX_FEE_PIASTERS, typedNumber, typedPounds } from "~/schemas/money";
 
 const optionalText = (max: number) => z.string().trim().max(max);
 
@@ -23,11 +20,7 @@ export const doctorProfileSchema = z
   );
 export type DoctorProfileUpdate = z.infer<typeof doctorProfileSchema>;
 
-const feeSchema = z
-  .int()
-  .min(0)
-  .max(MAX_FEE_POUNDS * PIASTERS_PER_POUND)
-  .nullable();
+const feeSchema = z.int().min(0).max(MAX_FEE_PIASTERS).nullable();
 /** In piasters (DATA-04). */
 export const doctorFeesSchema = z
   .object({
@@ -42,14 +35,6 @@ export const doctorFeesSchema = z
   );
 export type DoctorFees = z.infer<typeof doctorFeesSchema>;
 
-/** A number typed in a form, also in Arabic digits. Null when it is empty. */
-const typedNumber = (format: RegExp) =>
-  z
-    .string()
-    .transform((value) => toWesternDigits(value).replace(/[\s,]/g, ""))
-    .pipe(z.string().regex(format))
-    .transform((value) => (value ? Number(value) : null));
-
 /** What the forms hold. They give what the schemas above want. */
 export const doctorProfileFormSchema = z
   .object({
@@ -57,20 +42,13 @@ export const doctorProfileFormSchema = z
     yearsExperience: typedNumber(/^\d*$/),
   })
   .pipe(doctorProfileSchema);
-/** "550" or "550.50" pounds. */
-const typedFee = typedNumber(/^(\d+(\.\d{1,2})?)?$/).transform((pounds) =>
-  pounds === null ? null : Math.round(pounds * PIASTERS_PER_POUND),
-);
 export const doctorFeesFormSchema = z
   .object({
-    inClinic: typedFee,
-    telehealth: typedFee,
+    inClinic: typedPounds,
+    telehealth: typedPounds,
     acceptsVideo: z.boolean(),
   })
   .pipe(doctorFeesSchema);
-
-export const toPounds = (piasters: number | null) =>
-  piasters === null ? "" : String(piasters / PIASTERS_PER_POUND);
 
 export const SLOT_MINUTES = [10, 15, 20, 30, 45, 60] as const;
 export const BUFFER_MINUTES = [0, 5, 10, 15, 30] as const;

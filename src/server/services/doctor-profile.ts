@@ -6,6 +6,7 @@ import type { ClinicDetails } from "~/schemas/auth";
 import type { DoctorFees, DoctorProfileUpdate } from "~/schemas/doctor";
 import { db } from "~/server/db";
 import type { Actor, Transaction } from "~/server/lib/audit";
+import { forgetDirectory } from "~/server/services/doctor-directory";
 import { createClinic, findClinicProblem } from "~/server/services/sign-up";
 import { Prisma } from "../../../generated/prisma/client";
 
@@ -14,7 +15,7 @@ const badRequest = (message: string) =>
 
 /** The doctor who is signed in. */
 export async function getOwnDoctorId(
-  { actorUserId }: Actor,
+  { actorUserId }: Pick<Actor, "actorUserId">,
   tx: Transaction = db,
 ) {
   const doctor = actorUserId
@@ -131,6 +132,7 @@ export async function updateDoctorProfile(
       })),
     });
   });
+  await forgetDirectory();
 }
 
 /** Without a fee for video visits, patients can't book them. */
@@ -146,6 +148,7 @@ export async function updateDoctorFees(
     },
     select: { id: true },
   });
+  await forgetDirectory();
 }
 
 /**

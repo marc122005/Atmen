@@ -1,6 +1,8 @@
 /** Pages that code links or redirects to. */
 export const ROUTES = {
   home: "/",
+  /** Finding a doctor. Each doctor's page is below it. */
+  doctors: "/doctors",
   /** Sends everyone to the right place for their account. */
   start: "/start",
   underReview: "/under-review",

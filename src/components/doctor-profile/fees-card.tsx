@@ -19,11 +19,8 @@ import {
   SettingsCard,
   SwitchRow,
 } from "~/components/settings/settings-card";
-import {
-  type DoctorFees,
-  doctorFeesFormSchema,
-  toPounds,
-} from "~/schemas/doctor";
+import { type DoctorFees, doctorFeesFormSchema } from "~/schemas/doctor";
+import { toPounds } from "~/schemas/money";
 import { useTRPC } from "~/trpc/react";
 
 export function FeesCard() {

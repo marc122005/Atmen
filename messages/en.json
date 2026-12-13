@@ -1331,6 +1331,59 @@
       "removed": "Removed.",
       "range": "{from} to {to}",
       "failed": "That didn't work. Try again."
-    }
+    },
+    "preview": "Preview public profile"
+  },
+  "directory": {
+    "metaTitle": "Find a doctor",
+    "eyebrow": "Find a doctor",
+    "title": "Verified doctors, near you",
+    "subtitle": "Every doctor here has a license that we checked.",
+    "filters": {
+      "label": "Search for a doctor",
+      "name": "Doctor's name",
+      "nameError": "Use up to 100 characters.",
+      "specialty": "Specialty",
+      "anySpecialty": "All specialties",
+      "anyArea": "All areas",
+      "minFee": "Fee from (EGP)",
+      "maxFee": "Fee to (EGP)",
+      "feeError": "Enter an amount in pounds, such as 300.",
+      "maxFeeError": "Enter an amount that isn't below the first one.",
+      "video": "Video visits only",
+      "videoHint": "Fees are then for a video visit",
+      "search": "Search",
+      "clear": "Clear all"
+    },
+    "list": "Doctors",
+    "verified": "Verified",
+    "rating": "{rating} out of 5, {count, plural, one {# review} other {# reviews}}",
+    "noReviews": "No reviews yet",
+    "inClinic": "In clinic",
+    "video": "Video",
+    "noFee": "Ask the clinic",
+    "view": "See profile",
+    "viewOne": "See the profile of {name}",
+    "more": "Show more doctors",
+    "loading": "Looking for doctors…",
+    "failed": "We couldn't load the doctors.",
+    "retry": "Try again",
+    "empty": {
+      "title": "No doctors match",
+      "body": "Try another area, specialty or fee.",
+      "clear": "Show all doctors"
+    },
+    "profile": {
+      "back": "All doctors",
+      "about": "About",
+      "noBio": "This doctor hasn't written a bio yet.",
+      "fees": "Fees",
+      "places": "Where to visit",
+      "noPlaces": "Video visits only for now.",
+      "reviews": "Reviews",
+      "years": "{count, plural, one {# year of experience} other {# years of experience}}",
+      "notYet": "This doctor has no hours yet."
+    },
+    "myAccount": "My account"
   }
 }

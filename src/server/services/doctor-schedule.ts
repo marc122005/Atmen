@@ -16,6 +16,7 @@ import {
 } from "~/schemas/doctor";
 import { db } from "~/server/db";
 import type { Actor, Transaction } from "~/server/lib/audit";
+import { forgetDirectory } from "~/server/services/doctor-directory";
 import {
   getOwnDoctorId,
   listWorkplaces,
@@ -118,6 +119,8 @@ export async function setWorkingHours(
       })),
     });
   });
+  // It also says where the doctor works.
+  await forgetDirectory();
 }
 
 /** Adds days off or extra hours. Returns how many booked visits are in the days off: those stay booked. */

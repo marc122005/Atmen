@@ -147,4 +147,9 @@ test("a doctor sets up their profile, clinic, fees and week", async ({
     .click();
   await expect(page.getByText(t.exceptions.removed)).toBeVisible();
   await expect(page.getByText("Holiday")).toHaveCount(0);
+
+  // Patients see it too.
+  await page.getByRole("link", { name: t.preview, exact: true }).click();
+  await page.waitForURL(`/doctors/${doctorId}`);
+  await expect(page.getByText("Heart care")).toBeVisible();
 });
