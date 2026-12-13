@@ -101,7 +101,10 @@ function LogText({ entry }: { entry: Entry }) {
     return t("log.someone");
   };
   const getKey = () => {
-    if (entry.isRefused) return "refused";
+    if (entry.isRefused)
+      return entry.isEmergencyCard ? "refusedCard" : "refused";
+    if (entry.isEmergencyCard && action === "RECORD_VIEWED")
+      return "viewedCard";
     if (entry.isOwn && action === "RECORD_EXPORTED")
       return entry.isEmergencyCard ? "ownCard" : "ownExport";
     return action;

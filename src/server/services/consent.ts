@@ -14,7 +14,7 @@ const notFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
 
 /** A doctor whose account and license are both approved right now (AUTH-03). */
-const approvedDoctor = (userId: string) =>
+export const approvedDoctor = (userId: string) =>
   ({
     userId,
     verificationStatus: "APPROVED",

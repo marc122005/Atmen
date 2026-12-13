@@ -95,6 +95,8 @@ export async function deleteAccounts(emails: string[]) {
   });
   await deleteRecords(patientIds);
   const ofPatients = { where: { patientId: { in: patientIds } } };
+  await db.breakGlassAccess.deleteMany(ofPatients);
+  await db.notification.deleteMany({ where: { userId: ids } });
   await db.emergencyContact.deleteMany(ofPatients);
   await db.emergencyProfile.deleteMany(ofPatients);
   const files = { ownerUserId: ids };

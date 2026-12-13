@@ -16,6 +16,7 @@ import { TextField } from "~/components/forms/form-field";
 import { SubmitButton } from "~/components/forms/submit-button";
 import { Button } from "~/components/ui/button";
 import { authClient } from "~/lib/auth-client";
+import { takeReturnPath } from "~/lib/return-path";
 import { ROUTES } from "~/lib/routes";
 import { backupCodeSchema, codeSchema } from "~/schemas/auth";
 
@@ -72,7 +73,7 @@ function CodeForm({ method }: { method: Method }) {
       setIsSending(false);
       return;
     }
-    router.replace(ROUTES.start);
+    router.replace(takeReturnPath() ?? ROUTES.start);
     router.refresh();
   });
 

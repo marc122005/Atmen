@@ -90,6 +90,14 @@ describe("scrubEvent (PRIV-04)", () => {
     });
   });
 
+  it("hides the code of an emergency card", () => {
+    const { request } = scrubEvent({
+      ...event(),
+      request: { url: "https://atmen.test/e/abc_-123" },
+    });
+    expect(request?.url).toBe("https://atmen.test/e/[token]");
+  });
+
   it("shows the error code in place of the message", () => {
     const originalException = Object.assign(new Error(PRIVATE), {
       code: "P2002",

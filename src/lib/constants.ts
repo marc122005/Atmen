@@ -26,5 +26,8 @@ export const MAX_FILE_BYTES = {
 /** How long a link to view or download a file works (FILE-06). */
 export const SIGNED_VIEW_URL_TTL_SECONDS = 5 * MINUTE;
 
+/** How long a doctor can see an emergency card after giving a reason (AUDIT-08). */
+export const BREAK_GLASS_MINUTES = 60;
+
 /** Most rows a list endpoint returns at once (API-06). */
 export const MAX_PAGE_SIZE = 50;

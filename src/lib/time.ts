@@ -59,6 +59,9 @@ export const startOfCairoDay = (instant: Date) =>
 export const daysAfter = (instant: Date, days: number) =>
   addHours(instant, days * 24);
 
+export const minutesAfter = (instant: Date, minutes: number) =>
+  addMinutes(instant, minutes);
+
 /** Calendar arithmetic in UTC, which has no clock changes. */
 export const nextDate = (date: string) =>
   addHours(new Date(`${date}T00:00:00Z`), 24)

@@ -11,7 +11,9 @@ const MESSAGE_REMOVED = "Message removed (PRIV-04)";
 /** Tags our own code sets. Any other tag is dropped. */
 const SAFE_TAGS = ["trpc_path", "trpc_code"];
 
-const withoutQuery = (url: string | undefined) => url?.split(/[?#]/)[0];
+/** Also without the code of an emergency card, which belongs to one patient. */
+const withoutQuery = (url: string | undefined) =>
+  url?.split(/[?#]/)[0]?.replace(/\/e\/[^/]+/, "/e/[token]");
 
 type StackFrame = NonNullable<
   NonNullable<
