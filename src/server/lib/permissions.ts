@@ -23,6 +23,7 @@ const PERMISSIONS = {
     "bookings:create",
   ],
   DOCTOR: [
+    "records:view",
     "records:create",
     "records:correct",
     "consents:request",

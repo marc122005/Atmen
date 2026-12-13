@@ -27,6 +27,20 @@ export function PortalSearchProvider({
 /** What is typed in the header, for the page that uses it. */
 export const usePortalSearch = () => useContext(SearchContext);
 
+/** What the search looks through on this page. Null where it doesn't work yet. */
+function getSearched(pathname: string) {
+  const { patient, doctor } = PORTALS;
+  if (
+    pathname === patient.medicalHistory ||
+    // The file of someone in the family.
+    pathname.startsWith(`${patient.family}/`)
+  )
+    return "timelineSearch";
+  if (pathname === doctor.patients) return "patientsSearch";
+  if (pathname.startsWith(`${doctor.patientRecord}/`)) return "recordSearch";
+  return null;
+}
+
 /** Only works on the pages that have a search so far. The others get theirs in their own tasks. */
 export function PortalSearch({
   portal,
@@ -38,10 +52,7 @@ export function PortalSearch({
   const t = useTranslations("portals");
   const { text, setText } = usePortalSearch();
   const pathname = usePathname();
-  const isTimeline =
-    pathname === PORTALS.patient.medicalHistory ||
-    // The file of someone in the family.
-    pathname.startsWith(`${PORTALS.patient.family}/`);
+  const searched = getSearched(pathname);
 
   return (
     <div className={cn("relative w-full", className)}>
@@ -51,12 +62,12 @@ export function PortalSearch({
       />
       <input
         type="search"
-        disabled={!isTimeline}
+        disabled={!searched}
         value={text}
         maxLength={100}
         onChange={({ target }) => setText(target.value)}
         aria-label={t("search")}
-        placeholder={t(isTimeline ? "timelineSearch" : `${portal}Search`)}
+        placeholder={t(searched ?? `${portal}Search`)}
         className="h-11 w-full rounded-full border bg-card ps-11 pe-4 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
       />
     </div>

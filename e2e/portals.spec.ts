@@ -81,6 +81,11 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
               // "Good morning, Dr. Test", and the dates of this week.
               home: /Test/,
               schedule: /\d/,
+              patients:
+                messages() === ar
+                  ? "لسه مفيش مرضى مشاركين سجلاتهم معاك"
+                  : "No patients share their records with you yet",
+              patientRecord: messages().patientFile.choose.title,
               requests:
                 messages() === ar ? "مفيش طلبات جديدة" : "No new requests",
             }

@@ -6,6 +6,7 @@ import {
   endOfHours,
   fromCairoLocal,
   getAge,
+  getDaysLeft,
   startOfCairoDay,
   toCairo,
   weekdayOf,
@@ -205,4 +206,11 @@ describe("getAge", () => {
     expect(getAge(born, new Date("2026-03-13T22:00:00Z"))).toBe(34);
     expect(getAge(born, new Date("2026-12-13T10:00:00Z"))).toBe(34);
   });
+});
+
+it("counts the last hours as a day (getDaysLeft)", () => {
+  const now = new Date("2026-12-13T20:00:00Z");
+  expect(getDaysLeft(new Date("2026-12-13T21:00:00Z"), now)).toBe(1);
+  expect(getDaysLeft(new Date("2026-12-20T20:00:00Z"), now)).toBe(7);
+  expect(getDaysLeft(new Date("2026-12-12T20:00:00Z"), now)).toBe(0);
 });

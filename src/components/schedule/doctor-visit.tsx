@@ -8,6 +8,7 @@ import { useState } from "react";
 import { AuthAlert } from "~/components/auth/auth-alert";
 import { ConfirmDialog } from "~/components/family/confirm-dialog";
 import { SubmitButton } from "~/components/forms/submit-button";
+import { RequestAccess } from "~/components/patients/request-access";
 import { RecordSheet } from "~/components/records/record-sheet";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -170,6 +171,18 @@ export function VisitDetails({
             ),
         )}
       </dl>
+      {visit.patientId &&
+        (sharedUntil ? (
+          <Button asChild variant="outline">
+            <Link href={`${PORTALS.doctor.patientRecord}/${visit.patientId}`}>
+              {t("openRecord")}
+            </Link>
+          </Button>
+        ) : (
+          <RequestAccess patientId={visit.patientId} variant="outline">
+            {t("requestAccess")}
+          </RequestAccess>
+        ))}
       {setStep.isError && !isAsking && (
         <AuthAlert>{getError(setStep.error)}</AuthAlert>
       )}

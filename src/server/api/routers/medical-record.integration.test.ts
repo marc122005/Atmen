@@ -64,12 +64,15 @@ it("is only for approved patients, each with their own records", async () => {
     const { medicalRecord } = await patient.call();
     for (const request of [
       medicalRecord.list({}),
-      medicalRecord.get({ recordId }),
       medicalRecord.add({ record: NOTE }),
       medicalRecord.correct({ recordId, reason: "Typo", record: NOTE }),
       medicalRecord.requestCorrection({ recordId, reason: "Typo" }),
       medicalRecord.export({ locale: "ar" }),
     ])
       await expect(request).rejects.toMatchObject({ code: "FORBIDDEN" });
+    // A doctor may open records, but only with a consent (TEST-02).
+    await expect(medicalRecord.get({ recordId })).rejects.toMatchObject({
+      code: "role" in data ? "NOT_FOUND" : "FORBIDDEN",
+    });
   }
 });
