@@ -14,17 +14,17 @@ import type { AuditAction } from "../../../generated/prisma/enums";
 
 /** 128 random bits: nobody can guess one, and the QR code stays easy to scan. */
 const TOKEN_BYTES = 16;
-/** The page itself comes with break-glass (task 3.6). Printed cards have this address, so it can't change. */
+/** The page is src/app/(public)/e/[token]. Printed cards have this address, so it can't change. */
 const getCardUrl = (token: string) =>
   new URL(`/e/${token}`, env.BETTER_AUTH_URL).href;
 
 /** Records a patient marked as private are not on the card: everyone who scans it would see them. */
 const ON_CARD = { status: "ACTIVE", sensitivity: "NORMAL" } as const;
 
-async function loadCard(userId: string | null) {
-  if (!userId) throw notFound();
+/** Everything on the card. It checks nothing: who may see it is up to the caller. */
+export async function loadCard(where: { userId: string } | { id: string }) {
   const patient = await db.patient.findUnique({
-    where: { userId },
+    where,
     select: {
       id: true,
       fullName: true,
@@ -132,8 +132,13 @@ const logCard = (
     tx,
   );
 
+function loadOwnCard({ actorUserId }: Actor) {
+  if (!actorUserId) throw notFound();
+  return loadCard({ userId: actorUserId });
+}
+
 export async function getOwnCard(actor: Actor) {
-  const { patientId, card } = await loadCard(actor.actorUserId);
+  const { patientId, card } = await loadOwnCard(actor);
   await logCard(actor, "RECORD_VIEWED", patientId);
   return card;
 }
@@ -205,7 +210,7 @@ export async function saveOwnCard(
 }
 
 async function loadFinishedCard(actor: Actor) {
-  const { patientId, card } = await loadCard(actor.actorUserId);
+  const { patientId, card } = await loadOwnCard(actor);
   const { profile } = card;
   if (!profile) throw notFound();
   return { patientId, card: { ...card, profile } };

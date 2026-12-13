@@ -15,6 +15,7 @@ import { SubmitButton } from "~/components/forms/submit-button";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { authClient } from "~/lib/auth-client";
+import { takeReturnPath } from "~/lib/return-path";
 import { ROUTES } from "~/lib/routes";
 import { type AccountType, signInSchema } from "~/schemas/auth";
 
@@ -33,7 +34,7 @@ export function SignInForm({ accountType }: { accountType: AccountType }) {
   });
 
   const enter = () => {
-    router.replace(ROUTES.start);
+    router.replace(takeReturnPath() ?? ROUTES.start);
     router.refresh();
   };
 

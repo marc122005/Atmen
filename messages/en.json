@@ -110,6 +110,12 @@
       "body": "Open this link to choose a new password for your Atmen account. It works for one hour.",
       "action": "Choose a new password",
       "ignore": "If you didn't ask for this, ignore this email. Your password stays the same."
+    },
+    "breakGlass": {
+      "subject": "Your emergency card was opened",
+      "body": "A doctor used emergency access to open your emergency card on Atmen. Only the card was opened, not the rest of your file. You can see who it was in Access & privacy.",
+      "action": "See who opened it",
+      "ignore": "You always get this email when someone uses emergency access."
     }
   },
   "errors": {
@@ -833,7 +839,9 @@
         "MENTAL_HEALTH": "mental health records"
       },
       "aDoctor": "a doctor",
-      "ownCard": "<who>You</who> printed or downloaded your emergency card"
+      "ownCard": "<who>You</who> printed or downloaded your emergency card",
+      "viewedCard": "<who>{actor}</who> looked at your emergency card again",
+      "refusedCard": "<who>{actor}</who> tried to open your emergency card and was refused"
     }
   },
   "emergencyCard": {
@@ -914,5 +922,44 @@
       "save": "Save card"
     },
     "age": "{age, plural, one {# year} other {# years}}"
+  },
+  "notifications": {
+    "breakGlass": {
+      "patient": {
+        "title": "Your emergency card was opened",
+        "body": "Dr. {name} used emergency access. They can see the card only, for {minutes} minutes."
+      },
+      "admin": {
+        "title": "Emergency access to review",
+        "body": "A doctor opened an emergency card without consent. Check the reason they gave."
+      }
+    }
+  },
+  "breakGlass": {
+    "eyebrow": "Emergency access",
+    "title": "Open the emergency card",
+    "signIn": {
+      "body": "Only doctors approved by Atmen can open this card. Sign in to continue.",
+      "action": "Sign in"
+    },
+    "notAllowed": {
+      "title": "You can't open this card",
+      "body": "Only doctors approved by Atmen, with two-step verification on, can open an emergency card.",
+      "action": "Go to your account"
+    },
+    "notFound": {
+      "title": "This card doesn't work",
+      "body": "Scan the code again. If it still doesn't work, the card is no longer in use."
+    },
+    "intro": "You will see the emergency card only, not the rest of the patient's file.",
+    "reason": "Why do you need it?",
+    "reasonHint": "For example: unconscious patient in the emergency room",
+    "reasonError": "Write a reason, up to 500 characters.",
+    "notice": "The patient is told right away, and the Atmen team reviews every use.",
+    "open": "Open for {minutes} minutes",
+    "failed": "The card didn't open. Try again.",
+    "ended": "Your access has ended. To see the card again, write a new reason.",
+    "until": "Open until {time}",
+    "born": "Born {date}"
   }
 }

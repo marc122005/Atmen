@@ -15,7 +15,7 @@ Status: **PROPOSED**. Review each row, change what you disagree with, then set S
 | 9 | WhatsApp / SMS provider | ______ (must have a sandbox for testing) | PROPOSED | |
 | 10 | Email provider | **Resend** | DECIDED | 2026-12-12 |
 | 11 | Locale in URLs | Locale stored in a cookie (`NEXT_LOCALE`, one year), not in the URL. Arabic is the default. Both languages use Western digits (12,450), as in the approved screens. | DECIDED | 2026-12-12 |
-| 12 | Break-glass access: who can use it | Logged-in APPROVED doctors only, with a written reason, 60 minutes, Emergency Profile only. | PROPOSED | |
+| 12 | Break-glass access: who can use it | Logged-in APPROVED doctors only, with a written reason, 60 minutes, Emergency Profile only. | DECIDED | 2026-12-13 |
 | 13 | Prisma + partitioned audit_logs drift | Verified in task 1.5 (Prisma 7.10): no drift after the partition SQL, so `audit_logs` stays in the Prisma schema. | DECIDED | 2026-12-12 |
 | 14 | Database host | **Supabase** (managed Postgres 17 + Storage). Prisma connects as a dedicated `prisma` user: app uses the transaction pooler (port 6543, `?pgbouncer=true`), migrations use the session pooler (port 5432). Data API turned off; RLS enabled on every table with no policies. Separate Supabase projects for dev and production (the existing "marc122005's Project" belongs to another app and is not used). Local dev with the Supabase CLI. | DECIDED | 2026-12-11 |
 | 15 | Auth provider with Supabase | Keep **Better Auth** (Engineering Rules AUTH-01..11). Supabase Auth is not used. | DECIDED | 2026-12-12 |

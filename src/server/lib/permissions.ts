@@ -20,7 +20,12 @@ const PERMISSIONS = {
     "records:export",
     "emergency-card:manage",
   ],
-  DOCTOR: ["records:create", "records:correct", "consents:request"],
+  DOCTOR: [
+    "records:create",
+    "records:correct",
+    "consents:request",
+    "break-glass:open",
+  ],
   CLINIC_OWNER: ["members:manage", "patients:check-in"],
   CLINIC_STAFF: ["patients:check-in"],
   ADMIN: ["licenses:review"],

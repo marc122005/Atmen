@@ -209,7 +209,9 @@ export async function listAccessLog(
           createdAt: entry.createdAt,
           action: entry.action as FileAction,
           actorRole: entry.actorRole,
-          isEmergencyCard: entry.resourceType === "emergency_card",
+          isEmergencyCard: ["emergency_card", "break_glass_access"].includes(
+            entry.resourceType,
+          ),
           isOwn: by === actorUserId,
           doctorName: doctors.find(({ id }) => id === by)?.name ?? null,
           /** Whose access it is about. */
