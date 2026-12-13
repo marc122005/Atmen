@@ -13,7 +13,7 @@ import { createTestDoctor, createTestPatient } from "~/server/test/people";
 import type { Prisma } from "../../../generated/prisma/client";
 import type { RecordScope } from "../../../generated/prisma/enums";
 
-import { addOwnRecord, getRecord, listOwnRecords } from "./medical-record";
+import { addRecord, getRecord, listRecords } from "./medical-record";
 
 setupTestDatabase();
 afterEach(() => vi.restoreAllMocks());
@@ -40,10 +40,10 @@ const lab = (changes: object = {}) =>
     ...changes,
   });
 const add = (record: NewRecord = lab(), actor = patient.actor) =>
-  addOwnRecord(actor, record);
+  addRecord(actor, { record });
 
 const list = (input: object = {}, actor = patient.actor) =>
-  listOwnRecords(actor, recordListSchema.parse(input));
+  listRecords(actor, recordListSchema.parse(input));
 const titles = async (input?: object) =>
   (await list(input)).items.map(({ title }) => title);
 

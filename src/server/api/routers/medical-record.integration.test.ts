@@ -36,7 +36,7 @@ it("is only for approved patients, each with their own records", async () => {
   const patient = await signUp("patient@example.test");
   const other = await signUp("other@example.test");
   const api = await patient.call();
-  const { id: recordId } = await api.medicalRecord.add(NOTE);
+  const { id: recordId } = await api.medicalRecord.add({ record: NOTE });
   expect((await api.medicalRecord.list({})).items).toHaveLength(1);
   expect(await api.medicalRecord.get({ recordId })).toMatchObject({
     title: "Note",
@@ -65,7 +65,7 @@ it("is only for approved patients, each with their own records", async () => {
     for (const request of [
       medicalRecord.list({}),
       medicalRecord.get({ recordId }),
-      medicalRecord.add(NOTE),
+      medicalRecord.add({ record: NOTE }),
       medicalRecord.correct({ recordId, reason: "Typo", record: NOTE }),
       medicalRecord.requestCorrection({ recordId, reason: "Typo" }),
       medicalRecord.export({ locale: "ar" }),

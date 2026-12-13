@@ -1421,6 +1421,8 @@ model FamilyLink {
   relativePatientId String             @map("relative_patient_id") @db.Uuid
   relationship      FamilyRelationship
   proxyAccess       ProxyAccess        @default(NONE) @map("proxy_access")
+  /// The parts of the file the relative may see. Never MENTAL_HEALTH (CHECK in SQL).
+  proxyScopes       RecordScope[]      @default([]) @map("proxy_scopes")
   status            LinkStatus         @default(PENDING)
   invitedById       String             @map("invited_by_id") @db.Uuid
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)

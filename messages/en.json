@@ -751,6 +751,11 @@
       "seeNewer": "Back to the newer version",
       "OPEN": "You asked for a correction on {date}. The doctor hasn't answered yet.",
       "REJECTED": "You asked for a correction on {date}. The doctor kept the record as it is."
+    },
+    "byFamily": "Added by the family",
+    "emptyFamily": {
+      "title": "Nothing here yet",
+      "body": "Records show up here once they are added to this file."
     }
   },
   "access": {
@@ -841,7 +846,10 @@
       "aDoctor": "a doctor",
       "ownCard": "<who>You</who> printed or downloaded your emergency card",
       "viewedCard": "<who>{actor}</who> looked at your emergency card again",
-      "refusedCard": "<who>{actor}</who> tried to open your emergency card and was refused"
+      "refusedCard": "<who>{actor}</who> tried to open your emergency card and was refused",
+      "familyAllowed": "<who>You</who> let {grantee} see your {what}",
+      "familyCard": "<who>You</who> let {grantee} see your emergency card",
+      "familyLeft": "<who>{actor}</who> left your family link, so their access ended"
     }
   },
   "emergencyCard": {
@@ -933,6 +941,10 @@
         "title": "Emergency access to review",
         "body": "A doctor opened an emergency card without consent. Check the reason they gave."
       }
+    },
+    "familyInvitation": {
+      "title": "A relative invited you",
+      "body": "{name} wants to link with you as family. Open the Family page to answer."
     }
   },
   "breakGlass": {
@@ -961,5 +973,192 @@
     "ended": "Your access has ended. To see the card again, write a new reason.",
     "until": "Open until {time}",
     "born": "Born {date}"
+  },
+  "family": {
+    "eyebrow": "Family",
+    "title": "Your family on Atmen",
+    "subtitle": "Manage your children's files and see health risks that run in your family.",
+    "add": "Add family member",
+    "you": "{name} (you)",
+    "age": "{age, plural, =0 {Under a year} one {# year} other {# years}}",
+    "relationships": {
+      "PARENT_MALE": "Father",
+      "PARENT_FEMALE": "Mother",
+      "PARENT_ANY": "Parent",
+      "CHILD_MALE": "Son",
+      "CHILD_FEMALE": "Daughter",
+      "CHILD_ANY": "Child",
+      "SIBLING_MALE": "Brother",
+      "SIBLING_FEMALE": "Sister",
+      "SIBLING_ANY": "Brother or sister",
+      "SPOUSE_MALE": "Husband",
+      "SPOUSE_FEMALE": "Wife",
+      "SPOUSE_ANY": "Husband or wife",
+      "GRANDPARENT_MALE": "Grandfather",
+      "GRANDPARENT_FEMALE": "Grandmother",
+      "GRANDPARENT_ANY": "Grandparent",
+      "GRANDCHILD_MALE": "Grandson",
+      "GRANDCHILD_FEMALE": "Granddaughter",
+      "GRANDCHILD_ANY": "Grandchild",
+      "OTHER_MALE": "Relative",
+      "OTHER_FEMALE": "Relative",
+      "OTHER_ANY": "Another relative"
+    },
+    "tree": {
+      "title": "Family tree",
+      "empty": "Add your family to see them here."
+    },
+    "members": {
+      "title": "Members & permissions",
+      "empty": "No family members yet. Add your child, or invite a relative who uses Atmen.",
+      "manages": "You manage this file",
+      "theyManage": "Can see and add to: {what}",
+      "theySee": "Can see: {what}",
+      "theyCard": "Can see your emergency card",
+      "linked": "Linked for family history only",
+      "youSee": "Shares with you: {what}",
+      "youCard": "You can see their emergency card",
+      "guardian": "Guardian",
+      "caregiver": "Caregiver",
+      "linkedBadge": "Linked",
+      "openFile": "Open file",
+      "openFileOne": "Open {name}'s file",
+      "change": "Permissions",
+      "changeOne": "Permissions for {name}"
+    },
+    "invitation": {
+      "region": "Invitation from {name}",
+      "title": "{name} wants to link with you",
+      "body": "{relationship}. Being linked does not let anyone see your file. You choose that yourself later.",
+      "accept": "Accept",
+      "decline": "Decline",
+      "accepted": "{name} is in your family now.",
+      "declined": "You declined the invitation from {name}.",
+      "failed": "Your answer wasn't saved. Try again."
+    },
+    "form": {
+      "title": "Add family member",
+      "body": "Add someone you look after, or invite a relative who has their own account.",
+      "kind": "Who do you want to add?",
+      "dependent": "Someone I look after",
+      "dependentHint": "A child, or anyone without an account. You manage their file.",
+      "invite": "Someone with an account",
+      "inviteHint": "They get an invitation and decide themselves.",
+      "name": "Name",
+      "nameError": "Enter a name.",
+      "dateOfBirth": "Date of birth",
+      "dateOfBirthError": "Choose a date that isn't in the future.",
+      "sex": "Sex",
+      "sexError": "Choose one.",
+      "sexes": {
+        "MALE": "Male",
+        "FEMALE": "Female"
+      },
+      "relationship": "They are my",
+      "relationshipError": "Choose who they are to you.",
+      "bloodType": "Blood type",
+      "unknown": "I don't know",
+      "choose": "Choose",
+      "save": "Add to family",
+      "email": "Their email on Atmen",
+      "emailError": "Enter an email address.",
+      "send": "Send invitation",
+      "added": "{name} is in your family. You can open the file now.",
+      "sent": "If this email has an account, the invitation is on their Family page. They show up here once they accept.",
+      "failed": "That didn't work. Try again.",
+      "ownEmail": "This is your own email.",
+      "alreadyLinked": "You are linked already."
+    },
+    "access": {
+      "title": "What can {name} see?",
+      "body": "This is about your own file. You can change it any time.",
+      "level": "Access",
+      "NONE": "Nothing",
+      "NONEHint": "Linked for family history only.",
+      "VIEW": "See",
+      "VIEWHint": "Your emergency card, and the parts you choose.",
+      "MANAGE": "See and manage",
+      "MANAGEHint": "Also add records for you, correct them and download a copy.",
+      "what": "Parts of your file",
+      "private": "Mental health and private records are never shared with family.",
+      "save": "Save permissions",
+      "saved": "Permissions for {name} are saved.",
+      "failed": "Permissions weren't saved. Try again.",
+      "remove": "Remove from family"
+    },
+    "remove": {
+      "title": "Remove {name} from your family?",
+      "body": "You both stop seeing anything the other one shared. To link again, one of you has to send a new invitation.",
+      "confirm": "Remove",
+      "done": "{name} is not in your family anymore.",
+      "failed": "That didn't work. Try again."
+    },
+    "risks": {
+      "title": "Family health risks",
+      "body": "Based on what you added and what your relatives share with you. This is not a diagnosis. Talk about it with your doctor.",
+      "empty": "Nothing found so far. Add the illnesses of your parents, brothers and sisters.",
+      "isOwn": "In your file too",
+      "conditions": {
+        "heartDisease": "Heart disease",
+        "breastCancer": "Breast cancer",
+        "colonCancer": "Colon cancer",
+        "diabetes": "Diabetes",
+        "highBloodPressure": "High blood pressure",
+        "highCholesterol": "High cholesterol",
+        "thalassemia": "Thalassemia",
+        "mediterraneanFever": "Familial Mediterranean fever",
+        "glaucoma": "Glaucoma"
+      },
+      "advice": {
+        "heartDisease": "Ask about a heart check",
+        "breastCancer": "Ask about screening",
+        "colonCancer": "Ask about screening",
+        "diabetes": "Ask about a sugar test",
+        "highBloodPressure": "Measure your pressure",
+        "highCholesterol": "Ask about a cholesterol test",
+        "thalassemia": "Ask about a blood test",
+        "mediterraneanFever": "Tell your doctor",
+        "glaucoma": "Ask about an eye check"
+      }
+    },
+    "history": {
+      "title": "Family history",
+      "body": "Illnesses of relatives who are not on Atmen. Only you can see this.",
+      "empty": "Nothing added yet.",
+      "add": "Add an illness",
+      "formTitle": "Add an illness in the family",
+      "relationship": "Who has it?",
+      "condition": "Illness",
+      "conditionHint": "For example: diabetes, heart disease",
+      "conditionError": "Write this in up to 200 letters.",
+      "notes": "Notes (optional)",
+      "notesHint": "For example: since the age of 48",
+      "notesError": "Use up to 500 letters.",
+      "save": "Save",
+      "saved": "Saved in your family history.",
+      "failed": "It wasn't saved. Try again.",
+      "remove": "Delete {condition}",
+      "removeTitle": "Delete {condition} from your family history?",
+      "removeBody": "You can't undo this.",
+      "confirm": "Delete",
+      "removed": "Deleted from your family history.",
+      "removeFailed": "It wasn't deleted. Try again."
+    },
+    "private": {
+      "title": "Private records",
+      "body": "Mental health and private records are never shown to family members, even caregivers."
+    },
+    "file": {
+      "back": "Back to family",
+      "eyebrow": "Family file",
+      "title": "{name}'s file",
+      "manage": "You manage this file. Everything you add is saved for {name}, not for you.",
+      "view": "{name} shares these parts of their file with you. You can only read them.",
+      "hidden": "Private records are not shown here.",
+      "notFound": "This file is not open to you",
+      "notFoundBody": "It may not be shared with you anymore.",
+      "card": "Emergency card",
+      "noCard": "There is no emergency card yet."
+    }
   }
 }

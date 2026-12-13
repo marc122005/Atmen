@@ -18,7 +18,7 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
-const emailSchema = z.string().trim().pipe(z.email());
+export const emailSchema = z.string().trim().pipe(z.email());
 const newPasswordSchema = z
   .string()
   .min(MIN_PASSWORD_LENGTH)

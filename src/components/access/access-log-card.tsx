@@ -95,12 +95,16 @@ function LogText({ entry }: { entry: Entry }) {
 
   const getActor = () => {
     if (doctorName) return tRecords("doctor", { name: doctorName });
+    if (entry.relativeName) return entry.relativeName;
     if (actorRole === "ADMIN") return t("log.team");
     if (actorRole === "CLINIC_OWNER" || actorRole === "CLINIC_STAFF")
       return t("log.clinic");
     return t("log.someone");
   };
   const getKey = () => {
+    if (entry.isFamilyLink && action === "CONSENT_GRANTED")
+      return scopes.length ? "familyAllowed" : "familyCard";
+    if (entry.isFamilyLink && !entry.isOwn) return "familyLeft";
     if (entry.isRefused)
       return entry.isEmergencyCard ? "refusedCard" : "refused";
     if (entry.isEmergencyCard && action === "RECORD_VIEWED")
@@ -112,10 +116,12 @@ function LogText({ entry }: { entry: Entry }) {
   return t.rich(`log.${getKey()}`, {
     who: (chunks) => <bdi className="font-bold">{chunks}</bdi>,
     actor: getActor(),
-    grantee: getName({
-      doctor: grantee?.doctor ?? null,
-      clinic: grantee?.clinic ?? null,
-    }),
+    grantee:
+      entry.familyGrantee ??
+      getName({
+        doctor: grantee?.doctor ?? null,
+        clinic: grantee?.clinic ?? null,
+      }),
     what: scopes.length
       ? format.list(scopes.map((scope) => t(`log.what.${scope}`)))
       : t("log.file"),

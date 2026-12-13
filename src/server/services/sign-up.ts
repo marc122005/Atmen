@@ -58,7 +58,7 @@ export const getSex = (nationalId: string) =>
   Number(nationalId[12]) % 2 === 1 ? "MALE" : "FEMALE";
 
 /** Random, because a counter would show how many patients there are. */
-const createMrn = () =>
+export const createMrn = () =>
   `MRN-${toCairo(new Date()).date.slice(0, 4)}-${String(randomInt(10 ** 8)).padStart(8, "0")}`;
 
 async function createPatient(

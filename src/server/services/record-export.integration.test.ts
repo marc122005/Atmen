@@ -7,9 +7,9 @@ import * as pdf from "~/server/pdf/records";
 import { setupTestDatabase } from "~/server/test/database";
 import { createTestPatient } from "~/server/test/people";
 
-import { addOwnRecord } from "./medical-record";
-import { correctOwnRecord } from "./record-correction";
-import { exportOwnRecords } from "./record-export";
+import { addRecord } from "./medical-record";
+import { correctRecord } from "./record-correction";
+import { exportRecords } from "./record-export";
 
 setupTestDatabase();
 afterEach(() => vi.restoreAllMocks());
@@ -31,16 +31,18 @@ const note = (title: string) =>
 describe("exporting (PRIV-07)", () => {
   it("has the patient's own current records, and is in the audit log", async () => {
     const other = await createTestPatient("other");
-    await addOwnRecord(other.actor, note("Other"));
-    const { id: recordId } = await addOwnRecord(patient.actor, note("Old"));
-    const { id } = await correctOwnRecord(patient.actor, {
+    await addRecord(other.actor, { record: note("Other") });
+    const { id: recordId } = await addRecord(patient.actor, {
+      record: note("Old"),
+    });
+    const { id } = await correctRecord(patient.actor, {
       recordId,
       reason: "Typo",
       record: note("New"),
     });
     const render = vi.spyOn(pdf, "renderRecordsPdf");
     for (const locale of ["ar", "en"] as const) {
-      const file = await exportOwnRecords(patient.actor, locale);
+      const file = await exportRecords(patient.actor, { locale });
       const content = Buffer.from(file.pdf, "base64");
       expect(content.subarray(0, 5).toString()).toBe("%PDF-");
     }
@@ -62,10 +64,10 @@ describe("exporting (PRIV-07)", () => {
   });
 
   it("works without records, and never without the audit log", async () => {
-    await exportOwnRecords(patient.actor, "ar");
+    await exportRecords(patient.actor, { locale: "ar" });
     vi.spyOn(audit, "writeAudit").mockRejectedValueOnce(new Error("failed"));
-    await expect(exportOwnRecords(patient.actor, "ar")).rejects.toThrow(
-      "failed",
-    );
+    await expect(
+      exportRecords(patient.actor, { locale: "ar" }),
+    ).rejects.toThrow("failed");
   });
 });

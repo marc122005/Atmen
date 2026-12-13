@@ -174,8 +174,8 @@ export async function listAccessLog(
   });
   const entries = rows.slice(0, limit);
 
-  const [doctors, consents] = await Promise.all([
-    // Only doctors are named. Anyone else has a right to privacy too, such as another patient.
+  const [doctors, consents, relatives] = await Promise.all([
+    // Doctors and family are named. Anyone else has a right to privacy too, such as another patient.
     db.user.findMany({
       where: {
         id: {
@@ -197,7 +197,17 @@ export async function listAccessLog(
       },
       select: { id: true, ...GRANTEE },
     }),
+    // Also the ones who are not linked any more: the patient knew them.
+    db.familyLink.findMany({
+      where: { patientId },
+      select: {
+        id: true,
+        relative: { select: { userId: true, fullName: true } },
+      },
+    }),
   ]);
+  const findRelative = (isThem: (row: (typeof relatives)[number]) => boolean) =>
+    relatives.find(isThem)?.relative.fullName ?? null;
 
   return {
     items: entries.map(
@@ -214,6 +224,11 @@ export async function listAccessLog(
           ),
           isOwn: by === actorUserId,
           doctorName: doctors.find(({ id }) => id === by)?.name ?? null,
+          /** Someone in the family who did this. */
+          relativeName: findRelative(({ relative }) => relative.userId === by),
+          isFamilyLink: entry.resourceType === "family_link",
+          /** The relative whose access it is about. */
+          familyGrantee: findRelative(({ id }) => id === resourceId),
           /** Whose access it is about. */
           grantee: consent ? toGrantee(consent) : null,
           scopes: scopes ?? [],

@@ -16,6 +16,7 @@ import {
 import { SignOutButton } from "~/components/portal/sign-out-button";
 import { Button } from "~/components/ui/button";
 import { SESSION_IDLE_SECONDS } from "~/lib/constants";
+import { getInitials } from "~/lib/initials";
 import { type Portal, PORTALS } from "~/lib/portals";
 import type { requirePortal } from "~/server/lib/portal-access";
 import { getPortalIdentity } from "~/server/services/portal-identity";
@@ -187,11 +188,3 @@ function useIdentityText(
     detail: parts.filter(Boolean).join(" · "),
   };
 }
-
-/** The invisible character between them keeps two Arabic letters from joining into one shape. */
-const getInitials = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join("‌");

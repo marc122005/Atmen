@@ -16,7 +16,7 @@ import {
   saveOwnCard,
   startPrinting,
 } from "./emergency-card";
-import { addOwnRecord } from "./medical-record";
+import { addRecord } from "./medical-record";
 
 setupTestDatabase();
 afterEach(() => vi.restoreAllMocks());
@@ -39,9 +39,8 @@ beforeEach(async () => {
 });
 
 const addAllergy = (title: string, severity: AllergySeverity) =>
-  addOwnRecord(
-    patient.actor,
-    newRecordSchema.parse({
+  addRecord(patient.actor, {
+    record: newRecordSchema.parse({
       type: "ALLERGY",
       title,
       date: "2026-03-10",
@@ -51,11 +50,10 @@ const addAllergy = (title: string, severity: AllergySeverity) =>
       severity,
       reaction: "",
     }),
-  );
+  });
 const addMedicine = (title: string, isActive = true) =>
-  addOwnRecord(
-    patient.actor,
-    newRecordSchema.parse({
+  addRecord(patient.actor, {
+    record: newRecordSchema.parse({
       type: "MEDICATION",
       title,
       date: "2026-03-10",
@@ -65,7 +63,7 @@ const addMedicine = (title: string, isActive = true) =>
       frequency: "nightly",
       isActive,
     }),
-  );
+  });
 const getCardLog = () =>
   db.auditLog.findMany({
     where: { resourceType: "emergency_card" },

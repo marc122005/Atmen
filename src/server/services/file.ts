@@ -296,7 +296,7 @@ export async function getViewUrl(actor: Actor, fileId: string) {
       patient: { select: { userId: true } },
       records: {
         where: { record: { deletedAt: null } },
-        select: { record: { select: { scope: true } } },
+        select: { record: { select: { id: true, scope: true } } },
       },
     },
   });
@@ -313,13 +313,19 @@ export async function getViewUrl(actor: Actor, fileId: string) {
   // A patient's file is theirs, also when someone else uploaded it.
   const ownerId = file.patientId ? file.patient?.userId : file.ownerUserId;
   if (ownerId !== actor.actorUserId) {
-    const scopes = new Set(file.records.map(({ record }) => record.scope));
-    if (!file.patientId || scopes.size === 0) {
+    if (!file.patientId || file.records.length === 0) {
       await writeAudit({ ...entry, metadata: { allowed: false } });
       throw notFound();
     }
-    for (const scope of scopes)
-      await assertConsent({ actor, patientId: file.patientId, scope });
+    const { patientId } = file;
+    // For each record, because a relative can't see the private ones.
+    for (const { record } of file.records)
+      await assertConsent({
+        actor,
+        patientId,
+        scope: record.scope,
+        recordId: record.id,
+      });
   }
   // Before the link is made, so there is never one that is not in the log.
   await writeAudit({ ...entry, metadata: { allowed: true } });
