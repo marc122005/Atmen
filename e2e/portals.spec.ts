@@ -100,6 +100,38 @@ test("nobody gets in without signing in, or after signing out", async ({
   await page.waitForURL("/sign-in");
 });
 
+test("signing out never says that someone was away", async ({ page }) => {
+  await signInTo(page, "patient");
+  // The page asks about the session as it opens, and only hears back once the session is gone.
+  let endSession: () => void = () => undefined;
+  const isEnded = new Promise<void>((resolve) => (endSession = resolve));
+  await page.route("**/api/auth/get-session", async (route) => {
+    await isEnded;
+    await route.continue();
+  });
+  await page.route(
+    "**/api/auth/sign-out",
+    async (route) => {
+      const response = await route.fetch();
+      const isAnswered = page.waitForResponse("**/api/auth/get-session");
+      endSession();
+      await isAnswered;
+      // Time for the page to act on that answer, as it would on a slow connection.
+      await page.waitForTimeout(500);
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  const isAsked = page.waitForRequest("**/api/auth/get-session");
+  await page.goto("/patient");
+  await isAsked;
+  await press(page, portalTexts().signOut);
+  await page.waitForURL(/\/sign-in/);
+  await expect(field(page, "email")).toBeVisible();
+  await expect(page).toHaveURL("/sign-in");
+  await expect(page.getByText(texts().signIn.sessionExpired)).toBeHidden();
+});
+
 test("a new doctor sets up two-step sign-in, then only sees the review page", async ({
   page,
 }) => {

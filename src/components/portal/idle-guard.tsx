@@ -14,7 +14,7 @@ import {
 } from "~/components/ui/alert-dialog";
 import { authClient } from "~/lib/auth-client";
 import { createIdleTimer } from "~/lib/idle-timer";
-import { ROUTES } from "~/lib/routes";
+import { leaveExpiredSession } from "~/lib/sign-out";
 
 const ACTIVITY = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
 /** Only a time. It lets open tabs know that another one is being used. */
@@ -39,7 +39,7 @@ export function IdleGuard({ idleSeconds }: { idleSeconds: number }) {
         set: (time) => localStorage.setItem(STORAGE_KEY, String(time)),
       },
       onWarning: setIsWarning,
-      onEnd: () => void leave(),
+      onEnd: () => void leaveExpiredSession(),
     });
     timer.current = created;
     const { touch, stop } = created;
@@ -72,10 +72,4 @@ export function IdleGuard({ idleSeconds }: { idleSeconds: number }) {
       </AlertDialogContent>
     </AlertDialog>
   );
-}
-
-async function leave() {
-  // The page goes away even without a connection: someone else may be looking at the screen.
-  await authClient.signOut().catch(() => null);
-  window.location.assign(ROUTES.sessionExpired);
 }
