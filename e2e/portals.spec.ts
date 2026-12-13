@@ -20,7 +20,9 @@ import { db } from "./database";
 
 setUpAccounts();
 
-const portalTexts = () => (test.info().project.name === "ar" ? ar : en).portals;
+const messages = () => (test.info().project.name === "ar" ? ar : en);
+const portalTexts = () => messages().portals;
+const settingsTexts = () => messages().settings;
 
 const ROLE_OF = {
   patient: "PATIENT",
@@ -47,6 +49,9 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
     await signInTo(page, portal);
     const t = portalTexts();
     const names: Record<string, string> = t[portal];
+    // Screens that are built have their own heading.
+    const headings: Record<string, string> =
+      portal === "patient" ? { settings: settingsTexts().title } : {};
     const sidebar = page.getByRole("navigation", { name: t.menu });
 
     await page.goto("/start");
@@ -57,7 +62,11 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
         .click();
       await page.waitForURL(path);
       await expect(
-        page.getByRole("heading", { level: 1, name: names[key], exact: true }),
+        page.getByRole("heading", {
+          level: 1,
+          name: headings[key] ?? names[key],
+          exact: true,
+        }),
       ).toBeVisible();
       await expect(sidebar.locator("[aria-current=page]")).toHaveText(
         names[key]!,

@@ -1,11 +1,7 @@
 "use client";
 
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import {
-  createTRPCClient,
-  httpBatchStreamLink,
-  loggerLink,
-} from "@trpc/client";
+import { createTRPCClient, httpBatchStreamLink } from "@trpc/client";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { createTRPCContext } from "@trpc/tanstack-react-query";
 import { useState } from "react";
@@ -35,11 +31,9 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
 
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
+      // No loggerLink, not even in development: it prints inputs, such as a national ID, and Next.js
+      // copies the browser's console to the server's log (PRIV-04).
       links: [
-        loggerLink({
-          // Development only: procedure inputs may contain patient data (PRIV-04).
-          enabled: () => process.env.NODE_ENV === "development",
-        }),
         httpBatchStreamLink({
           transformer: SuperJSON,
           url: getBaseUrl() + "/api/trpc",

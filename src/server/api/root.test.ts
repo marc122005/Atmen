@@ -7,6 +7,7 @@ import { appRouter } from "./root";
 vi.mock("~/server/auth", () => ({ auth: {} }));
 vi.mock("~/server/lib/clinic-db", () => ({}));
 vi.mock("~/server/services/file", () => ({}));
+vi.mock("~/server/services/patient-profile", () => ({}));
 vi.mock("~/server/db", () => ({ db: {} }));
 
 const FROM_SESSION = ["userId", "clinicId", "role"];

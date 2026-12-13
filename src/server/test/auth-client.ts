@@ -32,10 +32,15 @@ export function createBrowser(headers: Record<string, string> = {}) {
       else cookies.set(name, pair.slice(separator + 1));
     }
     const text = await response.text();
+    // A path that is turned off answers "Not Found", as plain text.
+    const isJson = /^[[{]/.test(text);
     return {
       status: response.status,
       setCookies: response.headers.getSetCookie(),
-      body: (text ? JSON.parse(text) : null) as Record<string, unknown> | null,
+      body: (isJson ? JSON.parse(text) : null) as Record<
+        string,
+        unknown
+      > | null,
     };
   }
 

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { PatientIdentity } from "~/schemas/patient";
 import { db } from "~/server/db";
+import type { Transaction } from "~/server/lib/audit";
 import { blindIndex, decrypt, encrypt } from "~/server/lib/encryption";
 
 /**
@@ -13,8 +14,9 @@ import { blindIndex, decrypt, encrypt } from "~/server/lib/encryption";
 export async function savePatientIdentity(
   patientId: string,
   { nationalId, phone }: PatientIdentity,
+  tx: Transaction = db,
 ) {
-  await db.patient.update({
+  await tx.patient.update({
     where: { id: patientId },
     data: {
       ...(nationalId && {

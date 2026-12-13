@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import type { Locale } from "~/i18n/config";
 import { LOCALE_COOKIE } from "~/i18n/config";
 import { localeSchema } from "~/schemas/locale";
+import { getSession } from "~/server/lib/session";
+import { saveLocale } from "~/server/services/account-settings";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
@@ -21,4 +23,7 @@ export async function setLocale(locale: Locale) {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
   });
+  // Emails are sent in the language of the account.
+  const session = await getSession();
+  if (session) await saveLocale(session.user.id, parsed.data);
 }
