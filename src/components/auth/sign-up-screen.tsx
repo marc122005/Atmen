@@ -7,7 +7,8 @@ import { useState } from "react";
 import { CheckEmail } from "~/components/auth/check-email";
 import { RoleCards } from "~/components/auth/role-cards";
 import { SignUpForm } from "~/components/auth/sign-up-form";
-import type { Area, Choice } from "~/components/auth/sign-up-fields";
+import type { Choice } from "~/components/auth/sign-up-fields";
+import type { AreaChoice } from "~/components/forms/area-field";
 import type { AccountType } from "~/schemas/auth";
 
 export function SignUpScreen({
@@ -15,7 +16,7 @@ export function SignUpScreen({
   areas,
 }: {
   specialties: Choice[];
-  areas: Area[];
+  areas: AreaChoice[];
 }) {
   const t = useTranslations("auth.signUp");
   const [accountType, setAccountType] = useState<AccountType>("PATIENT");

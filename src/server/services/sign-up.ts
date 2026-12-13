@@ -3,7 +3,7 @@ import "server-only";
 import { randomInt } from "node:crypto";
 
 import { toCairo } from "~/lib/time";
-import type { SignUp } from "~/schemas/auth";
+import type { ClinicDetails, SignUp } from "~/schemas/auth";
 import { db } from "~/server/db";
 import type { Transaction } from "~/server/lib/audit";
 import { blindIndex, decrypt, encrypt } from "~/server/lib/encryption";
@@ -12,7 +12,6 @@ import { isLicenseUsable, saveLicense } from "~/server/services/file";
 import { Prisma } from "../../../generated/prisma/client";
 
 type Doctor = Extract<SignUp, { accountType: "DOCTOR" }>;
-type Clinic = Extract<SignUp, { accountType: "CLINIC" }>;
 type Patient = Extract<SignUp, { accountType: "PATIENT" }>;
 
 export type SignUpProblem =
@@ -23,23 +22,32 @@ export async function findSignUpProblem(
   signUp: SignUp,
 ): Promise<SignUpProblem | null> {
   if (signUp.accountType === "PATIENT") return null;
-  const { licenseNumber } = signUp;
-  const [place, taken] =
-    signUp.accountType === "DOCTOR"
-      ? await Promise.all([
-          db.specialty.count({ where: { id: signUp.specialtyId } }),
-          db.doctor.count({ where: { licenseNumber } }),
-        ])
-      : await Promise.all([
-          db.area.count({ where: { id: signUp.areaId } }),
-          db.clinic.count({ where: { licenseNumber } }),
-        ]);
-  if (!place) return "INVALID_SIGN_UP";
-  if (taken) return "LICENSE_TAKEN";
-  return (await isLicenseUsable(signUp.licenseFile))
-    ? null
-    : "LICENSE_FILE_EXPIRED";
+  if (signUp.accountType === "CLINIC") return findClinicProblem(signUp);
+  const { licenseNumber, licenseFile, specialtyId } = signUp;
+  const [specialty, taken] = await Promise.all([
+    db.specialty.count({ where: { id: specialtyId } }),
+    db.doctor.count({ where: { licenseNumber } }),
+  ]);
+  if (!specialty) return "INVALID_SIGN_UP";
+  return taken ? "LICENSE_TAKEN" : findFileProblem(licenseFile);
 }
+
+/** The same for a clinic, also when a doctor registers their own. */
+export async function findClinicProblem({
+  licenseNumber,
+  licenseFile,
+  areaId,
+}: ClinicDetails): Promise<SignUpProblem | null> {
+  const [area, taken] = await Promise.all([
+    db.area.count({ where: { id: areaId } }),
+    db.clinic.count({ where: { licenseNumber } }),
+  ]);
+  if (!area) return "INVALID_SIGN_UP";
+  return taken ? "LICENSE_TAKEN" : findFileProblem(licenseFile);
+}
+
+const findFileProblem = async (licenseFile: string) =>
+  (await isLicenseUsable(licenseFile)) ? null : "LICENSE_FILE_EXPIRED";
 
 /** Saves what a new user told us about themselves, in the transaction that creates the user. */
 export async function createProfile(
@@ -102,7 +110,8 @@ async function createDoctor(
   });
 }
 
-async function createClinic(
+/** A clinic that waits for its license to be checked. `userId` becomes its owner. */
+export async function createClinic(
   tx: Transaction,
   userId: string,
   {
@@ -112,7 +121,7 @@ async function createClinic(
     licenseFile,
     areaId,
     addressLine,
-  }: Clinic,
+  }: ClinicDetails,
 ) {
   const area = await tx.area.findUniqueOrThrow({
     where: { id: areaId },

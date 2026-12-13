@@ -8,7 +8,6 @@ import type { z } from "zod";
 
 import { AuthAlert } from "~/components/auth/auth-alert";
 import {
-  type Area,
   type Choice,
   ClinicFields,
   DoctorFields,
@@ -17,6 +16,7 @@ import {
 import { StepIndicator } from "~/components/auth/step-indicator";
 import { useAuthError } from "~/components/auth/use-auth-error";
 import { FieldError } from "~/components/forms/form-field";
+import type { AreaChoice } from "~/components/forms/area-field";
 import { SubmitButton } from "~/components/forms/submit-button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { authClient } from "~/lib/auth-client";
@@ -48,7 +48,7 @@ export function SignUpForm({
 }: {
   accountType: AccountType;
   specialties: Choice[];
-  areas: Area[];
+  areas: AreaChoice[];
   onSent: (email: string) => void;
 }) {
   const t = useTranslations("auth");

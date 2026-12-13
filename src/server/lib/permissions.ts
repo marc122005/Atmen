@@ -26,6 +26,7 @@ const PERMISSIONS = {
     "records:correct",
     "consents:request",
     "break-glass:open",
+    "doctor-profile:manage",
   ],
   CLINIC_OWNER: ["members:manage", "patients:check-in"],
   CLINIC_STAFF: ["patients:check-in"],

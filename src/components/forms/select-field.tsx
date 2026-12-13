@@ -28,6 +28,7 @@ export function SelectField<T extends FieldValues, Output>({
   error: string;
   choices: (readonly [value: string, label: React.ReactNode])[];
   nothing?: string;
+  className?: string;
 }) {
   const t = useTranslations("records.form");
   const dir = TEXT_DIRECTION[useLocale()];

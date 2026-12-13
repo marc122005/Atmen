@@ -198,8 +198,10 @@ test("notifications and language are remembered", async ({ page }) => {
     name: t.notifications.APPOINTMENT.title,
   });
   await expect(visits).toBeChecked();
+  // A switch is only off for a moment while it saves, so this waits for the answer instead.
+  const saved = page.waitForResponse(/notification\.setPreference/);
   await visits.click();
-  await expect(visits).toBeEnabled();
+  await saved;
   await page.reload();
   await expect(visits).not.toBeChecked();
   for (const title of [t.notifications.medicine.title, t.privacy.ai.title])

@@ -68,6 +68,15 @@ export const nextDate = (date: string) =>
     .toISOString()
     .slice(0, 10);
 
+/**
+ * "17:00" as Prisma wants it for a column with only a time, and back. It has no day and no time zone, so
+ * UTC only keeps the digits the same (TIME-07).
+ */
+export const toTimeColumn = (time: string) =>
+  new Date(`1970-01-01T${time}:00Z`);
+export const fromTimeColumn = (value: Date) =>
+  value.toISOString().slice(11, 16);
+
 /** In full years, on the calendar in Cairo. `birthDate` is a date without a time, so it is in UTC. */
 export function getAge(birthDate: Date, now: Date) {
   const born = birthDate.toISOString().slice(0, 10);

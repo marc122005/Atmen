@@ -484,7 +484,8 @@
       "title": "Security",
       "twoStep": {
         "title": "Two-step verification",
-        "detail": "A code from your authenticator app when you sign in"
+        "detail": "A code from your authenticator app when you sign in",
+        "required": "A code from your authenticator app. Doctors always need it."
       },
       "turnOff": {
         "title": "Turn off two-step verification?",
@@ -551,6 +552,32 @@
       "usage": {
         "title": "Help improve Atmen",
         "detail": "Share anonymous usage data"
+      }
+    },
+    "doctorNotifications": {
+      "APPOINTMENT": {
+        "title": "Bookings",
+        "detail": "New requests, and changes to your visits"
+      },
+      "CONSENT": {
+        "title": "Access to patients' files",
+        "detail": "When a patient answers, or access ends soon"
+      },
+      "PAYMENT": {
+        "title": "Payments",
+        "detail": "Invoices and receipts"
+      },
+      "AI": {
+        "title": "Atmen AI",
+        "detail": "When an answer is ready"
+      },
+      "SYSTEM": {
+        "title": "News from Atmen",
+        "detail": "Changes to the app and the service"
+      },
+      "urgent": {
+        "title": "Urgent requests only at night",
+        "detail": "10 PM to 7 AM"
       }
     }
   },
@@ -1194,6 +1221,116 @@
       "title": "Ask Atmen AI",
       "body": "Soon you can ask questions about your own records. It is not a diagnosis.",
       "ask": "Ask a question"
+    }
+  },
+  "doctorProfile": {
+    "eyebrow": "Profile & settings",
+    "title": "Your doctor profile",
+    "subtitle": "This is what patients see when they book you.",
+    "save": "Save",
+    "failed": "Your changes weren't saved. Try again.",
+    "cancel": "Cancel",
+    "about": {
+      "title": "About you",
+      "verified": "License {number} verified",
+      "years": "{count, plural, one {# year of experience} other {# years of experience}}",
+      "professionalTitle": "Title",
+      "titleHint": "Such as: Consultant cardiologist",
+      "titleError": "Use up to 100 characters.",
+      "yearsLabel": "Years of experience",
+      "yearsError": "Enter a number up to 70.",
+      "specialty": "Specialty",
+      "specialtyError": "Choose your specialty.",
+      "other": "Second specialty",
+      "otherError": "Choose a different specialty.",
+      "none": "None",
+      "bioAr": "Short bio in Arabic",
+      "bioEn": "Short bio in English",
+      "bioError": "Use up to 1000 characters.",
+      "save": "Save profile",
+      "saved": "Your profile is saved."
+    },
+    "fees": {
+      "title": "Fees",
+      "inClinic": "In clinic (EGP)",
+      "video": "Video (EGP)",
+      "error": "Enter an amount in pounds, such as 550.",
+      "videoError": "Enter what a video visit costs.",
+      "accepts": "Accept video visits",
+      "acceptsHint": "Patients can book online calls",
+      "save": "Save fees",
+      "saved": "Your fees are saved."
+    },
+    "work": {
+      "title": "Where you work",
+      "empty": "You are not in a clinic yet. Add your own, or wait for an invitation from a clinic.",
+      "owner": "Your clinic",
+      "linked": "Linked",
+      "pending": "License being checked",
+      "rejected": "License not approved",
+      "add": "Add your own clinic",
+      "formTitle": "Your own clinic",
+      "formBody": "We check the clinic's license before patients can find it.",
+      "submit": "Add the clinic",
+      "added": "Your clinic is added. We are checking its license.",
+      "problems": {
+        "LICENSE_TAKEN": "This license number is already used.",
+        "LICENSE_FILE_EXPIRED": "The license file is too old. Upload it again.",
+        "ALREADY_OWNER": "You already have a clinic.",
+        "failed": "The clinic wasn't added. Try again."
+      }
+    },
+    "hours": {
+      "title": "Working hours",
+      "body": "Every week, on Egypt's time.",
+      "length": "Visit length",
+      "lengthError": "Choose the visit length.",
+      "buffer": "Break after each visit",
+      "bufferError": "Choose the break.",
+      "minutes": "{count} minutes",
+      "noBuffer": "No break",
+      "day": "Day",
+      "from": "From",
+      "to": "To",
+      "where": "Where",
+      "video": "Video visits",
+      "add": "Add hours",
+      "remove": "Remove {day}",
+      "row": "{day}, line {number}",
+      "empty": "No hours yet, so patients can't book you.",
+      "orderError": "The end has to be after the start.",
+      "overlapError": "You already have hours at that time.",
+      "placeError": "Choose where.",
+      "needsPlace": "Add a clinic or accept video visits first, so patients know where to go.",
+      "midnight": "For work past midnight, end at 12:00 AM and add a line for the next day.",
+      "save": "Save hours",
+      "saved": "Your working hours are saved. Visits that are already booked don't change."
+    },
+    "exceptions": {
+      "title": "Days off and extra hours",
+      "empty": "Nothing planned. Your week stays the same.",
+      "addOff": "Add days off",
+      "addExtra": "Add extra hours",
+      "off": "Day off",
+      "extra": "Extra hours",
+      "offTitle": "Days off",
+      "offBody": "Patients can't book you on these days.",
+      "extraTitle": "Extra hours",
+      "extraBody": "One day with more time than usual.",
+      "firstDay": "First day",
+      "lastDay": "Last day",
+      "date": "Day",
+      "dateError": "Choose a day from today, up to a year from now.",
+      "lastError": "The last day can't be before the first.",
+      "reason": "Reason, only for you",
+      "reasonError": "Use up to 200 characters.",
+      "save": "Save",
+      "saved": "Saved.",
+      "booked": "{count, plural, one {Saved. You still have # visit booked in that time.} other {Saved. You still have # visits booked in that time.}}",
+      "remove": "Remove {what}",
+      "removed": "Removed.",
+      "range": "{from} to {to}",
+      "failed": "That didn't work. Try again."
     }
   }
 }

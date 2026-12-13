@@ -60,7 +60,9 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
             emergencyCard: messages().emergencyCard.title,
             family: messages().family.title,
           }
-        : {};
+        : portal === "doctor"
+          ? { settings: messages().doctorProfile.title }
+          : {};
     const sidebar = page.getByRole("navigation", { name: t.menu });
 
     await page.goto("/start");

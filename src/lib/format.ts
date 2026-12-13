@@ -79,6 +79,14 @@ export const formatDay = (date: Date, locale: Locale) =>
     month: "long",
   });
 
+/** "Monday", for 0 (Sunday) to 6 (Saturday). */
+export const formatWeekday = (weekday: number, locale: Locale) =>
+  // 4 January 2026 was a Sunday.
+  new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2026, 0, 4 + weekday)));
+
 /** "November 2026" */
 export const formatMonth = (date: Date, locale: Locale) =>
   formatInCairo(date, locale, { month: "long", year: "numeric" });

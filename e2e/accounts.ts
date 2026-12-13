@@ -157,3 +157,31 @@ export function createCode(key: string) {
   const value = hash.readUInt32BE(hash.at(-1)! & 15) & 0x7fffffff;
   return String(value % 1_000_000).padStart(6, "0");
 }
+
+/** An approved doctor with two-step verification, signed in. */
+export async function makeDoctor(page: Page) {
+  const t = texts();
+  const email = await startSignUp(page, "DOCTOR");
+  await field(page, "specialtyId").click();
+  await page.getByRole("option").first().click();
+  await addLicense(page);
+  const { id, doctor } = await finishSignUp(page, email);
+  await db.user.update({
+    where: { id },
+    data: { emailVerified: true, status: "APPROVED" },
+  });
+  await db.doctor.update({
+    where: { id: doctor!.id },
+    data: { verificationStatus: "APPROVED" },
+  });
+  await signIn(page, email);
+  await page.waitForURL("/two-step/setup");
+  await field(page, "password").fill(PASSWORD);
+  await press(page, t.setup.continue);
+  const key = await page.locator("code").innerText();
+  await page.getByLabel(t.fields.code.label).fill(createCode(key));
+  await press(page, t.setup.turnOn);
+  await press(page, t.setup.finish);
+  await page.waitForURL("/doctor");
+  return { email, key, userId: id, doctorId: doctor!.id };
+}
