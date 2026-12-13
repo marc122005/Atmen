@@ -80,3 +80,24 @@ export const recordListSchema = pageSchema.extend({
 export type RecordListInput = z.infer<typeof recordListSchema>;
 
 export const recordIdSchema = z.object({ recordId: z.uuid() });
+
+export const correctionReasonSchema = z.string().trim().min(1).max(500);
+
+/** A patient asks the doctor who wrote a record to correct it. */
+export const correctionRequestSchema = recordIdSchema.extend({
+  reason: correctionReasonSchema,
+});
+export type CorrectionRequest = z.infer<typeof correctionRequestSchema>;
+
+/** The whole record as it should be. It becomes a new version (DATA-06). */
+export const correctionSchema = correctionRequestSchema.extend({
+  record: newRecordSchema,
+});
+export type Correction = z.infer<typeof correctionSchema>;
+
+export const correctionAnswerSchema = z.object({
+  requestId: z.uuid(),
+  /** The corrected record, or null to refuse. */
+  record: newRecordSchema.nullable(),
+});
+export type CorrectionAnswer = z.infer<typeof correctionAnswerSchema>;

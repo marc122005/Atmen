@@ -9,6 +9,8 @@ vi.mock("~/server/lib/clinic-db", () => ({}));
 vi.mock("~/server/services/file", () => ({}));
 vi.mock("~/server/services/medical-record", () => ({}));
 vi.mock("~/server/services/patient-profile", () => ({}));
+vi.mock("~/server/services/record-correction", () => ({}));
+vi.mock("~/server/services/record-export", () => ({}));
 vi.mock("~/server/db", () => ({ db: {} }));
 
 const FROM_SESSION = ["userId", "clinicId", "role"];

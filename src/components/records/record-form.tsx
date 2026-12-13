@@ -4,8 +4,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
-import { type Control, Controller, useForm } from "react-hook-form";
-import type { z } from "zod";
+import {
+  type Control,
+  Controller,
+  type FieldPath,
+  type FieldValues,
+  useForm,
+} from "react-hook-form";
+import { z } from "zod";
 
 import { AuthAlert } from "~/components/auth/auth-alert";
 import { FormField, TextField } from "~/components/forms/form-field";
@@ -25,7 +31,12 @@ import { Textarea } from "~/components/ui/textarea";
 import { TEXT_DIRECTION } from "~/i18n/config";
 import { toCairo } from "~/lib/time";
 import type { FileKind } from "~/schemas/file";
-import { type NewRecord, newRecordSchema } from "~/schemas/medical-record";
+import {
+  correctionReasonSchema,
+  type NewRecord,
+  newRecordSchema,
+} from "~/schemas/medical-record";
+import type { RecordDetails } from "~/server/services/medical-record";
 import { useTRPC } from "~/trpc/react";
 import {
   AllergyCategory,
@@ -34,8 +45,13 @@ import {
   ImagingModality,
 } from "../../../generated/prisma/enums";
 
-type FormValues = z.input<typeof newRecordSchema>;
-type FormControl = Control<FormValues, unknown, NewRecord>;
+/** The reason is only there for a correction. */
+const formSchema = newRecordSchema.and(
+  z.object({ reason: correctionReasonSchema.optional() }),
+);
+type FormValues = z.input<typeof formSchema>;
+type Output = z.output<typeof formSchema>;
+type FormControl = Control<FormValues, unknown, Output>;
 type NewType = NewRecord["type"];
 
 /** In the order of the plan. "VISIT_NOTE" is called a note here. */
@@ -66,6 +82,25 @@ const EMPTY = {
   isActive: true,
 };
 
+/** The form's values for a record that is there already. */
+const getValues = (record: RecordDetails) => ({
+  title: record.title,
+  details: record.details ?? "",
+  labName: record.labReport?.labName ?? "",
+  modality: record.imagingStudy?.modality,
+  clinicalStatus: record.diagnosis?.clinicalStatus,
+  dose: record.medication?.dose ?? "",
+  frequency: record.medication?.frequency ?? "",
+  isActive: record.medication?.isActive ?? true,
+  category: record.allergy?.category,
+  severity: record.allergy?.severity,
+  reaction: record.allergy?.reaction ?? "",
+  date: toCairo(record.occurredAt).date,
+  fileIds: record.files.map(({ id }) => id),
+  reason: "",
+});
+
+/** In its own panel. */
 export function AddRecord({
   onClose,
   onSaved,
@@ -74,35 +109,64 @@ export function AddRecord({
   onSaved: () => void;
 }) {
   const t = useTranslations("records.form");
+  return (
+    <RecordSheet title={t("title")} description={t("body")} onClose={onClose}>
+      <RecordForm onSaved={onSaved} />
+    </RecordSheet>
+  );
+}
+
+/** Adds a record, or corrects one: that has a reason, and can't become another type. */
+export function RecordForm({
+  corrected,
+  onSaved,
+}: {
+  corrected?: RecordDetails;
+  onSaved: () => void;
+}) {
+  const t = useTranslations("records.form");
+  const tCorrection = useTranslations("records.correction");
+  const tUnnamed = useTranslations("records.details");
   const tTypes = useTranslations("records.types");
   const dir = TEXT_DIRECTION[useLocale()];
   const trpc = useTRPC();
   const typeId = useId();
-  const [type, setType] = useState<NewType>("LAB_REPORT");
+  const [type, setType] = useState<NewType>(corrected?.type ?? "LAB_REPORT");
   const [isUploading, setIsUploading] = useState(false);
   const add = useMutation(trpc.medicalRecord.add.mutationOptions());
+  const correct = useMutation(trpc.medicalRecord.correct.mutationOptions());
   const today = toCairo(new Date()).date;
   const { control, handleSubmit, setValue, clearErrors, formState } = useForm<
     FormValues,
     unknown,
-    NewRecord
+    Output
   >({
-    resolver: zodResolver(newRecordSchema),
-    defaultValues: { ...EMPTY, type, date: today, fileIds: [] },
+    resolver: zodResolver(formSchema),
+    defaultValues: corrected
+      ? { ...getValues(corrected), type }
+      : { ...EMPTY, type, date: today, fileIds: [] },
   });
 
-  const submit = handleSubmit(async (record) => {
+  const submit = handleSubmit(async ({ reason = "", ...record }) => {
     try {
-      await add.mutateAsync(record);
+      if (corrected)
+        await correct.mutateAsync({ recordId: corrected.id, reason, record });
+      else await add.mutateAsync(record);
     } catch {
-      return; // Shown below, from `add.isError`.
+      return; // Shown below, from `isError`.
     }
     onSaved();
   });
 
   return (
-    <RecordSheet title={t("title")} description={t("body")} onClose={onClose}>
-      <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+    <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+      {corrected ? (
+        <ReasonField
+          control={control}
+          name="reason"
+          label={tCorrection("reason")}
+        />
+      ) : (
         <div className="flex flex-col gap-2">
           <Label htmlFor={typeId}>{t("type")}</Label>
           <Select
@@ -126,64 +190,70 @@ export function AddRecord({
             </SelectContent>
           </Select>
         </div>
-        <TextField
-          control={control}
-          name="title"
-          label={t(`name.${type}`)}
-          error={t("nameError")}
-        />
-        <TypeFields type={type} control={control} />
-        <TextField
-          control={control}
-          name="date"
-          type="date"
-          max={today}
-          label={t("date")}
-          error={t("dateError")}
-        />
-        <FormField
-          control={control}
-          name="details"
-          label={t("details")}
-          error={t("detailsError")}
-        >
-          {({ field: { value, ...field }, a11y }) => (
-            <Textarea
-              {...field}
-              {...a11y}
-              value={typeof value === "string" ? value : ""}
-            />
-          )}
-        </FormField>
-        <FormField
-          control={control}
-          name="fileIds"
-          label={t("files")}
-          error={t("filesError")}
-        >
-          {({ field: { onChange }, a11y }) => (
-            <RecordFiles
-              a11y={a11y}
-              kind={FILE_KIND_OF[type] ?? "MEDICAL_DOCUMENT"}
-              onChange={onChange}
-              onBusyChange={setIsUploading}
-            />
-          )}
-        </FormField>
-        {add.isError && <AuthAlert>{t("failed")}</AuthAlert>}
-        {isUploading && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t("waiting")}
-          </p>
+      )}
+      <TextField
+        control={control}
+        name="title"
+        label={t(`name.${type}`)}
+        error={t("nameError")}
+      />
+      <TypeFields type={type} control={control} />
+      <TextField
+        control={control}
+        name="date"
+        type="date"
+        max={today}
+        label={t("date")}
+        error={t("dateError")}
+      />
+      <FormField
+        control={control}
+        name="details"
+        label={t("details")}
+        error={t("detailsError")}
+      >
+        {({ field: { value, ...field }, a11y }) => (
+          <Textarea
+            {...field}
+            {...a11y}
+            value={typeof value === "string" ? value : ""}
+          />
         )}
-        <SubmitButton
-          isSending={formState.isSubmitting}
-          disabled={isUploading || formState.isSubmitting}
-        >
-          {t("save")}
-        </SubmitButton>
-      </form>
-    </RecordSheet>
+      </FormField>
+      <FormField
+        control={control}
+        name="fileIds"
+        label={t("files")}
+        error={t("filesError")}
+      >
+        {({ field: { onChange }, a11y }) => (
+          <RecordFiles
+            a11y={a11y}
+            kind={FILE_KIND_OF[type] ?? "MEDICAL_DOCUMENT"}
+            existing={corrected?.files.map(({ id, originalName }, index) => ({
+              id,
+              name:
+                originalName ?? tUnnamed("unnamedFile", { number: index + 1 }),
+            }))}
+            onChange={onChange}
+            onBusyChange={setIsUploading}
+          />
+        )}
+      </FormField>
+      {add.isError && <AuthAlert>{t("failed")}</AuthAlert>}
+      {correct.isError && <AuthAlert>{tCorrection("failed")}</AuthAlert>}
+      {isUploading && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("waiting")}
+        </p>
+      )}
+      <SubmitButton
+        isSending={formState.isSubmitting}
+        disabled={isUploading || formState.isSubmitting}
+      >
+        {corrected ? tCorrection("save") : t("save")}
+      </SubmitButton>
+    </form>
   );
 }
 
@@ -327,5 +397,29 @@ function TakingNow({ control }: { control: FormControl }) {
         </label>
       )}
     />
+  );
+}
+
+export function ReasonField<T extends FieldValues, Output>({
+  control,
+  name,
+  label,
+}: {
+  control: Control<T, unknown, Output>;
+  name: FieldPath<T>;
+  label: string;
+}) {
+  const t = useTranslations("records.correction");
+  return (
+    <FormField
+      control={control}
+      name={name}
+      label={label}
+      error={t("reasonError")}
+    >
+      {({ field: { value, ...field }, a11y }) => (
+        <Textarea {...field} {...a11y} value={String(value ?? "")} rows={3} />
+      )}
+    </FormField>
   );
 }

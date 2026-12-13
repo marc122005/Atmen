@@ -42,6 +42,14 @@ it("is only for approved patients, each with their own records", async () => {
     title: "Note",
   });
 
+  // Only doctors answer.
+  await expect(
+    api.medicalRecord.answerCorrection({
+      requestId: crypto.randomUUID(),
+      record: null,
+    }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
   const otherApi = await other.call();
   expect((await otherApi.medicalRecord.list({})).items).toEqual([]);
   await expect(otherApi.medicalRecord.get({ recordId })).rejects.toMatchObject({
@@ -58,6 +66,9 @@ it("is only for approved patients, each with their own records", async () => {
       medicalRecord.list({}),
       medicalRecord.get({ recordId }),
       medicalRecord.add(NOTE),
+      medicalRecord.correct({ recordId, reason: "Typo", record: NOTE }),
+      medicalRecord.requestCorrection({ recordId, reason: "Typo" }),
+      medicalRecord.export({ locale: "ar" }),
     ])
       await expect(request).rejects.toMatchObject({ code: "FORBIDDEN" });
   }

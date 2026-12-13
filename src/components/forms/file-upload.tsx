@@ -31,6 +31,8 @@ type FileUploadProps = {
   kind: FileKind;
   /** Empty until a file is uploaded and checked. */
   value: string;
+  /** Of a file that was there before. */
+  fileName?: string;
   /** Gets the file's id. For a license, what the sign-up request needs instead. */
   onChange: (value: string) => void;
   /** So a form can wait until the upload is done. */
@@ -44,6 +46,7 @@ type FileUploadProps = {
 export function FileUpload({
   kind,
   value,
+  fileName = "",
   onChange,
   onBusyChange,
   ...a11y
@@ -52,7 +55,7 @@ export function FileUpload({
   const locale = useLocale();
   const trpc = useTRPC();
   const input = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(fileName);
   const [progress, setProgress] = useState<number | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
 
