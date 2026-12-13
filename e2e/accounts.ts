@@ -111,6 +111,39 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await press(page, texts().signIn.submit.PATIENT);
 }
 
+/** A doctor who has asked for labs and scans. Doctors have no screen to ask from yet (phase 4). */
+export async function askAsDoctor(patientId: string, name: string) {
+  const email = newEmail();
+  const { id: userId } = await db.user.create({
+    data: {
+      name,
+      email,
+      emailVerified: true,
+      role: "DOCTOR",
+      status: "APPROVED",
+    },
+  });
+  const { id: granteeDoctorId } = await db.doctor.create({
+    data: {
+      userId,
+      licenseNumber: `E2E-${digits(10)}`,
+      verificationStatus: "APPROVED",
+    },
+  });
+  await db.consent.create({
+    data: {
+      patientId,
+      granteeType: "DOCTOR",
+      granteeDoctorId,
+      requestedById: userId,
+      scopes: ["LABS", "IMAGING"],
+      purpose: "Checking your eyes",
+      requestedDurationDays: 7,
+    },
+  });
+  return messages().records.doctor.replace("{name}", name);
+}
+
 /** What an authenticator app shows (RFC 6238). */
 export function createCode(key: string) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";

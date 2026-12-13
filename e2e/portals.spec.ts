@@ -52,6 +52,8 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
     const headings: Record<string, string> =
       portal === "patient"
         ? {
+            // The test account is called "Test Person".
+            home: messages().patientHome.title.replace("{name}", "Test"),
             settings: messages().settings.title,
             medicalHistory: messages().records.title,
             access: messages().access.title,

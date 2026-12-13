@@ -1,16 +1,13 @@
-import { randomUUID } from "node:crypto";
-
 import { expect, type Page, test } from "@playwright/test";
 
 import ar from "../messages/ar.json" with { type: "json" };
 import en from "../messages/en.json" with { type: "json" };
 import {
+  askAsDoctor,
   createPatient,
-  digits,
   press,
   setUpAccounts,
   signIn,
-  trackEmail,
 } from "./accounts";
 import { db } from "./database";
 
@@ -20,40 +17,6 @@ const messages = () => (test.info().project.name === "ar" ? ar : en);
 const accessTexts = () => messages().access;
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
-
-/** A doctor who has asked for labs and scans. Doctors have no screen to ask from yet (phase 4). */
-async function askAsDoctor(patientId: string, name: string) {
-  const email = `e2e-${randomUUID()}@example.test`;
-  trackEmail(email);
-  const { id: userId } = await db.user.create({
-    data: {
-      name,
-      email,
-      emailVerified: true,
-      role: "DOCTOR",
-      status: "APPROVED",
-    },
-  });
-  const { id: granteeDoctorId } = await db.doctor.create({
-    data: {
-      userId,
-      licenseNumber: `E2E-${digits(10)}`,
-      verificationStatus: "APPROVED",
-    },
-  });
-  await db.consent.create({
-    data: {
-      patientId,
-      granteeType: "DOCTOR",
-      granteeDoctorId,
-      requestedById: userId,
-      scopes: ["LABS", "IMAGING"],
-      purpose: "Checking your eyes",
-      requestedDurationDays: 7,
-    },
-  });
-  return fill(messages().records.doctor, { name });
-}
 
 async function openAccess(page: Page) {
   const { email, user } = await createPatient(page);

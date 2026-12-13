@@ -1160,5 +1160,40 @@
       "card": "Emergency card",
       "noCard": "There is no emergency card yet."
     }
+  },
+  "patientHome": {
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "title": "Hello, {name}",
+    "subtitle": "Here is your health at a glance: {date}.",
+    "upload": "Upload a lab",
+    "book": "Book a doctor",
+    "allergy": "<b>Allergy on file: {names}.</b> Doctors you share your allergies with see this first.",
+    "nextVisit": "Next visit",
+    "soon": "Coming soon",
+    "nextVisitDetail": "Booking isn't open yet",
+    "lastResult": "Latest result",
+    "noResult": "None yet",
+    "noResultDetail": "Your lab results show up here",
+    "waiting": "Waiting for your OK",
+    "waitingDetail": "{count, plural, =0 {No one is asking for access} one {Doctor access request} other {Doctor access requests}}",
+    "medicines": "Medicines",
+    "active": "{count} active",
+    "noMedicines": "No medicines on file",
+    "visits": "Upcoming visits",
+    "bookNew": "Book new",
+    "visitsBody": "You will see your visits here once booking opens.",
+    "results": "Latest results",
+    "records": "Latest records",
+    "history": "See history",
+    "moreRequests": "{count, plural, one {See # more request} other {See # more requests}}",
+    "ai": {
+      "title": "Ask Atmen AI",
+      "body": "Soon you can ask questions about your own records. It is not a diagnosis.",
+      "ask": "Ask a question"
+    }
   }
 }

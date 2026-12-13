@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDate,
   formatDateTime,
+  formatDay,
   formatMoney,
   formatNumber,
   formatPhone,
@@ -58,6 +59,13 @@ describe("dates", () => {
     expect(visible(formatDateTime(summerEvening, "en"))).toBe(
       "18 Sep 2026, 6:30 PM",
     );
+  });
+
+  it("writes the day with its weekday", () => {
+    expect(visible(formatDay(summerEvening, "en"))).toBe(
+      "Friday, 18 September",
+    );
+    expect(visible(formatDay(summerEvening, "ar"))).toBe("الجمعة، 18 سبتمبر");
   });
 
   it("uses Cairo winter time (UTC+2) and summer time (UTC+3)", () => {

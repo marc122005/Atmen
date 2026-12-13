@@ -12,6 +12,7 @@ vi.mock("~/server/services/family", () => ({}));
 vi.mock("~/server/services/family-access", () => ({}));
 vi.mock("~/server/services/file", () => ({}));
 vi.mock("~/server/services/medical-record", () => ({}));
+vi.mock("~/server/services/patient-home", () => ({}));
 vi.mock("~/server/services/patient-profile", () => ({}));
 vi.mock("~/server/services/record-correction", () => ({}));
 vi.mock("~/server/services/record-export", () => ({}));
