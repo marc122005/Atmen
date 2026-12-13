@@ -832,7 +832,87 @@
         "FAMILY_HISTORY": "family history",
         "MENTAL_HEALTH": "mental health records"
       },
-      "aDoctor": "a doctor"
+      "aDoctor": "a doctor",
+      "ownCard": "<who>You</who> printed or downloaded your emergency card"
     }
+  },
+  "emergencyCard": {
+    "eyebrow": "Emergency card",
+    "title": "Your emergency card",
+    "subtitle": "What a doctor needs to know when you can't speak for yourself.",
+    "print": "Print card",
+    "wallet": {
+      "download": "Wallet size (PDF)",
+      "making": "Making your PDF…",
+      "title": "Emergency card",
+      "scan": "Doctors: scan for the full emergency card.",
+      "more": "+{count} more. Scan the code."
+    },
+    "edit": "Edit details",
+    "failed": "That didn't work. Try again.",
+    "saved": "Your card is saved.",
+    "empty": {
+      "title": "You don't have a card yet",
+      "body": "Add your blood type, conditions and who to call. You get a QR code to print and keep in your wallet.",
+      "create": "Create your card"
+    },
+    "badge": "Emergency",
+    "qr": "QR code of your emergency card",
+    "hint": "The code has no personal details in it, only a random link. Keep it where a doctor can find it.",
+    "checked": "Checked by {name} · {date}",
+    "details": "Details",
+    "bloodType": "Blood type",
+    "allergies": "Severe allergies",
+    "medicines": "Medicines",
+    "conditions": "Conditions",
+    "resuscitation": "Resuscitation",
+    "organDonor": "Organ donor",
+    "none": "None added",
+    "notStated": "Not stated",
+    "fromRecords": "Allergies and medicines come from your <link>medical history</link>. Only severe allergies and medicines you take now are here.",
+    "bloodTypes": {
+      "A_POS": "A+",
+      "A_NEG": "A-",
+      "B_POS": "B+",
+      "B_NEG": "B-",
+      "AB_POS": "AB+",
+      "AB_NEG": "AB-",
+      "O_POS": "O+",
+      "O_NEG": "O-"
+    },
+    "resuscitationStatus": {
+      "FULL_CODE": "Full resuscitation",
+      "DNR": "Do not resuscitate",
+      "UNKNOWN": "Not stated"
+    },
+    "yesNo": {
+      "true": "Yes",
+      "false": "No"
+    },
+    "contacts": {
+      "title": "Emergency contacts",
+      "short": "Call",
+      "empty": "No one added yet."
+    },
+    "form": {
+      "title": "Emergency card details",
+      "description": "Anyone you show the card to can read this.",
+      "resuscitationHint": "Talk to your doctor before you choose “Do not resuscitate”.",
+      "conditionsHint": "For example: diabetes, high blood pressure, pacemaker",
+      "conditionsError": "That is too long. Use up to 500 characters.",
+      "contact": "Contact {number}",
+      "contactsHint": "The first one is called first.",
+      "name": "Name",
+      "nameError": "Enter a name.",
+      "relationship": "Who they are to you",
+      "relationshipHint": "For example: husband, mother",
+      "relationshipError": "Say who they are to you.",
+      "phone": "Phone",
+      "phoneError": "Enter an Egyptian mobile number.",
+      "add": "Add a contact",
+      "remove": "Remove contact {number}",
+      "save": "Save card"
+    },
+    "age": "{age, plural, one {# year} other {# years}}"
   }
 }

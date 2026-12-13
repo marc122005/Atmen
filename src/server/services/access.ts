@@ -167,6 +167,7 @@ export async function listAccessLog(
       action: true,
       actorUserId: true,
       actorRole: true,
+      resourceType: true,
       resourceId: true,
       metadata: true,
     },
@@ -208,6 +209,7 @@ export async function listAccessLog(
           createdAt: entry.createdAt,
           action: entry.action as FileAction,
           actorRole: entry.actorRole,
+          isEmergencyCard: entry.resourceType === "emergency_card",
           isOwn: by === actorUserId,
           doctorName: doctors.find(({ id }) => id === by)?.name ?? null,
           /** Whose access it is about. */

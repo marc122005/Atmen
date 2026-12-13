@@ -77,3 +77,69 @@ export async function loadPrintable() {
     ).join("");
 }
 export type Printable = Awaited<ReturnType<typeof loadPrintable>>;
+
+type Measured = Glyphs & {
+  unitsPerEm: number;
+  glyphForCodePoint: (codePoint: number) => { advanceWidth: number };
+};
+type Room = { width: number; fontSize: number; isBold: boolean; lines: number };
+
+/**
+ * Shortens text to what fits, with a "…". The PDF library can do this too, but it takes the "…" from the
+ * wrong one of our two fonts, and then Arabic text ends in a letter that isn't there.
+ */
+export async function loadShorten() {
+  const getFonts = (fontWeight: number) =>
+    Promise.all(
+      PDF_FONTS.map(async (fontFamily) => {
+        await Font.load({ fontFamily, fontWeight });
+        const font = Font.getFont({ fontFamily, fontWeight }) as
+          { data?: Measured } | undefined;
+        if (!font?.data) throw new Error("A PDF font did not load");
+        return font.data;
+      }),
+    );
+  const [normal, bold] = await Promise.all([getFonts(400), getFonts(700)]);
+
+  return (text: string, { width, fontSize, isBold, lines }: Room) => {
+    const fonts = isBold ? bold : normal;
+    // Arabic letters are measured on their own, which is a little wider than joined: never too long.
+    const fits = (part: string) => {
+      let total = 0;
+      for (const sign of part) {
+        const codePoint = sign.codePointAt(0)!;
+        const font =
+          fonts.find((one) => one.hasGlyphForCodePoint(codePoint)) ?? fonts[0]!;
+        total +=
+          (font.glyphForCodePoint(codePoint).advanceWidth / font.unitsPerEm) *
+          fontSize;
+      }
+      return total <= width;
+    };
+
+    const words = text.split(/\s+/).filter(Boolean);
+    const done: string[] = [];
+    let line = "";
+    for (const word of words) {
+      const longer = line ? `${line} ${word}` : word;
+      if (fits(longer)) {
+        line = longer;
+        continue;
+      }
+      if (line && done.length + 1 < lines && fits(word)) {
+        done.push(line);
+        line = word;
+        continue;
+      }
+      // The last line: as many whole words as fit, or part of a word when it is the only one.
+      let last = line || word;
+      while (last && !fits(`${last}…`))
+        last = last.includes(" ")
+          ? last.slice(0, last.lastIndexOf(" "))
+          : Array.from(last).slice(0, -1).join("");
+      return [...done, `${last}…`].join("\n");
+    }
+    return [...done, line].join("\n");
+  };
+}
+export type Shorten = Awaited<ReturnType<typeof loadShorten>>;

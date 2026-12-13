@@ -102,7 +102,8 @@ function LogText({ entry }: { entry: Entry }) {
   };
   const getKey = () => {
     if (entry.isRefused) return "refused";
-    if (entry.isOwn && action === "RECORD_EXPORTED") return "ownExport";
+    if (entry.isOwn && action === "RECORD_EXPORTED")
+      return entry.isEmergencyCard ? "ownCard" : "ownExport";
     return action;
   };
   return t.rich(`log.${getKey()}`, {
