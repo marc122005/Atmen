@@ -12,6 +12,7 @@ const validEnv = {
   UPSTASH_REDIS_REST_TOKEN: "test-token",
   ENCRYPTION_KEY_V1: Buffer.alloc(32, 1).toString("base64"),
   HMAC_KEY: Buffer.alloc(32, 2).toString("base64"),
+  CRON_SECRET: "a-test-cron-secret-of-at-least-32-characters",
   SUPABASE_URL: "http://127.0.0.1:54321",
   SUPABASE_SERVICE_ROLE_KEY: "test-key",
 };

@@ -1552,6 +1552,8 @@ model Consent {
   /// Both are required once the consent is ACTIVE (CHECK in SQL).
   startsAt              DateTime?     @map("starts_at") @db.Timestamptz(3)
   expiresAt             DateTime?     @map("expires_at") @db.Timestamptz(3)
+  /// When the doctor was told that it ends soon, so a job never says it twice (JOB-01).
+  expiryNoticeSentAt    DateTime?     @map("expiry_notice_sent_at") @db.Timestamptz(3)
   revokedAt             DateTime?     @map("revoked_at") @db.Timestamptz(3)
   revokedById           String?       @map("revoked_by_id") @db.Uuid
   revokeReason          String?       @map("revoke_reason")

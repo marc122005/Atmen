@@ -34,6 +34,7 @@ jobs:
       # Base64 of "ci-placeholder-encryption-key---" and "ci-placeholder-hmac-key---------".
       ENCRYPTION_KEY_V1: Y2ktcGxhY2Vob2xkZXItZW5jcnlwdGlvbi1rZXktLS0=
       HMAC_KEY: Y2ktcGxhY2Vob2xkZXItaG1hYy1rZXktLS0tLS0tLS0=
+      CRON_SECRET: ci-placeholder-that-is-at-least-32-characters
       SUPABASE_URL: http://localhost:54321
       # The key of the local storage, read below once it runs.
       SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
