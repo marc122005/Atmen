@@ -32,6 +32,9 @@ export const BREAK_GLASS_MINUTES = 60;
 /** How long someone can join a clinic with the link in an invitation. */
 export const INVITATION_DAYS = 7;
 
+/** How long a clinic waits before it can ask someone again to link their account. */
+export const LINK_RETRY_DAYS = 7;
+
 /** Attempts at something sensitive are counted over this long (AUTH-07). */
 export const ATTEMPT_WINDOW_MINUTES = 15;
 
