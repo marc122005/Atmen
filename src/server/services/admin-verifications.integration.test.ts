@@ -12,6 +12,7 @@ import {
   listVerifications,
   reviewVerification,
 } from "~/server/services/admin-verifications";
+import { getPublicDoctor } from "~/server/services/doctor-directory";
 import { catchEmails, type SentEmail } from "~/server/test/auth-client";
 import { setupTestDatabase } from "~/server/test/database";
 
@@ -212,4 +213,17 @@ describe("a decision", () => {
       expect((await getUser(userId)).status).toBe(status);
     },
   );
+});
+
+it("shows and hides a doctor at once, also when the page was just opened (UI-15)", async () => {
+  const { doctorId, requestId } = await createDoctor();
+  expect(await getPublicDoctor(doctorId)).toBeNull();
+  await reviewVerification(actor, { requestId, decision: "APPROVED" });
+  expect(await getPublicDoctor(doctorId)).toMatchObject({ id: doctorId });
+  await reviewVerification(actor, {
+    requestId,
+    decision: "REVOKED",
+    reason: "The license has ended",
+  });
+  expect(await getPublicDoctor(doctorId)).toBeNull();
 });
