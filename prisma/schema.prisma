@@ -568,9 +568,10 @@ model Room {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  branch       ClinicBranch  @relation(fields: [clinicId, branchId], references: [clinicId, id], onDelete: Restrict)
+  clinic       Clinic         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  branch       ClinicBranch   @relation(fields: [clinicId, branchId], references: [clinicId, id], onDelete: Restrict)
   appointments Appointment[]
+  members      ClinicMember[]
 
   @@unique([branchId, name])
   @@unique([branchId, id])
@@ -585,6 +586,8 @@ model ClinicMember {
   memberRole      ClinicMemberRole @map("member_role")
   status          MemberStatus     @default(INVITED)
   defaultBranchId String?          @map("default_branch_id") @db.Uuid
+  /// Where they usually work. Always a room of the default branch.
+  defaultRoomId   String?          @map("default_room_id") @db.Uuid
   jobTitle        String?          @map("job_title")
   /// The agreed salary. What was really paid goes in `expenses`.
   salaryPiasters  Int?             @map("salary_piasters")
@@ -595,6 +598,7 @@ model ClinicMember {
   clinic        Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   user          User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   defaultBranch ClinicBranch? @relation(fields: [clinicId, defaultBranchId], references: [clinicId, id], onDelete: Restrict)
+  defaultRoom   Room?         @relation(fields: [defaultBranchId, defaultRoomId], references: [branchId, id], onDelete: Restrict)
 
   tasks    ClinicTask[]
   expenses Expense[]
@@ -603,6 +607,7 @@ model ClinicMember {
   @@unique([clinicId, id])
   @@index([userId])
   @@index([clinicId, defaultBranchId])
+  @@index([defaultBranchId, defaultRoomId])
   @@map("clinic_members")
 }
 

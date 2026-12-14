@@ -116,6 +116,12 @@
       "body": "A doctor used emergency access to open your emergency card on Atmen. Only the card was opened, not the rest of your file. You can see who it was in Access & privacy.",
       "action": "See who opened it",
       "ignore": "You always get this email when someone uses emergency access."
+    },
+    "clinicInvitation": {
+      "subject": "You are invited to a clinic on Atmen",
+      "body": "A clinic on Atmen invited you to join its team. Open this link to see which one, and to accept. It works for 7 days.",
+      "action": "See the invitation",
+      "ignore": "If you don't know about this, ignore this email."
     }
   },
   "errors": {
@@ -1952,6 +1958,73 @@
         "title": "Daily summary at 9 PM",
         "detail": "Sent to the owner"
       }
+    }
+  },
+  "clinicTeam": {
+    "title": "{count, plural, =0 {No doctors work at your clinic yet} one {# doctor works at your clinic} other {# doctors work at your clinic}}",
+    "empty": "No doctors here yet. Once a doctor accepts an invitation, you see them here.",
+    "verified": "Verified",
+    "noHours": "No working hours here yet",
+    "today": "Today",
+    "visits": "{count}/{total} visits",
+    "manage": "Manage",
+    "manageOne": "Manage {name}",
+    "room": "Usual room",
+    "noRoom": "No room",
+    "addRooms": "Add rooms in Clinic settings first.",
+    "roomSaved": "The room of {name} is saved.",
+    "save": "Save",
+    "failed": "That did not work. Try again.",
+    "roles": {
+      "OWNER": "Owner",
+      "DOCTOR": "Doctor",
+      "STAFF": "Staff"
+    },
+    "staff": {
+      "title": "Staff",
+      "empty": "No staff yet."
+    },
+    "remove": {
+      "action": "Remove from the clinic",
+      "title": "Remove {name}?",
+      "body": "They lose access to the clinic at once, and patients can't book them here. Visits that are already booked stay.",
+      "done": "{name} is no longer in the clinic.",
+      "doneBooked": "{name} is no longer in the clinic. {count, plural, one {# booked visit still needs} other {# booked visits still need}} another doctor or a cancellation."
+    },
+    "invite": {
+      "title": "Invite to the clinic",
+      "body": "They get an email with a link that works for {days, plural, one {# day} other {# days}}.",
+      "email": "Email",
+      "emailError": "Enter an email like name@example.com.",
+      "as": "Joins as",
+      "send": "Send invitation",
+      "sent": "The invitation was sent to {email}.",
+      "failed": "The invitation was not sent. Try again.",
+      "alreadyMember": "This person is already in your clinic.",
+      "tooMany": "Too many invitations to this email. Try again in {minutes} minutes."
+    },
+    "invitations": {
+      "title": "Waiting for an answer",
+      "until": "until {date}",
+      "cancel": "Cancel",
+      "cancelOne": "Cancel the invitation to {email}"
+    }
+  },
+  "clinicInvitation": {
+    "title": "Join {clinic}",
+    "asDoctor": "You are invited to work there as a doctor. Your patients and their files stay with you, and the clinic doesn't see the files.",
+    "asStaff": "You are invited to work there as staff.",
+    "accept": "Accept and join",
+    "signIn": "Sign in to accept",
+    "doctorSignUp": "Create a doctor account first, with the email that got the invitation. Then open this link again.",
+    "signUp": "Create an account",
+    "createAccount": "Create my account and join",
+    "otherEmail": "This invitation is for another email. Sign out, then open the link again.",
+    "otherRole": "Your account is of another kind, so it can't accept this invitation. Ask the clinic to invite another email.",
+    "failed": "That did not work. Open the link from the email again.",
+    "notFound": {
+      "title": "This invitation doesn't work",
+      "body": "It was used, cancelled, or is too old. Ask the clinic for a new one."
     }
   }
 }

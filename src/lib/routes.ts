@@ -16,4 +16,6 @@ export const ROUTES = {
   twoStepSetup: "/two-step/setup",
   forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
+  /** Joining a clinic, with the token from the email below it. */
+  invitation: "/invitation",
 } as const;

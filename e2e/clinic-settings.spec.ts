@@ -1,50 +1,13 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import ar from "../messages/ar.json" with { type: "json" };
 import en from "../messages/en.json" with { type: "json" };
-import {
-  createPatient,
-  digits,
-  field,
-  press,
-  setUpAccounts,
-  signIn,
-} from "./accounts";
+import { field, makeOwner, press, setUpAccounts } from "./accounts";
 import { db } from "./database";
 
 setUpAccounts();
 
 const messages = () => (test.info().project.name === "ar" ? ar : en);
-
-/** The owner of an approved clinic with two branches, signed in. */
-async function makeOwner(page: Page) {
-  const { email, user } = await createPatient(page);
-  await signIn(page, email);
-  await page.waitForURL("/patient");
-  await db.user.update({
-    where: { email },
-    data: { role: "CLINIC_OWNER", twoFactorEnabled: true },
-  });
-  const { id: areaId } = await db.area.findFirstOrThrow();
-  return db.clinic.create({
-    data: {
-      ownerUserId: user.id,
-      nameAr: "عيادة القلب",
-      nameEn: "Heart Clinic",
-      licenseNumber: `E2E-${digits(10)}`,
-      verificationStatus: "APPROVED",
-      members: {
-        create: { userId: user.id, memberRole: "OWNER", status: "ACTIVE" },
-      },
-      branches: {
-        create: [
-          { name: "First branch", areaId, addressLine: "1 St", isMain: true },
-          { name: "Second branch", areaId, addressLine: "2 St" },
-        ],
-      },
-    },
-  });
-}
 
 test("an owner sets up two branches, and switches between them", async ({
   page,
