@@ -37,6 +37,7 @@ function getSearched(pathname: string) {
   )
     return "timelineSearch";
   if (pathname === doctor.patients) return "patientsSearch";
+  if (pathname === admin.users) return "usersSearch";
   if (pathname === admin.verifications) return "requestsSearch";
   if (pathname === clinic.calendar) return "calendarSearch";
   if (pathname === clinic.finance) return "invoicesSearch";
