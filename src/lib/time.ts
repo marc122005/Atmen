@@ -166,3 +166,6 @@ export const getDaysLeft = (until: Date, now: Date) =>
     0,
     Math.ceil(differenceInMilliseconds(until, now) / millisecondsInDay),
   );
+
+/** The days of the week from Saturday, when it starts in Egypt. Sunday is 0. */
+export const WEEK = [6, 0, 1, 2, 3, 4, 5];

@@ -9,6 +9,7 @@ vi.mock("~/server/lib/clinic-db", () => ({}));
 vi.mock("~/server/services/break-glass", () => ({}));
 vi.mock("~/server/services/availability", () => ({}));
 vi.mock("~/server/services/booking", () => ({}));
+vi.mock("~/server/services/clinic-settings", () => ({}));
 vi.mock("~/server/services/visits", () => ({}));
 vi.mock("~/server/services/doctor-patients", () => ({}));
 vi.mock("~/server/services/doctor-directory", () => ({}));

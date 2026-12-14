@@ -159,13 +159,18 @@ const saveFile = (
   });
 
 /**
- * Patients can add to their own file, and everyone has their own picture. A license is only uploaded
- * while signing up.
+ * Patients can add to their own file, owners can add their clinic's logo, and everyone has their own
+ * picture. A license is only uploaded while signing up.
  */
 function assertCanUpload({ actorRole }: Actor, kind: FileKind) {
   const isAllowed =
     kind === "AVATAR" ||
-    (kind !== "LICENSE" && actorRole && can(actorRole, "records:upload"));
+    (kind !== "LICENSE" &&
+      actorRole &&
+      can(
+        actorRole,
+        kind === "CLINIC_LOGO" ? "clinic:manage" : "records:upload",
+      ));
   if (!isAllowed) throw new TRPCError({ code: "FORBIDDEN" });
 }
 
@@ -237,6 +242,37 @@ export async function setAvatar(
     select: { storageKey: true },
   });
   return storageKey;
+}
+
+/** Gives a logo that someone just uploaded to their clinic. */
+export async function claimClinicLogo(
+  { actorUserId }: Actor,
+  clinicId: string,
+  fileId: string,
+) {
+  if (!actorUserId) throw notFound();
+  const { count } = await db.file.updateMany({
+    where: {
+      id: fileId,
+      ownerUserId: actorUserId,
+      purpose: "CLINIC_LOGO",
+      status: "READY",
+      deletedAt: null,
+      OR: [{ clinicId: null }, { clinicId }],
+    },
+    data: { clinicId },
+  });
+  if (!count) throw notFound();
+}
+
+/** Once the clinic has another one. */
+export async function deleteClinicLogo(fileId: string) {
+  const { storageKey } = await db.file.update({
+    where: { id: fileId },
+    data: { deletedAt: new Date() },
+    select: { storageKey: true },
+  });
+  await deleteStoredFile("CLINIC_LOGO", storageKey);
 }
 
 /** For someone without an account, so it is limited for each IP address (AUTH-07). */

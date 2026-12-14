@@ -26,10 +26,13 @@ type Identity = Awaited<ReturnType<typeof getPortalIdentity>>;
 export async function PortalShell({
   portal,
   session: { user, session },
+  switcher,
   children,
 }: {
   portal: Portal;
   session: Awaited<ReturnType<typeof requirePortal>>;
+  /** In the header, to choose what the pages are about. */
+  switcher?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const [t, identity] = await Promise.all([
@@ -59,7 +62,8 @@ export async function PortalShell({
               portal={portal}
               className="hidden max-w-104 sm:block"
             />
-            <div className="ms-auto flex items-center gap-2">
+            <div className="ms-auto flex min-w-0 items-center gap-2">
+              {switcher}
               <LanguageSwitcher />
               <NotificationBell />
             </div>
