@@ -1,0 +1,38 @@
+name: Backup
+
+on:
+  schedule:
+    # 01:30 UTC, at night in Cairo.
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+# Two at the same time would only copy the same data twice.
+concurrency:
+  group: backup
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Copy the database
+    # Off until the secrets are there (docs/restore.md).
+    if: vars.BACKUPS_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to a commit, because a version tag can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # pg_dump must not be older than the database, which is version 17.
+      - run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - run: bash scripts/backup/backup.sh
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_STORAGE_URL: ${{ secrets.BACKUP_STORAGE_URL }}
+          BACKUP_STORAGE_KEY: ${{ secrets.BACKUP_STORAGE_KEY }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
