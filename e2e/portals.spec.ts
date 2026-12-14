@@ -93,6 +93,7 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
             ? {
                 // With a number in it.
                 clinics: /./,
+                aiSafety: messages().adminAudit.title,
                 users: /./,
                 verifications: /./,
               }

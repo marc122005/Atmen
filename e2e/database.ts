@@ -1,3 +1,5 @@
+import { setTimeout } from "node:timers/promises";
+
 import "dotenv/config";
 
 import { StorageClient } from "@supabase/storage-js";
@@ -34,6 +36,10 @@ const RECORD_TABLES = [
   "clinical_notes",
 ];
 
+/** What Postgres says when another test is using a table. */
+const LOCK_NOT_AVAILABLE = "55P03";
+const MAX_ATTEMPTS = 100;
+
 /** Records can't be deleted (DATA-06), so this turns that rule off for one transaction. */
 async function deleteRecords(patientIds: string[]) {
   const ids = (
@@ -47,23 +53,38 @@ async function deleteRecords(patientIds: string[]) {
     ({ lab_results: "lab_report_id", prescription_items: "prescription_id" })[
       table
     ] ?? "record_id";
-  await db.$transaction(async (tx) => {
-    const tables = [
-      ...RECORD_TABLES.map((name) => ({ name, column: idColumn(name) })),
-      { name: "medical_records", column: "id" },
-    ];
-    // First, like the app when it saves a record. In another order, tests that run together block each other.
-    await tx.$executeRaw`LOCK TABLE medical_records IN ACCESS EXCLUSIVE MODE`;
-    for (const { name } of tables)
-      await tx.$executeRawUnsafe(`ALTER TABLE "${name}" DISABLE TRIGGER USER`);
-    for (const { name, column } of tables)
+  const tables = [
+    ...RECORD_TABLES.map((name) => ({ name, column: idColumn(name) })),
+    { name: "medical_records", column: "id" },
+  ];
+  const names = tables.map(({ name }) => `"${name}"`).join(", ");
+  const deleteOnce = () =>
+    db.$transaction(async (tx) => {
+      // All of them or none: waiting for one while holding another blocks tests that run together.
       await tx.$executeRawUnsafe(
-        `DELETE FROM "${name}" WHERE "${column}" = ANY($1::uuid[])`,
-        ids,
+        `LOCK TABLE ${names} IN ACCESS EXCLUSIVE MODE NOWAIT`,
       );
-    for (const { name } of tables)
-      await tx.$executeRawUnsafe(`ALTER TABLE "${name}" ENABLE TRIGGER USER`);
-  });
+      for (const { name } of tables)
+        await tx.$executeRawUnsafe(
+          `ALTER TABLE "${name}" DISABLE TRIGGER USER`,
+        );
+      for (const { name, column } of tables)
+        await tx.$executeRawUnsafe(
+          `DELETE FROM "${name}" WHERE "${column}" = ANY($1::uuid[])`,
+          ids,
+        );
+      for (const { name } of tables)
+        await tx.$executeRawUnsafe(`ALTER TABLE "${name}" ENABLE TRIGGER USER`);
+    });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await deleteOnce();
+    } catch (error) {
+      const isBusy = String(error).includes(LOCK_NOT_AVAILABLE);
+      if (!isBusy || attempt === MAX_ATTEMPTS) throw error;
+      await setTimeout(50 + Math.random() * 100);
+    }
+  }
 }
 
 /** Deletes accounts a test made. */

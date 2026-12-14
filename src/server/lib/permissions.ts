@@ -48,7 +48,7 @@ const PERMISSIONS = {
     "invoices:manage",
     "tasks:manage",
   ],
-  ADMIN: ["licenses:review", "users:manage", "clinics:manage"],
+  ADMIN: ["licenses:review", "users:manage", "clinics:manage", "audit:review"],
 } as const satisfies Record<UserRole, readonly string[]>;
 
 export type Action = (typeof PERMISSIONS)[UserRole][number];

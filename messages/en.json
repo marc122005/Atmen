@@ -478,7 +478,8 @@
     "tasksSearch": "Search tasks…",
     "requestsSearch": "Search by name or license…",
     "usersSearch": "Search by name, email or phone…",
-    "clinicsSearch": "Search clinics…"
+    "clinicsSearch": "Search clinics…",
+    "auditSearch": "Search by email or MRN…"
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -2616,5 +2617,102 @@
     "reopenBody": "Everyone there gets their access back and patients can book again.",
     "reopened": "The clinic is open again.",
     "failed": "That didn't work. Try again."
+  },
+  "adminAudit": {
+    "title": "Keep every access visible",
+    "log": {
+      "title": "Audit log",
+      "locked": "Can't be edited or deleted",
+      "from": "From",
+      "to": "To",
+      "datesError": "The first day has to be before the last one.",
+      "noMatch": "Nothing in the log matches this. Search by a whole email, MRN or account id.",
+      "more": "Show more",
+      "unknown": "Not signed in",
+      "refused": "Refused",
+      "columns": {
+        "time": "Time",
+        "who": "Who",
+        "what": "Did what",
+        "file": "Whose file",
+        "ip": "IP address",
+        "kind": "Kind"
+      },
+      "group": {
+        "ALL": "All",
+        "BREAK_GLASS": "Emergency access",
+        "CONSENT": "Consent changes",
+        "RECORDS": "Records",
+        "SIGN_IN": "Sign-ins",
+        "ADMIN": "Admins"
+      },
+      "action": {
+        "RECORD_VIEWED": "Opened a record",
+        "RECORD_CREATED": "Added a record",
+        "RECORD_AMENDED": "Corrected a record",
+        "RECORD_EXPORTED": "Downloaded records",
+        "FILE_URL_ISSUED": "Opened a file",
+        "AI_QUERY": "Asked the AI",
+        "CONSENT_REQUESTED": "Asked for access",
+        "CONSENT_GRANTED": "Gave access",
+        "CONSENT_REJECTED": "Refused access",
+        "CONSENT_REVOKED": "Ended access",
+        "ROLE_CHANGED": "Changed a role",
+        "ACCOUNT_SUSPENDED": "Suspended an account",
+        "ACCOUNT_REACTIVATED": "Restored an account",
+        "SESSIONS_REVOKED": "Signed someone out everywhere",
+        "ADMIN_CREATED": "Added an admin",
+        "LICENSE_APPROVED": "Approved a license",
+        "LICENSE_REJECTED": "Rejected a license",
+        "LICENSE_REVOKED": "Revoked a license",
+        "BREAK_GLASS_OPENED": "Opened an emergency card",
+        "BREAK_GLASS_REVIEWED": "Reviewed emergency access",
+        "LOGIN_SUCCEEDED": "Signed in",
+        "LOGIN_FAILED": "Failed to sign in"
+      }
+    },
+    "incidents": {
+      "title": "Emergency access to review",
+      "about": "Only the emergency card was open, for one hour.",
+      "show": "Show",
+      "open": "To review",
+      "reviewed": "Reviewed",
+      "noneOpen": "Nothing to review.",
+      "noneReviewed": "Nothing was reviewed yet.",
+      "more": "Show more",
+      "opened": "Opened the card of patient <number>{mrn}</number> · {time}",
+      "review": "Review",
+      "details": "Details",
+      "status": {
+        "PENDING_REVIEW": "To review",
+        "JUSTIFIED": "Justified",
+        "UNJUSTIFIED": "Not justified"
+      },
+      "methods": {
+        "QR": "QR code",
+        "NFC": "NFC card",
+        "IN_APP": "In the app"
+      },
+      "fields": {
+        "who": "Who opened it",
+        "license": "License no.",
+        "patient": "Patient",
+        "method": "How",
+        "startedAt": "Opened",
+        "expiresAt": "Closed",
+        "ip": "IP address",
+        "reason": "Their reason",
+        "verdict": "Decision",
+        "reviewedBy": "Reviewed by",
+        "reviewedAt": "Reviewed",
+        "note": "What did you find out?"
+      },
+      "noteError": "Write a note, from 5 to 1000 letters",
+      "justified": "It was justified",
+      "unjustified": "It was not justified",
+      "done": "Reviewed. Your note is saved.",
+      "alreadyReviewed": "Another admin has already reviewed this.",
+      "failed": "That didn't work. Try again."
+    }
   }
 }
