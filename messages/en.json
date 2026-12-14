@@ -444,7 +444,8 @@
       "failed": "That didn't work. Try again."
     },
     "clinicPatientsSearch": "Search by name or phone…",
-    "calendarSearch": "Search this day by name…"
+    "calendarSearch": "Search this day by name…",
+    "invoicesSearch": "Search by name or invoice number…"
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -2187,6 +2188,108 @@
       "justArrived": "Just arrived",
       "checkIn": "Check in",
       "checkInOne": "Check in {name}"
+    }
+  },
+  "clinicFinance": {
+    "title": "Invoices",
+    "new": "New invoice",
+    "list": "Invoices of this branch",
+    "show": "Which invoices to show",
+    "filter": {
+      "UNPAID": "Unpaid",
+      "PAID": "Paid",
+      "ALL": "All"
+    },
+    "empty": {
+      "UNPAID": "Nothing is waiting to be paid.",
+      "PAID": "No paid invoices yet.",
+      "ALL": "No invoices yet. Make the first one from a visit."
+    },
+    "noMatch": "No invoice matches your search.",
+    "more": "Show more",
+    "status": {
+      "DRAFT": "Draft",
+      "ISSUED": "Unpaid",
+      "PARTIALLY_PAID": "Partly paid",
+      "PAID": "Paid",
+      "VOID": "Cancelled",
+      "LATE": "Late"
+    },
+    "dueOn": "Due {date}",
+    "paidOn": "Paid {date}",
+    "invoice": "Invoice",
+    "loading": "Loading the invoice…",
+    "consultation": "Consultation",
+    "paidWith": "Paid with",
+    "method": {
+      "CASH": "Cash",
+      "CARD_POS": "Card machine",
+      "PAYMOB": "Online",
+      "STRIPE": "Online"
+    },
+    "create": {
+      "title": "New invoice",
+      "body": "Choose a visit of the last 30 days that has no invoice, then what to charge for.",
+      "visit": "Visit",
+      "noVisits": "Every visit of the last 30 days has its invoice. Patients show up here once they are checked in.",
+      "change": "Change",
+      "items": "What to charge for",
+      "noServices": "The clinic has no services in use. The owner adds them in the clinic settings.",
+      "fewer": "One {name} less",
+      "moreOf": "One {name} more",
+      "due": "Pay by",
+      "confirm": "Make the invoice"
+    },
+    "print": {
+      "ar": "PDF in Arabic",
+      "en": "PDF in English",
+      "making": "Making the PDF…",
+      "failed": "The PDF couldn't be made. Try again."
+    },
+    "pay": {
+      "CASH": "Paid in cash",
+      "CARD_POS": "Paid by card machine",
+      "title": "Did you receive {amount}?",
+      "body": "A paid invoice can't be changed. Mistakes are corrected with a credit note."
+    },
+    "cancel": {
+      "open": "Cancel the invoice",
+      "title": "Cancel {number}?",
+      "body": "It leaves the list, and the visit can get a new invoice.",
+      "done": "{number} is cancelled."
+    },
+    "credit": {
+      "open": "Add a credit note",
+      "body": "Write down money you gave back to the patient. Up to {amount}.",
+      "amount": "Amount in EGP",
+      "amountError": "Enter an amount, like 150 or 150.50",
+      "reason": "Reason (printed on the invoice)",
+      "reasonError": "Write the reason in a few words",
+      "confirm": "Save the credit note"
+    },
+    "errors": {
+      "creditTooHigh": "That is more than what was paid.",
+      "totalTooHigh": "The total is too high for one invoice.",
+      "changed": "This changed in the meantime. Look at it again, then try once more.",
+      "failed": "That didn't work. Try again."
+    },
+    "pdf": {
+      "title": "Invoice",
+      "number": "Invoice number",
+      "issued": "Date",
+      "due": "Pay by",
+      "paidOn": "Paid on",
+      "patient": "Patient",
+      "doctor": "Doctor",
+      "visit": "Visit",
+      "item": "Item",
+      "quantity": "Qty",
+      "price": "Price",
+      "amount": "Amount",
+      "total": "Total",
+      "paid": "Paid",
+      "left": "Left to pay",
+      "creditNotes": "Credit notes"
     }
   }
 }
