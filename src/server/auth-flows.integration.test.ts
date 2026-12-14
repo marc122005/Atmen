@@ -520,6 +520,34 @@ describe("closing other sessions (AUTH-10)", () => {
     expect((await visitor.post("/reset-password", reset)).status).toBe(400);
   });
 
+  it("lets an admin without a password choose the first one (AUTH-02)", async () => {
+    const email = "boss@example.test";
+    await db.user.create({
+      data: {
+        name: "Admin",
+        email,
+        emailVerified: true,
+        role: "ADMIN",
+        status: "APPROVED",
+      },
+    });
+    const visitor = createBrowser();
+    await visitor.post("/request-password-reset", {
+      email,
+      redirectTo: "/reset",
+    });
+    const token = /reset-password\/([^?]+)/.exec(
+      getLinkPath(emails.at(-1)),
+    )?.[1];
+    const password = "a new password";
+    await visitor.post("/reset-password", { token, newPassword: password });
+    const { status } = await visitor.post("/sign-in/email", {
+      email,
+      password,
+    });
+    expect(status).toBe(200);
+  });
+
   it("answers a reset for an unknown email the same way", async () => {
     await createAccount();
     emails.length = 0;

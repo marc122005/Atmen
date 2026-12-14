@@ -327,6 +327,16 @@
       "LICENSE_FILE_EXPIRED": "The license file is too old or was already used. Upload it again.",
       "SESSION_NOT_FRESH": "To add a passkey, sign out and sign in again first.",
       "PASSKEY_NOT_ADDED": "The passkey was not added. It may already be on this device."
+    },
+    "admin": {
+      "place": "Control room",
+      "title": "Admin sign in",
+      "intro": "For the Atmen team only. There is no public link to this page.",
+      "email": "Work email",
+      "code": "6-digit code from your authenticator app",
+      "submit": "Sign in securely",
+      "restricted": "Restricted area. Every sign-in and action is logged with your IP address.",
+      "lost": "Lost your authenticator? Contact the security lead."
     }
   },
   "governorates": {

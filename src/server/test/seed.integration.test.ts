@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "~/server/db";
 
+import { seedFirstAdmin } from "../../../prisma/seed/admin";
 import { createSeedClient } from "../../../prisma/seed/client";
 import { seedFakeData, seedManyAppointments } from "../../../prisma/seed/fake";
 import { seedReferenceData } from "../../../prisma/seed/reference";
@@ -34,6 +35,20 @@ describe("reference data seed", () => {
     // The same rows, because clinics and doctors will point at these ids.
     const after = await db.area.findMany({ orderBy: { id: "asc" } });
     expect(after.map((area) => area.id)).toEqual(before.map((area) => area.id));
+  });
+});
+
+describe("the first admin (AUTH-02)", () => {
+  it("is only added while there is no admin", async () => {
+    expect(await seedFirstAdmin(seedClient, " Boss@Example.test ")).toBe(true);
+    expect(await seedFirstAdmin(seedClient, "other@example.test")).toBe(false);
+    const admins = await db.user.findMany({
+      where: { role: "ADMIN" },
+      include: { accounts: true },
+    });
+    expect(admins).toMatchObject([
+      { email: "boss@example.test", status: "APPROVED", accounts: [] },
+    ]);
   });
 });
 

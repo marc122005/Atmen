@@ -85,6 +85,15 @@ export const codeSchema = z.object({
     .transform(toWesternDigits)
     .pipe(z.string().regex(new RegExp(`^\\d{${CODE_LENGTH}}$`))),
 });
+/** Both steps in one form. The code is empty until two-step sign-in is set up. */
+export const adminSignInSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1),
+  code: z
+    .string()
+    .transform((code) => toWesternDigits(code).replace(/\s/g, ""))
+    .pipe(z.union([z.literal(""), codeSchema.shape.code])),
+});
 export const backupCodeSchema = z.object({ code: text(50) });
 
 export const passwordSchema = z.object({ password: z.string().min(1) });
