@@ -2817,5 +2817,199 @@
       "saved": "Saved. It counts from now.",
       "failed": "Not saved. Try again."
     }
+  },
+  "landing": {
+    "metaTitle": "Atmen: your doctors and medical file in one place",
+    "metaDescription": "Book verified doctors in Egypt, keep your whole medical file in one place, and decide who can see it. In Arabic and English.",
+    "banner": {
+      "text": "Does your clinic already use Atmen? Your visits are waiting for you.",
+      "link": "Open my patient account"
+    },
+    "nav": {
+      "label": "Main menu",
+      "patients": "For patients",
+      "doctors": "For doctors",
+      "clinics": "For clinics",
+      "ai": "AI tools",
+      "why": "Why Atmen",
+      "signIn": "Log in",
+      "register": "Register your clinic"
+    },
+    "hero": {
+      "eyebrow": "Healthcare in Egypt, made calm",
+      "title": "Care that feels <em>personal</em>, from booking to results.",
+      "intro": "Verified doctors, your whole medical file in one place, and AI that explains your lab results in plain words, in Arabic or English.",
+      "start": "Get care",
+      "explore": "Find a doctor",
+      "visit": {
+        "initials": "HG",
+        "doctor": "Dr. Huda El-Gamal",
+        "when": "Dentist · Thu 6:30 PM",
+        "status": "Booked"
+      },
+      "family": "Family records",
+      "lab": {
+        "label": "Lab explained by AI",
+        "text": "“Your cholesterol is a little high. A daily walk can help.”"
+      }
+    },
+    "trust": {
+      "title": "Personal, verified care, <em>trusted by clinics across Egypt</em>",
+      "clinics": {
+        "heart": "Heliopolis Heart Clinic",
+        "wellness": "Maadi Wellness Center",
+        "eye": "Giza Eye Center",
+        "family": "Dokki Family Polyclinic",
+        "dental": "Alexandria Dental Care"
+      },
+      "note": "Example clinic names, to be replaced with real partners."
+    },
+    "care": {
+      "title": "Everything you need for your health, <em>in one place</em>",
+      "signUp": "Create a free account",
+      "book": {
+        "title": "Find & book a doctor",
+        "price": "Free for patients",
+        "text": "Search by specialty, area and price, and book a verified doctor at a time that suits you.",
+        "link": "Find a doctor"
+      },
+      "file": {
+        "title": "Your medical file",
+        "price": "Free for patients",
+        "text": "Visits, labs, scans and medicines from every doctor, on one simple timeline.",
+        "link": "Who can see it"
+      },
+      "labs": {
+        "title": "Lab results, explained",
+        "price": "AI · free",
+        "text": "Upload a lab report and get each number explained in plain words, with a clear next step.",
+        "link": "How the AI answers"
+      },
+      "emergency": {
+        "title": "Emergency card",
+        "price": "Free for patients",
+        "text": "Blood type, allergies and medicines one QR scan away for paramedics. Every scan is logged.",
+        "link": "Make your card"
+      }
+    },
+    "features": {
+      "eyebrow": "Day or night",
+      "title": "Help whenever you need it, <em>all on one platform</em>",
+      "verified": {
+        "title": "Only verified doctors",
+        "text": "Every doctor and clinic is checked against their license before they can see a single patient."
+      },
+      "ai": {
+        "title": "AI that shows its sources",
+        "text": "Ask about your labs, medicines or symptoms. Every answer comes from your own records and tells you when to see a doctor."
+      },
+      "control": {
+        "title": "You control your file",
+        "text": "Doctors ask, you approve, for the parts you choose and for as long as you choose. Every view is logged."
+      },
+      "specialties": {
+        "cardiology": "Cardiology",
+        "dentistry": "Dentistry",
+        "eyes": "Eye care",
+        "pediatrics": "Pediatrics",
+        "dermatology": "Dermatology",
+        "more": "+ more"
+      }
+    },
+    "results": {
+      "title": "What changes when care is <em>in one place</em>",
+      "visits": {
+        "value": "[00]%",
+        "text": "fewer <b>missed visits</b> with reminders"
+      },
+      "labs": {
+        "value": "[00]%",
+        "text": "of patients <b>understood their labs</b> without a call"
+      },
+      "minutes": {
+        "value": "[00] min",
+        "text": "saved per visit with <b>AI summaries</b> for doctors"
+      },
+      "waiting": {
+        "value": "[00]%",
+        "text": "shorter <b>waiting room</b> times in clinics"
+      },
+      "note": "Placeholders. Real results come after the pilot."
+    },
+    "audiences": {
+      "title": "Built for <em>everyone</em> in your care",
+      "patients": {
+        "title": "Patients",
+        "text": "Book visits, keep your file and understand your results.",
+        "link": "Get care"
+      },
+      "families": {
+        "title": "Families",
+        "text": "Manage your children's files and see health risks that run in the family.",
+        "link": "Add your family"
+      },
+      "doctors": {
+        "title": "Doctors",
+        "text": "See the full picture with consent, and manage your bookings.",
+        "link": "Join as a doctor"
+      },
+      "clinics": {
+        "title": "Clinics",
+        "text": "Add doctors, register patients, run the waiting room and track income.",
+        "link": "Register your clinic"
+      },
+      "check": {
+        "text": "Not sure if your doctor uses Atmen?",
+        "link": "Check now"
+      }
+    },
+    "testimonials": {
+      "label": "What people say",
+      "patient": {
+        "quote": "[A short quote from a patient about booking or understanding their labs.]",
+        "name": "[Patient name]",
+        "about": "[City]"
+      },
+      "doctor": {
+        "quote": "[A short quote from a doctor about AI summaries or consent-based records.]",
+        "name": "[Doctor name]",
+        "about": "[Specialty · Clinic]"
+      },
+      "owner": {
+        "quote": "[A short quote from a clinic owner about reminders or the waiting room.]",
+        "name": "[Owner name]",
+        "about": "[Clinic name]"
+      }
+    },
+    "cta": {
+      "title": "Bring your family's health into <em>one calm place</em>",
+      "text": "Free for patients and families. Verified onboarding for doctors and clinics.",
+      "patients": "For patients",
+      "professionals": "For clinics & doctors"
+    },
+    "footer": {
+      "label": "Footer",
+      "about": "Healthcare in Egypt, made calm.",
+      "patients": {
+        "title": "Patients"
+      },
+      "professionals": {
+        "title": "Professionals"
+      },
+      "company": {
+        "title": "Atmen"
+      },
+      "links": {
+        "findDoctor": "Find a doctor",
+        "ai": "AI assistant",
+        "signUp": "Create an account",
+        "doctors": "For doctors",
+        "clinics": "For clinics",
+        "signIn": "Log in",
+        "why": "Why Atmen",
+        "file": "Who can see your file"
+      },
+      "rights": "© {year} Atmen. All rights reserved."
+    }
   }
 }
