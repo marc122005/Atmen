@@ -1,0 +1,124 @@
+"use client";
+
+import { useMutation } from "@tanstack/react-query";
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+
+import {
+  type ClinicVisit,
+  STATUS_LOOK,
+} from "~/components/clinic-calendar/calendar-screen";
+import { ConfirmDialog } from "~/components/family/confirm-dialog";
+import { RecordSheet } from "~/components/records/record-sheet";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import { ChooseTime } from "~/components/visits/choose-time";
+import {
+  useRefreshVisits,
+  useVisitError,
+  useVisitFacts,
+} from "~/components/visits/use-visits";
+import { formatMoney } from "~/lib/format";
+import { useTRPC } from "~/trpc/react";
+
+/** One visit. The clinic can move or cancel it until it begins. */
+export function VisitSheet({
+  doctorName,
+  visit,
+  onClose,
+  onDone,
+}: {
+  doctorName: string;
+  visit: ClinicVisit;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const t = useTranslations("clinicCalendar");
+  const tRecords = useTranslations("records");
+  const locale = useLocale();
+  const trpc = useTRPC();
+  const refresh = useRefreshVisits();
+  const getError = useVisitError();
+  const getFacts = useVisitFacts();
+  const [open, setOpen] = useState<"cancel" | "move" | null>(null);
+  const finish = (message: string) => ({
+    onSuccess: () => onDone(message),
+    // Also after an error: the visit may have changed.
+    onSettled: refresh,
+  });
+  const move = useMutation(
+    trpc.clinicCalendar.move.mutationOptions(finish(t("move.done"))),
+  );
+  const cancel = useMutation(
+    trpc.clinicCalendar.cancel.mutationOptions(finish(t("cancel.done"))),
+  );
+
+  const { status, startsAt, patientName, feePiasters } = visit;
+  const doctor = tRecords("doctor", { name: doctorName });
+  const key = { appointmentId: visit.id, version: visit.version };
+  const canChange =
+    (status === "REQUESTED" || status === "CONFIRMED") && startsAt > new Date();
+  if (open === "move")
+    return (
+      <ChooseTime
+        visit={visit}
+        title={t("move.title", { name: patientName })}
+        description={t("move.body", { doctor })}
+        confirm={t("move.confirm")}
+        failed={getError(move.error)}
+        isSending={move.isPending}
+        onConfirm={(next) => move.mutate({ ...key, startsAt: next })}
+        onClose={() => setOpen(null)}
+      />
+    );
+  return (
+    <RecordSheet
+      title={<bdi>{patientName}</bdi>}
+      description={`${doctor} · ${getFacts(visit)}`}
+      onClose={onClose}
+    >
+      <Badge variant={STATUS_LOOK[status]}>{t(`status.${status}`)}</Badge>
+      {feePiasters !== null && (
+        <dl>
+          <dt className="text-[0.8125rem] text-muted-foreground">{t("fee")}</dt>
+          <dd>{formatMoney(feePiasters, locale)}</dd>
+        </dl>
+      )}
+      {canChange ? (
+        <div className="flex flex-col gap-2.5">
+          <Button
+            onClick={() => {
+              move.reset();
+              setOpen("move");
+            }}
+          >
+            {t("move.open")}
+          </Button>
+          <Button
+            variant="ghost"
+            className="text-destructive"
+            onClick={() => {
+              cancel.reset();
+              setOpen("cancel");
+            }}
+          >
+            {t("cancel.open")}
+          </Button>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("tooLate")}</p>
+      )}
+      {open === "cancel" && (
+        <ConfirmDialog
+          title={t("cancel.title")}
+          body={t("cancel.body", { name: patientName, doctor })}
+          confirm={t("cancel.open")}
+          failed={getError(cancel.error)}
+          isSending={cancel.isPending}
+          onConfirm={() => cancel.mutate(key)}
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </RecordSheet>
+  );
+}

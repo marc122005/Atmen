@@ -3,6 +3,7 @@ import "server-only";
 import { TRPCError } from "@trpc/server";
 
 import type { Booking } from "~/schemas/booking";
+import type { DeskBooking } from "~/schemas/clinic-calendar";
 import { db } from "~/server/db";
 import type { Actor } from "~/server/lib/audit";
 import {
@@ -10,6 +11,7 @@ import {
   forgetSlots,
   type Slot,
 } from "~/server/services/availability";
+import type { ClinicContext } from "~/server/services/clinic-settings";
 import { openFamilyFile } from "~/server/services/family-access";
 import { notifyAboutVisit } from "~/server/services/visit-notifications";
 import { Prisma } from "../../../generated/prisma/client";
@@ -22,22 +24,58 @@ const BOOKED = {
   feePiasters: true,
 } as const satisfies Prisma.AppointmentSelect;
 
+const notFound = () =>
+  new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
+
 /** The patient should choose another time (TIME-04). */
 export const slotTaken = () =>
   new TRPCError({ code: "CONFLICT", message: "SLOT_TAKEN" });
 
+type Person = { patientId: string | null; clinicPatientId?: string };
+type Wanted = Omit<Booking, "patientId">;
+
+/** For the patient, or for someone whose file they manage. */
+export const book = (actor: Actor, { patientId, ...wanted }: Booking) =>
+  saveOnce(actor, wanted, () => openFamilyFile(actor, patientId, "MANAGE"));
+
+/** For someone the clinic has registered, in the hours that one of its doctors has there. */
+export const bookAtDesk = (
+  { actor, clinicDb }: ClinicContext,
+  { clinicPatientId, ...wanted }: DeskBooking,
+) =>
+  saveOnce(actor, { ...wanted, visitType: "IN_CLINIC" }, async () => {
+    const [person, branch] = await Promise.all([
+      clinicDb.clinicPatient.findUnique({
+        where: { id: clinicPatientId },
+        select: { patientId: true, linkStatus: true },
+      }),
+      clinicDb.clinicBranch.findUnique({
+        where: { id: wanted.branchId },
+        select: { id: true },
+      }),
+    ]);
+    if (!person || !branch) throw notFound();
+    return {
+      clinicPatientId,
+      // Before they agree, their account has nothing to do with it.
+      patientId: person.linkStatus === "ACTIVE" ? person.patientId : null,
+    };
+  });
+
 /**
- * Books a time with a doctor, for the patient or for someone whose file they manage. Everything that
- * books goes through here (TIME-05). The fee and the length of the visit are what the doctor set, never
- * what was sent (PAY-04).
+ * Books a time with a doctor. Everything that books goes through here (TIME-05). The fee and the length
+ * of the visit are what the doctor set, never what was sent (PAY-04).
  *
  * The database decides who gets a time: an exclusion constraint refuses the second of two visits
  * (TIME-01). Sending the same `idempotencyKey` again gives the same visit (API-07).
  */
-export async function book(actor: Actor, booking: Booking) {
+async function saveOnce(
+  actor: Actor,
+  booking: Wanted,
+  openPerson: () => Promise<Person>,
+) {
   const bookedById = actor.actorUserId;
-  if (!bookedById)
-    throw new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
+  if (!bookedById) throw notFound();
   const { doctorId, idempotencyKey } = booking;
   const findEarlier = () =>
     db.appointment.findFirst({
@@ -45,11 +83,7 @@ export async function book(actor: Actor, booking: Booking) {
       select: BOOKED,
     });
 
-  const { patientId } = await openFamilyFile(
-    actor,
-    booking.patientId,
-    "MANAGE",
-  );
+  const { patientId, clinicPatientId } = await openPerson();
   const earlier = await findEarlier();
   if (earlier) return earlier;
   const slot = await findSlot(doctorId, booking);
@@ -62,7 +96,12 @@ export async function book(actor: Actor, booking: Booking) {
 
   try {
     return await holdTime(doctorId, () =>
-      saveBooking({ booking, slot, patientId, bookedById }),
+      saveBooking({
+        booking,
+        slot,
+        person: { patientId, clinicPatientId },
+        bookedById,
+      }),
     );
   } catch (error) {
     if (!isRepeated(error) && !(error instanceof TRPCError)) throw error;
@@ -93,12 +132,12 @@ export async function holdTime<T>(doctorId: string, save: () => Promise<T>) {
 function saveBooking({
   booking: { doctorId, reason, idempotencyKey },
   slot,
-  patientId,
+  person,
   bookedById,
 }: {
-  booking: Booking;
+  booking: Wanted;
   slot: Slot;
-  patientId: string;
+  person: Person;
   bookedById: string;
 }) {
   const { visitType, clinicId, branchId } = slot;
@@ -112,11 +151,13 @@ function saveBooking({
         feeTelehealthPiasters: true,
       },
     });
-    const isConfirmed = doctor.autoConfirmBookings;
-    const appointment = await tx.appointment.create({
+    const isDesk = person.clinicPatientId !== undefined;
+    // The clinic plans for its doctors, so they don't have to answer.
+    const isConfirmed = isDesk || doctor.autoConfirmBookings;
+    const { patient, ...appointment } = await tx.appointment.create({
       data: {
         doctorId,
-        patientId,
+        ...person,
         bookedById,
         visitType,
         clinicId,
@@ -124,7 +165,7 @@ function saveBooking({
         startsAt: new Date(slot.startsAt),
         endsAt: new Date(slot.endsAt),
         status: isConfirmed ? "CONFIRMED" : "REQUESTED",
-        source: "PATIENT_APP",
+        source: isDesk ? "CLINIC_DESK" : "PATIENT_APP",
         reason: reason === "" ? null : reason,
         feePiasters:
           visitType === "TELEHEALTH"
@@ -132,7 +173,7 @@ function saveBooking({
             : doctor.feeInClinicPiasters,
         idempotencyKey,
       },
-      select: BOOKED,
+      select: { ...BOOKED, patient: { select: { userId: true } } },
     });
     await notifyAboutVisit(tx, {
       userId: doctor.userId,
@@ -140,6 +181,13 @@ function saveBooking({
       appointmentId: appointment.id,
       startsAt: appointment.startsAt,
     });
+    if (isDesk && patient?.userId)
+      await notifyAboutVisit(tx, {
+        userId: patient.userId,
+        event: "clinicBooked",
+        appointmentId: appointment.id,
+        startsAt: appointment.startsAt,
+      });
     return appointment;
   });
 }
