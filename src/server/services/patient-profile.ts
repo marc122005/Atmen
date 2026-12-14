@@ -18,7 +18,7 @@ const notFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
 
 /** The first 7 digits only say when someone was born, which is on the same page. */
-const maskNationalId = (nationalId: string) =>
+export const maskNationalId = (nationalId: string) =>
   nationalId.slice(0, 7) + "•".repeat(nationalId.length - 7);
 
 /** The patient's own details. The whole national ID never leaves the server. */

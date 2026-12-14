@@ -5,7 +5,7 @@ import { AuthShell } from "~/components/auth/auth-shell";
 export default async function SignInPage({
   searchParams,
 }: PageProps<"/sign-in">) {
-  const { email, error, password, session } = await searchParams;
+  const { account, email, error, password, session } = await searchParams;
   const notice = error
     ? "linkInvalid"
     : email === "confirmed"
@@ -14,7 +14,9 @@ export default async function SignInPage({
         ? "passwordChanged"
         : session === "expired"
           ? "sessionExpired"
-          : null;
+          : account === "closed"
+            ? "accountClosed"
+            : null;
 
   return (
     <AuthShell className="sm:pt-16">

@@ -183,7 +183,8 @@
       "emailConfirmed": "Your email is confirmed. You can sign in now.",
       "linkInvalid": "This link no longer works. Sign in and we will send you a new one.",
       "passwordChanged": "Your password was changed. Sign in with the new one.",
-      "sessionExpired": "You were signed out because you were away for a while. Sign in again."
+      "sessionExpired": "You were signed out because you were away for a while. Sign in again.",
+      "accountClosed": "Your account is closed and your file is locked."
     },
     "tabs": {
       "label": "Account",
@@ -205,8 +206,8 @@
       "step": "Step {step} of {total}",
       "nationalIdNote": "We check your National ID once to make sure the medical file is really yours.",
       "reviewNote": "We review your license before your account is activated.",
-      "agree": "I agree to the Terms and Privacy Policy. My medical data is encrypted and only shared with my approval.",
-      "agreeProfessional": "I agree to the Terms and Privacy Policy, and these details are correct.",
+      "agree": "I agree to the <terms>Terms of use</terms> and <privacy>Privacy policy</privacy>. My medical data is encrypted and only shared with my approval.",
+      "agreeProfessional": "I agree to the <terms>Terms of use</terms> and <privacy>Privacy policy</privacy>, and these details are correct.",
       "submit": "Continue and confirm my email",
       "area": "Choose an area",
       "specialty": "Choose a specialty"
@@ -602,6 +603,30 @@
       "usage": {
         "title": "Help improve Atmen",
         "detail": "Share anonymous usage data"
+      },
+      "export": {
+        "title": "Download all my data",
+        "detail": "One zip: a JSON file, a PDF of your records, and your documents",
+        "start": "Download",
+        "working": "Preparing…",
+        "done": "Your data was downloaded. Keep the file somewhere safe: anyone who has it can read it.",
+        "failed": "Your data could not be downloaded. Try again."
+      },
+      "close": {
+        "title": "Close my account",
+        "detail": "Your file is locked, not deleted",
+        "start": "Close",
+        "ask": "Close your account?",
+        "body": "You can't undo this yourself. To come back, you have to write to us. Download your data first if you want a copy.",
+        "effects": {
+          "signedOut": "You are signed out on every device and can't sign in again.",
+          "visits": "Your upcoming visits are cancelled, also those you booked for your family.",
+          "sharing": "Doctors and family lose access to your file, and your emergency card stops working.",
+          "kept": "Your medical records are locked, not deleted."
+        },
+        "confirm": "Close my account",
+        "failed": "Your account was not closed. Try again.",
+        "tooMany": "Too many tries. Wait a while, then try again."
       }
     },
     "doctorNotifications": {
@@ -2585,7 +2610,8 @@
       "manageUsers": "Manage accounts",
       "yes": "Yes",
       "no": "No"
-    }
+    },
+    "closedAt": "Closed by the patient"
   },
   "adminClinics": {
     "title": "{count, plural, one {# clinic on Atmen} other {# clinics on Atmen}}",
@@ -2673,7 +2699,8 @@
         "BREAK_GLASS_REVIEWED": "Reviewed emergency access",
         "LOGIN_SUCCEEDED": "Signed in",
         "LOGIN_FAILED": "Failed to sign in",
-        "SETTINGS_CHANGED": "Changed the platform settings"
+        "SETTINGS_CHANGED": "Changed the platform settings",
+        "ACCOUNT_CLOSED": "Closed their own account"
       },
       "deletedAccount": "Deleted account"
     },
@@ -3007,9 +3034,127 @@
         "clinics": "For clinics",
         "signIn": "Log in",
         "why": "Why Atmen",
-        "file": "Who can see your file"
+        "file": "Who can see your file",
+        "privacy": "Privacy policy",
+        "terms": "Terms of use"
       },
       "rights": "© {year} Atmen. All rights reserved."
+    }
+  },
+  "legal": {
+    "myAccount": "My account",
+    "updated": "Last updated: {date}",
+    "privacy": {
+      "title": "Privacy policy",
+      "intro": "Your medical file is yours. This page says what we keep, who can see it, and what you can ask for.",
+      "sections": {
+        "who": {
+          "title": "Who this is for",
+          "text": "This policy covers everyone who uses Atmen: patients, doctors and clinics. It applies to the website and to everything you do with your account."
+        },
+        "collect": {
+          "title": "What we collect",
+          "text": "Your account: name, email, mobile number, date of birth, sex and national ID. We use the national ID to make sure a medical file belongs to one person.\nYour medical file: visits, diagnoses, lab results, scans, prescriptions, medicines, allergies and the files you or your doctor add.\nWhat you choose to add: your emergency card, emergency contacts, relatives and family history.\nBookings and invoices: the doctor, the time, the reason you wrote, and what was paid. We never keep card numbers.\nFrom doctors and clinics: the license and the details of the work place.\nFor security: sign-ins, the device and the IP address, and every time someone opens a medical file."
+        },
+        "use": {
+          "title": "What we use it for",
+          "text": "To keep your file, book your visits and remind you of them.\nTo show your file to the people you allow, and to nobody else.\nTo check the licenses of doctors and clinics.\nTo keep accounts safe and find misuse.\nWe don't sell your data, and we don't use it for advertising."
+        },
+        "sharing": {
+          "title": "Who can see your medical file",
+          "text": "A doctor only sees it after asking you and after you approve. You choose which parts and for how long.\nYou can take the access back at any time, and it stops at once.\nA relative only sees what you share with them. Private records are never shown to family.\nA clinic where you book sees your name, how to reach you and your bookings there, not your medical file.\nAtmen's admins manage accounts and licenses. They have no screen that shows medical files.\nEvery time someone opens your file it is written down, and you can see it under “Access & privacy”. Nobody can edit that log.\nWe only give data to an authority when the law requires it."
+        },
+        "emergency": {
+          "title": "In an emergency",
+          "text": "If you make an emergency card, a doctor with a checked license can open it by scanning its QR code, without your approval. They have to write why.\nThey only see the card, not the rest of your file, and only for an hour. You are told at once, and an admin reviews every case."
+        },
+        "ai": {
+          "title": "Artificial intelligence (AI)",
+          "text": "The AI features are not switched on yet. Until then no AI reads your file. When they come, these rules apply.\nThe AI only answers from your own records, and shows which record each answer comes from.\nWe send the company that runs the model as little as the question needs, without your name, national ID or mobile number. That company may not train its models on it.\nAn AI answer is never a diagnosis. Always ask your doctor."
+        },
+        "companies": {
+          "title": "Companies that work for us",
+          "text": "We use other companies to run the website, the database and file storage, to send emails, to process payments and to tell us about technical errors.\nThey only handle data for us. The reports about errors and our technical logs hold no names and nothing medical.\nSome of their servers can be outside Egypt."
+        },
+        "protection": {
+          "title": "How we protect it",
+          "text": "Everything between you and Atmen is encrypted on the way.\nYour national ID, mobile number and private records are encrypted once more before they are saved.\nDoctors, clinics and admins can't work without two-step sign-in. You can turn it on too, in your settings.\nNo system is perfectly safe. If something happens to your data, we tell you."
+        },
+        "keeping": {
+          "title": "How long we keep it",
+          "text": "As long as you have an account, we keep your file.\nMedical records are never deleted, they are locked. If you close your account, nobody can open your file: not doctors, not family, and not through your emergency card.\nWe keep records this way because doctors made decisions based on them, and because a deleted record can't be brought back.\nA mistake in a record is corrected with a new version. The old one stays, so it is clear what changed."
+        },
+        "rights": {
+          "title": "What you can do",
+          "text": "See everything in your file, and who opened it.\nCorrect what you added, and ask your doctor to correct what they wrote.\nDownload all your data from your settings: a file for other programs, a PDF to read, and your documents.\nTake back any access you gave.\nClose your account from your settings. Doctors and clinics can ask us to close theirs."
+        },
+        "cookies": {
+          "title": "Cookies",
+          "text": "We only use the cookies the website needs: one keeps you signed in and one remembers your language. There are no advertising cookies."
+        },
+        "changes": {
+          "title": "Changes to this policy",
+          "text": "When we change this page, we change the date at the top. If a change matters for who can see your data, we tell you in the app first."
+        },
+        "contact": {
+          "title": "Questions",
+          "text": "Write to us at [privacy email] and we will answer you."
+        }
+      }
+    },
+    "terms": {
+      "title": "Terms of use",
+      "intro": "What you can expect from Atmen, and what we expect from you. By making an account you agree to this.",
+      "sections": {
+        "service": {
+          "title": "What Atmen is",
+          "text": "Atmen keeps your medical file, helps you book doctors, and lets clinics run their work. Atmen is not a hospital or a clinic: the medical care comes from the doctor you choose."
+        },
+        "emergency": {
+          "title": "Atmen is not for emergencies",
+          "text": "If someone's life is in danger, call an ambulance on 123 first."
+        },
+        "account": {
+          "title": "Your account",
+          "text": "Give your real details. One person has one medical file.\nKeep your password to yourself, and tell us if someone else used your account.\nYou can add a child or a relative you take care of, and then you are responsible for what you add to their file."
+        },
+        "visits": {
+          "title": "Visits and payment",
+          "text": "A booking is an agreement between you and the doctor or clinic. They set the price and the times.\nIf you can't come, cancel or move the visit early, so someone else can have the time.\nRefunds follow the rules of the clinic you paid."
+        },
+        "records": {
+          "title": "Your medical file",
+          "text": "The file is yours. You decide who sees it, and the privacy policy says how.\nOnly add documents that belong to you or to someone you take care of.\nRecords are never deleted. They are corrected with a new version, or locked when you close your account."
+        },
+        "professionals": {
+          "title": "Doctors and clinics",
+          "text": "We check your license before your account works, and we can take the approval back.\nOnly ask for the parts of a file you need for the treatment, and don't use what you see for anything else.\nYou are responsible for what you write, and for your medical decisions.\nOnly open an emergency card in a real emergency. Every time is reviewed."
+        },
+        "ai": {
+          "title": "AI answers",
+          "text": "When AI features are available, they explain and summarize. They can be wrong and they are not a diagnosis. Ask your doctor before you change anything about your treatment."
+        },
+        "forbidden": {
+          "title": "What is not allowed",
+          "text": "Trying to open a file or an account that isn't yours.\nAdding false medical information, or files that harm others.\nCopying data from Atmen with programs, or trying to break its protection."
+        },
+        "closing": {
+          "title": "Closing an account",
+          "text": "A patient can close their account in the settings at any time. Upcoming visits are cancelled and the medical file is locked.\nWe can suspend an account that breaks these terms.\nTo open a closed account again, write to us."
+        },
+        "responsibility": {
+          "title": "What we are responsible for",
+          "text": "We do our best to keep Atmen working and your data safe, but it can be down for a while. Keep a copy of papers you can't do without. Nothing here takes away a right the law gives you."
+        },
+        "changes": {
+          "title": "Changes to these terms",
+          "text": "When we change this page, we change the date at the top. If something important changes, we tell you in the app first."
+        },
+        "contact": {
+          "title": "Questions",
+          "text": "Write to us at [support email] and we will answer you."
+        }
+      }
     }
   }
 }

@@ -452,24 +452,51 @@ export async function removeRelative(
   });
 }
 
-const writeLinkAudit = (
-  tx: Transaction,
+const getLinkEntry = (
   actor: Actor,
   linkId: string,
   patientId: string,
   { access, scopes }: { access: ProxyAccess; scopes: readonly RecordScope[] },
 ) =>
-  writeAudit(
-    {
-      ...actor,
-      action: access === "NONE" ? "CONSENT_REVOKED" : "CONSENT_GRANTED",
-      patientId,
-      resourceType: "family_link",
-      resourceId: linkId,
-      metadata: { scopes: [...scopes] },
+  ({
+    ...actor,
+    action: access === "NONE" ? "CONSENT_REVOKED" : "CONSENT_GRANTED",
+    patientId,
+    resourceType: "family_link",
+    resourceId: linkId,
+    metadata: { scopes: [...scopes] },
+  }) satisfies Parameters<typeof writeAudit>[0];
+
+const writeLinkAudit = (
+  tx: Transaction,
+  ...entry: Parameters<typeof getLinkEntry>
+) => writeAudit(getLinkEntry(...entry), tx);
+
+/**
+ * Nobody in the family sees this file any more, for an account that closes. Returns what to write in the
+ * audit log, which has to come last in the transaction. The files this patient looks after stay linked, or
+ * their children would have nobody when the account is opened again.
+ */
+export async function endFamilySharing(
+  tx: Transaction,
+  actor: Actor,
+  patientId: string,
+) {
+  const shared = await tx.familyLink.findMany({
+    where: { patientId, status: "ACTIVE", proxyAccess: { not: "NONE" } },
+    select: { id: true },
+  });
+  await tx.familyLink.updateMany({
+    where: {
+      OR: [{ patientId }, { relativePatientId: patientId, status: "PENDING" }],
+      status: { not: "REVOKED" },
     },
-    tx,
+    data: { ...noAccess(), status: "REVOKED" },
+  });
+  return shared.map(({ id }) =>
+    getLinkEntry(actor, id, patientId, { access: "NONE", scopes: [] }),
   );
+}
 
 /** For relatives who have no file on Atmen: "my father has diabetes". */
 export async function addFamilyHistory(

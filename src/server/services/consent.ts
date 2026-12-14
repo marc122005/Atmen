@@ -23,11 +23,15 @@ export const approvedDoctor = (userId: string) =>
     user: { role: "DOCTOR", status: "APPROVED" },
   }) satisfies Prisma.DoctorWhereInput;
 
-/** A consent that works right now. An expired one can still be ACTIVE in the database (JOB-03). */
+/**
+ * A consent that works right now. An expired one can still be ACTIVE in the database (JOB-03), and a closed
+ * account's file is locked for everyone (PRIV-07).
+ */
 export const isActiveConsent = () =>
   ({
     status: "ACTIVE",
     expiresAt: { gt: new Date() },
+    patient: { lockedAt: null },
   }) satisfies Prisma.ConsentWhereInput;
 
 /**
@@ -115,6 +119,7 @@ export async function requestAccess(
       (await tx.appointment.findFirst({
         where: {
           patientId,
+          patient: { lockedAt: null },
           doctorId: doctor.id,
           status: { notIn: ["CANCELLED", "DECLINED"] },
         },
@@ -208,6 +213,52 @@ export const revokeConsent = (actor: Actor, consentId: string) =>
     event: "access.revoked",
   });
 
+/**
+ * Takes all access back and answers every request with no, for an account that closes. Returns what to write
+ * in the audit log, which has to come last in the transaction.
+ */
+export async function endAllConsents(
+  tx: Transaction,
+  actor: Actor,
+  patientId: string,
+) {
+  const now = new Date();
+  const select = {
+    id: true,
+    scopes: true,
+    granteeDoctor: { select: { userId: true } },
+  } as const;
+  const rejected = await tx.consent.updateManyAndReturn({
+    where: { patientId, status: "REQUESTED" },
+    data: { status: "REJECTED", respondedAt: now },
+    select,
+  });
+  const revoked = await tx.consent.updateManyAndReturn({
+    where: { patientId, status: "ACTIVE" },
+    data: {
+      status: "REVOKED",
+      revokedAt: now,
+      revokedById: actor.actorUserId,
+    },
+    select,
+  });
+  for (const { id, granteeDoctor } of revoked)
+    if (granteeDoctor)
+      await notify(tx, {
+        userId: granteeDoctor.userId,
+        event: "access.revoked",
+        data: { consentId: id },
+      });
+  const describe =
+    (action: ConsentAction) =>
+    ({ id, scopes }: { id: string; scopes: RecordScope[] }) =>
+      getConsentEntry(actor, action, { id, patientId, scopes });
+  return [
+    ...rejected.map(describe("CONSENT_REJECTED")),
+    ...revoked.map(describe("CONSENT_REVOKED")),
+  ];
+}
+
 /** Changes a consent of the patient who is asking, if it still has the status `from`. */
 async function changeOwnConsent(
   actor: Actor,
@@ -259,29 +310,30 @@ type ConsentAction =
   | "CONSENT_REJECTED"
   | "CONSENT_REVOKED";
 
+type ConsentChange = {
+  id: string;
+  patientId: string;
+  scopes: RecordScope[];
+  durationDays?: number;
+};
+
+const getConsentEntry = (
+  actor: Actor,
+  action: ConsentAction,
+  { id, patientId, scopes, durationDays }: ConsentChange,
+) => ({
+  ...actor,
+  action,
+  patientId,
+  resourceType: "consent",
+  resourceId: id,
+  metadata: { scopes, ...(durationDays && { durationDays }) },
+});
+
 /** In the same transaction as the change: both are saved or neither (DATA-18). */
 const writeConsentAudit = (
   tx: Transaction,
   actor: Actor,
   action: ConsentAction,
-  consent: {
-    id: string;
-    patientId: string;
-    scopes: RecordScope[];
-    durationDays?: number;
-  },
-) =>
-  writeAudit(
-    {
-      ...actor,
-      action,
-      patientId: consent.patientId,
-      resourceType: "consent",
-      resourceId: consent.id,
-      metadata: {
-        scopes: consent.scopes,
-        ...(consent.durationDays && { durationDays: consent.durationDays }),
-      },
-    },
-    tx,
-  );
+  consent: ConsentChange,
+) => writeAudit(getConsentEntry(actor, action, consent), tx);

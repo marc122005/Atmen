@@ -12,7 +12,11 @@ import { ROUTES } from "~/lib/routes";
 import type { AccountType } from "~/schemas/auth";
 
 type Notice =
-  "sessionExpired" | "linkInvalid" | "emailConfirmed" | "passwordChanged";
+  | "sessionExpired"
+  | "linkInvalid"
+  | "emailConfirmed"
+  | "passwordChanged"
+  | "accountClosed";
 
 export function SignInScreen({ notice }: { notice: Notice | null }) {
   const t = useTranslations("auth.signIn");

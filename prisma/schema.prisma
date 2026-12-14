@@ -293,6 +293,8 @@ model Patient {
   sex            Sex
   bloodType      BloodType?   @map("blood_type")
   governorate    Governorate?
+  /// When the patient closed their account. Nobody can open the file until it is empty again (PRIV-07).
+  lockedAt       DateTime?    @map("locked_at") @db.Timestamptz(3)
   createdById    String       @map("created_by_id") @db.Uuid
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1543,6 +1545,7 @@ enum AuditAction {
   ADMIN_CREATED
   BREAK_GLASS_REVIEWED
   SETTINGS_CHANGED
+  ACCOUNT_CLOSED
 
   @@map("audit_action")
 }

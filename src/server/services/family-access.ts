@@ -19,6 +19,8 @@ const openLink = (
 ) =>
   ({
     patientId,
+    // Nobody opens the file of a closed account (PRIV-07).
+    patient: { lockedAt: null },
     relative: { userId: actorUserId },
     status: "ACTIVE",
     proxyAccess: need === "VIEW" ? { in: ["VIEW", "MANAGE"] } : "MANAGE",

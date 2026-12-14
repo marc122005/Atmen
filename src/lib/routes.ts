@@ -11,6 +11,8 @@ export const ROUTES = {
   signIn: "/sign-in",
   /** Sign-in, saying why someone is back there. */
   sessionExpired: "/sign-in?session=expired",
+  /** Sign-in, saying that the account is closed. */
+  accountClosed: "/sign-in?account=closed",
   signUp: "/sign-up",
   twoStep: "/two-step",
   twoStepSetup: "/two-step/setup",
@@ -18,4 +20,6 @@ export const ROUTES = {
   resetPassword: "/reset-password",
   /** Joining a clinic, with the token from the email below it. */
   invitation: "/invitation",
+  privacy: "/privacy",
+  terms: "/terms",
 } as const;
