@@ -65,7 +65,7 @@ export function LandingFooter() {
                       <Link
                         href={link.href}
                         className={cn(
-                          "inline-flex min-h-11 items-center text-mint underline-offset-4 hover:underline",
+                          "inline-flex min-h-11 min-w-11 items-center text-mint underline-offset-4 hover:underline",
                           FOCUS_RING_INVERSE,
                         )}
                       >

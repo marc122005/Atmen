@@ -88,7 +88,7 @@ export function SignInForm({ accountType }: { accountType: AccountType }) {
         action={
           <Link
             href={ROUTES.forgotPassword}
-            className={`${LINK} -my-3 text-sm`}
+            className={`${LINK} -mt-4 -mb-2 pt-2 text-sm`}
           >
             {t("signIn.forgot")}
           </Link>

@@ -23,7 +23,7 @@ export default async function SignUpPage() {
           <span className="max-sm:sr-only">{t("signUp.haveAccount")} </span>
           <Link
             href={ROUTES.signIn}
-            className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 min-w-11 items-center justify-end font-semibold text-primary underline-offset-4 hover:underline"
           >
             {t("tabs.signIn")}
           </Link>

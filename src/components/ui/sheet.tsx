@@ -4,6 +4,7 @@ import type * as React from "react";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
+import { useReturnFocus } from "~/components/ui/use-return-focus";
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
@@ -53,6 +54,7 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left";
   closeLabel?: string;
 }) {
+  const focus = useReturnFocus(props);
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -71,6 +73,7 @@ function SheetContent({
           className,
         )}
         {...props}
+        {...focus}
       >
         {children}
         {closeLabel && (

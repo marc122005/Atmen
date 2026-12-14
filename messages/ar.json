@@ -563,7 +563,7 @@
         "lastUsed": "آخر استخدام {date}",
         "unknown": "جهاز مش معروف",
         "signOut": "خروج",
-        "signOutOne": "اخرج من {name}"
+        "signOutOne": "خروج من {name}"
       }
     },
     "notifications": {
@@ -1226,9 +1226,9 @@
       "caregiver": "مُرافق",
       "linkedBadge": "مربوط",
       "openFile": "افتح الملف",
-      "openFileOne": "افتح ملف {name}",
+      "openFileOne": "افتح الملف بتاع {name}",
       "change": "الصلاحيات",
-      "changeOne": "صلاحيات {name}"
+      "changeOne": "الصلاحيات بتاعة {name}"
     },
     "invitation": {
       "region": "دعوة من {name}",
@@ -1547,7 +1547,7 @@
     "video": "فيديو",
     "noFee": "اسأل العيادة",
     "view": "شوف البروفايل",
-    "viewOne": "شوف بروفايل {name}",
+    "viewOne": "شوف البروفايل بتاع {name}",
     "more": "اعرض دكاترة أكتر",
     "loading": "بندوّر على دكاترة…",
     "failed": "ماقدرناش نحمّل الدكاترة.",
@@ -2810,7 +2810,7 @@
       "admins": "الأدمن اللي داخلين دلوقتي",
       "you": "إنت",
       "end": "إنهاء",
-      "endFor": "خرّج {name}",
+      "endFor": "إنهاء جلسات {name}",
       "endTitle": "تخرّج {name} من كل الأجهزة؟",
       "endBody": "هيقدر يدخل تاني بالباسورد والكود.",
       "ended": "خرج من كل الأجهزة.",

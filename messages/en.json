@@ -1226,7 +1226,7 @@
       "caregiver": "Caregiver",
       "linkedBadge": "Linked",
       "openFile": "Open file",
-      "openFileOne": "Open {name}'s file",
+      "openFileOne": "Open file of {name}",
       "change": "Permissions",
       "changeOne": "Permissions for {name}"
     },
@@ -1547,7 +1547,7 @@
     "video": "Video",
     "noFee": "Ask the clinic",
     "view": "See profile",
-    "viewOne": "See the profile of {name}",
+    "viewOne": "See profile of {name}",
     "more": "Show more doctors",
     "loading": "Looking for doctors…",
     "failed": "We couldn't load the doctors.",

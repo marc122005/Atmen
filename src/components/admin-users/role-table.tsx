@@ -22,7 +22,13 @@ export function RoleTable() {
   return (
     <Card className="gap-4 px-4 sm:px-5.5">
       <h2 className="text-lg">{t("title")}</h2>
-      <div className="overflow-x-auto">
+      {/* It scrolls on a phone, so the keyboard has to reach it. */}
+      <div
+        role="region"
+        aria-label={t("title")}
+        tabIndex={0}
+        className="overflow-x-auto rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <table className="w-full text-sm">
           <thead className="text-xs text-muted-foreground uppercase">
             <tr className="*:px-2 *:pb-3 *:font-semibold">
