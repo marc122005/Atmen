@@ -96,6 +96,7 @@ export async function deleteAccounts(emails: string[]) {
       OR: [{ patientId: { in: patientIds } }, { doctor: { userId: ids } }],
     },
   });
+  await db.clinicTask.deleteMany({ where: { clinic } });
   await db.expense.deleteMany({ where: { clinic } });
   await db.refund.deleteMany({ where: { clinic } });
   await db.payment.deleteMany({ where: { clinic } });

@@ -445,7 +445,8 @@
     },
     "clinicPatientsSearch": "Search by name or phone…",
     "calendarSearch": "Search this day by name…",
-    "invoicesSearch": "Search by name or invoice number…"
+    "invoicesSearch": "Search by name or invoice number…",
+    "tasksSearch": "Search tasks…"
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -2344,5 +2345,45 @@
         "expense": "Expense"
       }
     }
+  },
+  "clinicTasks": {
+    "title": "Team tasks",
+    "intro": "Who does what at the clinic. Drag a task to move it.",
+    "new": "New task",
+    "edit": "Task",
+    "add": "Add task",
+    "addTo": "Add task to {column}",
+    "filter": "Tasks of",
+    "everyone": "Everyone",
+    "nobody": "Nobody yet",
+    "status": {
+      "TODO": "To do",
+      "IN_PROGRESS": "In progress",
+      "DONE": "Done"
+    },
+    "priority": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High"
+    },
+    "doneOn": "Done {date}",
+    "late": "Late, {date}",
+    "moveFailed": "The task couldn't be moved, so it went back. Try again.",
+    "formBody": "Don't write anything medical here. Everyone at the desk can read it.",
+    "name": "What has to be done",
+    "nameError": "Write it in a few words",
+    "description": "Details (optional)",
+    "descriptionError": "At most 1,000 letters",
+    "column": "Column",
+    "priorityLabel": "Priority",
+    "assignee": "Who does it",
+    "chooseError": "Choose one",
+    "due": "Due (optional)",
+    "dueError": "Choose a day",
+    "save": "Save",
+    "failed": "That didn't work. Try again.",
+    "remove": "Delete the task",
+    "removeTitle": "Delete this task?",
+    "removeBody": "\"{name}\" is deleted for everyone. This can't be undone."
   }
 }
