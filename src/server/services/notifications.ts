@@ -39,6 +39,9 @@ const EVENTS = {
   "access.expired": { type: "CONSENT", link: doctor.patients },
   "breakGlass.patient": { type: "BREAK_GLASS", link: patient.access },
   "breakGlass.admin": { type: "BREAK_GLASS", link: admin.security },
+  "license.approved": { type: "SYSTEM", link: ROUTES.start },
+  "license.rejected": { type: "SYSTEM", link: ROUTES.start },
+  "license.revoked": { type: "SYSTEM", link: ROUTES.start },
   clinicLink: { type: "SYSTEM", link: patient.access },
   familyInvitation: { type: "SYSTEM", link: patient.family },
 } as const satisfies Record<string, { type: NotificationType; link: string }>;
