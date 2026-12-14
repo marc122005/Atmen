@@ -179,7 +179,7 @@
       "passkey": "Passkey",
       "new": "New to Atmen?",
       "create": "Create a free account",
-      "protected": "Protected with two-step verification",
+      "protected": "You can turn on two-step verification in your settings",
       "emailConfirmed": "Your email is confirmed. You can sign in now.",
       "linkInvalid": "This link no longer works. Sign in and we will send you a new one.",
       "passwordChanged": "Your password was changed. Sign in with the new one.",
@@ -2808,7 +2808,7 @@
       "end": "End",
       "endFor": "End the sessions of {name}",
       "endTitle": "Sign {name} out everywhere?",
-      "endBody": "They can sign in again with their password and code.",
+      "endBody": "They can sign in again with their password.",
       "ended": "Signed out everywhere.",
       "failed": "That didn't work. Try again."
     },
