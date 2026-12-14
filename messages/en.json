@@ -443,7 +443,8 @@
       "label": "Clinic and branch",
       "failed": "That didn't work. Try again."
     },
-    "clinicPatientsSearch": "Search by name or phone…"
+    "clinicPatientsSearch": "Search by name or phone…",
+    "calendarSearch": "Search this day by name…"
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -1033,6 +1034,18 @@
       "reminder": {
         "title": "Your visit is coming up",
         "body": "Your visit is on {when}. Open your visits to see the details."
+      },
+      "clinicBooked": {
+        "title": "You have a new visit",
+        "body": "The clinic booked a visit for you on {when}."
+      },
+      "clinicMoved": {
+        "title": "Your visit has a new time",
+        "body": "The clinic moved your visit to {when}."
+      },
+      "clinicCancelled": {
+        "title": "Your visit was cancelled",
+        "body": "The clinic cancelled your visit on {when}."
       }
     },
     "access": {
@@ -2097,6 +2110,52 @@
       "done": "The request for {name} was sent.",
       "tooMany": "Too many requests for this number. Try again in {minutes} minutes.",
       "failed": "The request was not sent. Save a phone number and a date of birth first, then try again."
+    }
+  },
+  "clinicCalendar": {
+    "before": "Day before",
+    "after": "Day after",
+    "new": "New appointment",
+    "noDoctors": "No doctor has working hours in this branch yet. Invite doctors, and they set their hours themselves.",
+    "emptyColumn": "No visits",
+    "notConfirmed": "{count, plural, one {# appointment is not confirmed yet.} other {# appointments are not confirmed yet.}}",
+    "fee": "Fee",
+    "tooLate": "This visit can't be moved or cancelled any more.",
+    "status": {
+      "REQUESTED": "Not confirmed",
+      "CONFIRMED": "Booked",
+      "CHECKED_IN": "Waiting",
+      "IN_PROGRESS": "In room",
+      "COMPLETED": "Done",
+      "CANCELLED": "Cancelled",
+      "DECLINED": "Declined",
+      "NO_SHOW": "Didn't come"
+    },
+    "move": {
+      "open": "Change time",
+      "title": "Another time for {name}",
+      "body": "With {doctor}. The first time becomes free for someone else.",
+      "confirm": "Change to this time",
+      "done": "The visit has a new time."
+    },
+    "cancel": {
+      "open": "Cancel visit",
+      "title": "Cancel this visit?",
+      "body": "{name} with {doctor}. The time becomes free, and you can't undo this.",
+      "done": "The visit is cancelled."
+    },
+    "book": {
+      "title": "New appointment",
+      "body": "For someone registered at your clinic, in a free time of the doctor.",
+      "person": "Patient",
+      "personHint": "Name or whole phone number",
+      "nobody": "No registered patient matches this.",
+      "register": "Register a new patient",
+      "change": "Change",
+      "doctor": "Doctor",
+      "chooseDoctor": "Choose a doctor",
+      "confirm": "Book appointment",
+      "done": "{name} is booked: {when}."
     }
   }
 }

@@ -13,9 +13,11 @@ export function useRefreshVisits() {
   const queryClient = useQueryClient();
   return async () => {
     await Promise.all(
-      [trpc.visit.pathKey(), trpc.directory.slots.pathKey()].map((queryKey) =>
-        queryClient.invalidateQueries({ queryKey }),
-      ),
+      [
+        trpc.visit.pathKey(),
+        trpc.clinicCalendar.pathKey(),
+        trpc.directory.slots.pathKey(),
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
   };
 }

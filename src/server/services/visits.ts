@@ -17,6 +17,7 @@ import type { Actor } from "~/server/lib/audit";
 import { pageArgs, toPage } from "~/server/lib/pagination";
 import { ACTIVE_VISITS, findSlot } from "~/server/services/availability";
 import { holdTime, slotTaken } from "~/server/services/booking";
+import type { ClinicContext } from "~/server/services/clinic-settings";
 import { approvedDoctor, isActiveConsent } from "~/server/services/consent";
 import {
   notifyAboutVisit,
@@ -349,6 +350,41 @@ export async function rescheduleVisit(
   });
 }
 
+/** The clinic gives a visit another time. Whether the doctor has confirmed it stays the same. */
+export async function moveClinicVisit(
+  { clinicId }: ClinicContext,
+  { startsAt, ...input }: VisitMove,
+) {
+  const visit = await findVisit({ id: input.appointmentId, clinicId });
+  await move(visit, input, {
+    startsAt,
+    from: [...CHANGEABLE],
+    data: {},
+    message: [
+      {
+        tell: "doctor",
+        event: visit.status === "REQUESTED" ? "requested" : "moved",
+      },
+      { tell: "patient", event: "clinicMoved" },
+    ],
+  });
+}
+
+export async function cancelClinicVisit(
+  { actor, clinicId }: ClinicContext,
+  input: VisitInput,
+) {
+  const visit = await findVisit({ id: input.appointmentId, clinicId });
+  await change(visit, input, {
+    from: [...CHANGEABLE],
+    data: { status: "CANCELLED", proposedStartsAt: null, ...endedBy(actor) },
+    message: [
+      { tell: "doctor", event: "cancelled" },
+      { tell: "patient", event: "clinicCancelled" },
+    ],
+  });
+}
+
 /** Takes the time the doctor suggested. */
 export async function acceptProposal(actor: Actor, input: VisitInput) {
   const visit = await findPatientVisit(actor, input);
@@ -369,6 +405,7 @@ const endedBy = ({ actorUserId }: Actor) => ({
 const CHANGED_VISIT = {
   id: true,
   doctorId: true,
+  status: true,
   startsAt: true,
   visitType: true,
   branchId: true,
@@ -409,11 +446,12 @@ async function getSlot(
   return slot;
 }
 
+type Message = { tell: "patient" | "doctor"; event: VisitEvent };
 type Change = {
   from: AppointmentStatus[];
   data: Prisma.AppointmentUncheckedUpdateManyInput;
   /** Left out when nobody needs a message. */
-  message?: { tell: "patient" | "doctor"; event: VisitEvent };
+  message?: Message | Message[];
   /** Also once the visit has begun. */
   canHaveBegun?: boolean;
   /** The time in the message, when it isn't the time of the visit. */
@@ -444,7 +482,7 @@ async function move(
 async function change(
   visit: Visit,
   { version }: VisitInput,
-  { from, data, message, canHaveBegun, when = visit.startsAt }: Change,
+  { from, data, message = [], canHaveBegun, when = visit.startsAt }: Change,
 ) {
   await holdTime(visit.doctorId, () =>
     db.$transaction(async (tx) => {
@@ -459,17 +497,21 @@ async function change(
         data,
       });
       if (!count) throw changed();
-      if (!message) return;
-      await notifyAboutVisit(tx, {
-        // A child has no account, so whoever booked is told.
-        userId:
-          message.tell === "doctor"
-            ? visit.doctor.userId
-            : (visit.patient?.userId ?? visit.bookedById),
-        event: message.event,
-        appointmentId: visit.id,
-        startsAt: when,
-      });
+      for (const { tell, event } of [message].flat()) {
+        const { doctor, patient, bookedById } = visit;
+        // A child has no account, so whoever booked is told. Someone only the clinic knows has nobody.
+        const userId =
+          tell === "doctor"
+            ? doctor.userId
+            : patient && (patient.userId ?? bookedById);
+        if (userId)
+          await notifyAboutVisit(tx, {
+            userId,
+            event,
+            appointmentId: visit.id,
+            startsAt: when,
+          });
+      }
     }),
   );
 }
