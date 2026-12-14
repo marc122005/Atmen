@@ -4,7 +4,6 @@ import {
   type BookableDoctor,
   type Slot,
   useSlots,
-  useSlotTime,
 } from "~/components/booking/use-slots";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -25,7 +24,6 @@ export function NextSlots({
   const t = useTranslations("booking");
   const tRecords = useTranslations("records");
   const locale = useLocale();
-  const getTime = useSlotTime();
   const { data, isError } = useSlots(doctor.id, toCairo(new Date()).date);
   const name = tRecords("doctor", { name: doctor.name });
   return (
@@ -41,7 +39,10 @@ export function NextSlots({
               <Button
                 key={`${slot.startsAt}${slot.branchId}`}
                 variant="secondary"
-                aria-label={t("bookAt", { name, when: getTime(slot) })}
+                aria-label={t("bookAt", {
+                  name,
+                  when: formatShortDayTime(new Date(slot.startsAt), locale),
+                })}
                 onClick={() => onChoose(slot)}
               >
                 {formatShortDayTime(new Date(slot.startsAt), locale)}

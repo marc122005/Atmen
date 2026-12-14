@@ -281,15 +281,16 @@ function DoctorCard({
           </div>
         </div>
         <div className="mt-auto flex flex-col gap-4">
-          <dl className="flex flex-col gap-0.5 text-sm">
-            {inClinic !== null && (
-              <Fee label={t("inClinic")} piasters={inClinic} />
-            )}
-            {video !== null && <Fee label={t("video")} piasters={video} />}
-            {inClinic === null && video === null && (
-              <dd className="text-muted-foreground">{t("noFee")}</dd>
-            )}
-          </dl>
+          {inClinic === null && video === null ? (
+            <p className="text-sm text-muted-foreground">{t("noFee")}</p>
+          ) : (
+            <dl className="flex flex-col gap-0.5 text-sm">
+              {inClinic !== null && (
+                <Fee label={t("inClinic")} piasters={inClinic} />
+              )}
+              {video !== null && <Fee label={t("video")} piasters={video} />}
+            </dl>
+          )}
           {children}
         </div>
       </Card>
