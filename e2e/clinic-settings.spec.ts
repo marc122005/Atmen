@@ -93,6 +93,11 @@ test("an owner sets up two branches, and switches between them", async ({
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
+  // The license, the longest text of its card, stays inside the card in every font.
+  const card = (await details.boundingBox())!;
+  const license = (await details.getByText(/E2E-/).boundingBox())!;
+  expect(license.x).toBeGreaterThan(card.x);
+  expect(license.x + license.width).toBeLessThan(card.x + card.width);
 });
 
 test("staff can't change the settings", async ({ page }) => {
