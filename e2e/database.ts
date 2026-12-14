@@ -96,6 +96,10 @@ export async function deleteAccounts(emails: string[]) {
       OR: [{ patientId: { in: patientIds } }, { doctor: { userId: ids } }],
     },
   });
+  await db.refund.deleteMany({ where: { clinic } });
+  await db.payment.deleteMany({ where: { clinic } });
+  await db.invoiceItem.deleteMany({ where: { clinic } });
+  await db.invoice.deleteMany({ where: { clinic } });
   // After the records, because those can belong to a visit.
   await db.appointment.deleteMany({
     where: {

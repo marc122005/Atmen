@@ -20,7 +20,7 @@ export function downloadFile(
 /** Saves a PDF from the server (base64) on the device. */
 export const downloadPdf = (
   pdf: string,
-  kind: "records" | "emergency-card" | "prescription",
+  kind: "records" | "emergency-card" | "prescription" | "invoice",
 ) =>
   downloadFile(
     Uint8Array.from(atob(pdf), (sign) => sign.charCodeAt(0)),
