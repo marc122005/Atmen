@@ -477,7 +477,8 @@
     "invoicesSearch": "Search by name or invoice number…",
     "tasksSearch": "Search tasks…",
     "requestsSearch": "Search by name or license…",
-    "usersSearch": "Search by name, email or phone…"
+    "usersSearch": "Search by name, email or phone…",
+    "clinicsSearch": "Search clinics…"
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -2580,5 +2581,40 @@
       "yes": "Yes",
       "no": "No"
     }
+  },
+  "adminClinics": {
+    "title": "{count, plural, one {# clinic on Atmen} other {# clinics on Atmen}}",
+    "about": "The clinic and its owner.",
+    "columns": {
+      "name": "Clinic",
+      "area": "Area",
+      "branches": "Branches",
+      "doctors": "Doctors",
+      "staff": "Staff",
+      "status": "Status"
+    },
+    "status": {
+      "ANY": "All",
+      "PENDING": "Under review",
+      "APPROVED": "Active",
+      "REJECTED": "Not approved",
+      "REVOKED": "Suspended"
+    },
+    "noMatch": "No clinic matches this.",
+    "more": "Show more",
+    "license": "License no.",
+    "owner": "Owner",
+    "email": "Owner's email",
+    "createdAt": "Signed up",
+    "seeLicense": "Answer this clinic's license on the Verifications page.",
+    "suspend": "Suspend the clinic",
+    "suspendTitle": "Suspend {name}?",
+    "suspendBody": "Nobody there can open the clinic's pages and patients can't book there. Visits that are already booked stay.",
+    "suspended": "The clinic is suspended. The owner got an email.",
+    "reopen": "Open the clinic again",
+    "reopenTitle": "Open {name} again?",
+    "reopenBody": "Everyone there gets their access back and patients can book again.",
+    "reopened": "The clinic is open again.",
+    "failed": "That didn't work. Try again."
   }
 }
