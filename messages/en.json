@@ -2548,7 +2548,8 @@
       "PENDING": "Waiting",
       "APPROVED": "Active",
       "REJECTED": "Not approved",
-      "SUSPENDED": "Suspended"
+      "SUSPENDED": "Suspended",
+      "CLOSED": "Closed"
     },
     "never": "Never",
     "noMatch": "No account matches this.",

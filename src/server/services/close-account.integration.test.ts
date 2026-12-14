@@ -149,6 +149,9 @@ describe("closing an account (PRIV-07)", () => {
     expect(await db.session.count({ where: { userId } })).toBe(0);
 
     const { upcoming, past, consent, link, relative } = made;
+    expect(
+      (await db.user.findUniqueOrThrow({ where: { id: userId } })).status,
+    ).toBe("CLOSED");
     const statusOf = async (id: string) =>
       (await db.appointment.findUniqueOrThrow({ where: { id } })).status;
     expect(await statusOf(upcoming.id)).toBe("CANCELLED");

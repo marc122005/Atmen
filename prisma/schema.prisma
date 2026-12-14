@@ -31,6 +31,8 @@ enum AccountStatus {
   APPROVED
   REJECTED
   SUSPENDED
+  /// Closed by the patient. Their file is locked, not deleted.
+  CLOSED
 
   @@map("account_status")
 }

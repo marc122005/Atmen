@@ -36,6 +36,7 @@ export const STATUS_LOOK = {
   APPROVED: "default",
   REJECTED: "secondary",
   SUSPENDED: "destructive",
+  CLOSED: "secondary",
 } as const;
 
 const STATUSES = ["ANY", ...Object.values(AccountStatus)] as const;

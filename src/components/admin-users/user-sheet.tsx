@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { isBlocked } from "~/lib/account-status";
 import { STATUS_LOOK } from "~/components/admin-users/users-screen";
 import { ConfirmDialog } from "~/components/family/confirm-dialog";
 import { RecordSheet } from "~/components/records/record-sheet";
@@ -121,7 +122,7 @@ export function UserSheet({
           )}
           <div className="flex flex-wrap gap-2.5">
             {!data.isYou &&
-              (data.status === "SUSPENDED" ? (
+              (isBlocked(data.status) ? (
                 <Button onClick={() => ask("reactivate")}>
                   {t("reactivate")}
                 </Button>

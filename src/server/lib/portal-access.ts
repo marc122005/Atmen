@@ -2,6 +2,7 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 
+import { isBlocked } from "~/lib/account-status";
 import { type Portal, PORTALS } from "~/lib/portals";
 import { ROUTES } from "~/lib/routes";
 import { needsTwoFactor } from "~/server/lib/permissions";
@@ -24,7 +25,7 @@ type User = {
 
 /** The only place someone may go to right now. */
 export function getStartPath(user: User | undefined) {
-  if (!user || user.status === "SUSPENDED") return ROUTES.signIn;
+  if (!user || isBlocked(user.status)) return ROUTES.signIn;
   if (needsTwoFactor(user.role) && !user.twoFactorEnabled)
     return ROUTES.twoStepSetup;
   // Waiting for an admin to check the license, or refused (AUTH-03).

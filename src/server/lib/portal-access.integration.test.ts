@@ -32,5 +32,6 @@ describe("getStartPath", () => {
   it("sends everyone without an open account to sign in", () => {
     expect(getStartPath(undefined)).toBe("/sign-in");
     expect(getStartPath({ ...user, status: "SUSPENDED" })).toBe("/sign-in");
+    expect(getStartPath({ ...user, status: "CLOSED" })).toBe("/sign-in");
   });
 });

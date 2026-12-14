@@ -3,6 +3,7 @@ import "server-only";
 import * as Sentry from "@sentry/nextjs";
 import { TRPCError } from "@trpc/server";
 
+import { BLOCKED_STATUSES } from "~/lib/account-status";
 import { env } from "~/env";
 import { ROUTES } from "~/lib/routes";
 import type { Review, VerificationsInput } from "~/schemas/admin-verification";
@@ -233,7 +234,7 @@ export async function applyDecision(
     where: {
       id: userId,
       role: doctorId ? "DOCTOR" : "CLINIC_OWNER",
-      status: { not: "SUSPENDED" },
+      status: { notIn: [...BLOCKED_STATUSES] },
       // The owner of two clinics still has the other one.
       ...(!isApproved &&
         clinicId && {

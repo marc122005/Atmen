@@ -9,6 +9,7 @@ import { getIP } from "better-auth/api";
 import superjson from "superjson";
 import { z, ZodError } from "zod";
 
+import { isBlocked } from "~/lib/account-status";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import type { Actor } from "~/server/lib/audit";
@@ -77,7 +78,7 @@ export const publicProcedure = t.procedure.use(async ({ next }) => {
 export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
   const { session } = ctx;
   // Suspending someone already signs them out. This is in case that ever fails.
-  if (!session || session.user.status === "SUSPENDED")
+  if (!session || isBlocked(session.user.status))
     throw new TRPCError({ code: "UNAUTHORIZED" });
   const { id, role } = session.user;
   return next({
