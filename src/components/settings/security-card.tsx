@@ -17,12 +17,7 @@ import { ROUTES } from "~/lib/routes";
 import { useTRPC } from "~/trpc/react";
 
 /** Two-step sign-in, passkeys and the devices someone is signed in on. */
-export function SecurityCard({
-  needsTwoStep = false,
-}: {
-  /** For accounts that can't work without two-step sign-in (AUTH-04). */
-  needsTwoStep?: boolean;
-}) {
+export function SecurityCard() {
   const t = useTranslations("settings.security");
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -39,11 +34,7 @@ export function SecurityCard({
     <SettingsCard title={t("title")}>
       {query.data ? (
         <div className="flex flex-col gap-4 divide-y *:not-last:pb-4">
-          <TwoStep
-            isOn={query.data.twoFactorEnabled}
-            isRequired={needsTwoStep}
-            reload={reload}
-          />
+          <TwoStep isOn={query.data.twoFactorEnabled} reload={reload} />
           <PasskeyList passkeys={query.data.passkeys} reload={reload} />
           <DeviceList sessions={query.data.sessions} reload={reload} />
         </div>
@@ -60,11 +51,9 @@ export function SecurityCard({
 
 function TwoStep({
   isOn,
-  isRequired,
   reload,
 }: {
   isOn: boolean;
-  isRequired: boolean;
   reload: () => Promise<void>;
 }) {
   const t = useTranslations("settings.security.twoStep");
@@ -74,9 +63,8 @@ function TwoStep({
     <div>
       <SwitchRow
         title={t("title")}
-        detail={t(isRequired ? "required" : "detail")}
+        detail={t("detail")}
         checked={isOn}
-        disabled={isRequired}
         onCheckedChange={(checked) =>
           checked ? router.push(ROUTES.twoStepSetup) : setIsTurningOff(true)
         }

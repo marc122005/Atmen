@@ -5,7 +5,6 @@ import en from "../messages/en.json" with { type: "json" };
 import { type Portal, PORTALS } from "../src/lib/portals";
 import {
   addLicense,
-  createCode,
   createPatient,
   digits,
   field,
@@ -14,6 +13,7 @@ import {
   press,
   signIn,
   startSignUp,
+  turnOnTwoStep,
   texts,
   setUpAccounts,
 } from "./accounts";
@@ -32,7 +32,7 @@ const ROLE_OF = {
 } as const;
 
 /** Signs in as a patient, then changes the account like an admin would. */
-async function signInTo(page: Page, portal: Portal) {
+async function signInTo(page: Page, portal: Portal, twoFactorEnabled = true) {
   const { email } = await createPatient(page);
   await signIn(page, email);
   await page.waitForURL("/patient");
@@ -40,7 +40,7 @@ async function signInTo(page: Page, portal: Portal) {
     where: { email },
     data: {
       role: ROLE_OF[portal],
-      twoFactorEnabled: true,
+      twoFactorEnabled,
       // Every doctor has one since they signed up.
       doctor:
         portal === "doctor"
@@ -53,6 +53,7 @@ async function signInTo(page: Page, portal: Portal) {
           : undefined,
     },
   });
+  return { email };
 }
 
 for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
@@ -181,10 +182,7 @@ test("signing out never says that someone was away", async ({ page }) => {
   await expect(page.getByText(texts().signIn.sessionExpired)).toBeHidden();
 });
 
-test("a new doctor sets up two-step sign-in, then only sees the review page", async ({
-  page,
-}) => {
-  const t = texts();
+test("a new doctor only sees the review page", async ({ page }) => {
   const email = await startSignUp(page, "DOCTOR");
   await field(page, "specialtyId").click();
   await page.getByRole("option").first().click();
@@ -193,16 +191,6 @@ test("a new doctor sets up two-step sign-in, then only sees the review page", as
   await db.user.update({ where: { email }, data: { emailVerified: true } });
 
   await signIn(page, email);
-  await page.waitForURL("/two-step/setup");
-  await page.goto("/doctor");
-  await page.waitForURL("/two-step/setup");
-  await field(page, "password").fill(PASSWORD);
-  await press(page, t.setup.continue);
-  const key = await page.locator("code").innerText();
-  await page.getByLabel(t.fields.code.label).fill(createCode(key));
-  await press(page, t.setup.turnOn);
-  await press(page, t.setup.finish);
-
   await page.waitForURL("/under-review");
   const { underReview } = portalTexts();
   await expect(
@@ -252,3 +240,26 @@ test("the menu opens on a phone", async ({ page }) => {
   await page.waitForURL(PORTALS.patient.family);
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+for (const portal of ["doctor", "clinic", "admin"] as const)
+  test(`someone in the ${portal} portal turns two-step sign-in on and off`, async ({
+    page,
+  }) => {
+    const { email } = await signInTo(page, portal, false);
+    const t = messages().settings.security;
+    const { settings } = PORTALS[portal];
+    await page.goto(settings);
+    const toggle = page.getByRole("switch", { name: t.twoStep.title });
+    await expect(toggle).not.toBeChecked();
+    await turnOnTwoStep(page);
+    await page.waitForURL(settings);
+    await expect(toggle).toBeChecked();
+
+    await toggle.click();
+    await field(page, "password").fill(PASSWORD);
+    await press(page, t.turnOff.confirm);
+    await expect(toggle).not.toBeChecked();
+    expect(await db.user.findUniqueOrThrow({ where: { email } })).toMatchObject(
+      { twoFactorEnabled: false },
+    );
+  });

@@ -4,6 +4,7 @@ import { AuthShell } from "~/components/auth/auth-shell";
 import { TwoStepSetup } from "~/components/auth/two-step-setup";
 import { PORTALS } from "~/lib/portals";
 import { ROUTES } from "~/lib/routes";
+import { PORTAL_OF } from "~/server/lib/portal-access";
 import { getSession } from "~/server/lib/session";
 
 export default async function TwoStepSetupPage() {
@@ -14,14 +15,8 @@ export default async function TwoStepSetupPage() {
 
   return (
     <AuthShell>
-      {/* Patients choose this in their settings. Everyone else is sent here before they can start. */}
-      <TwoStepSetup
-        nextPath={
-          session.user.role === "PATIENT"
-            ? PORTALS.patient.settings
-            : ROUTES.start
-        }
-      />
+      {/* Everyone gets here from their settings (decision 17). */}
+      <TwoStepSetup nextPath={PORTALS[PORTAL_OF[session.user.role]].settings} />
     </AuthShell>
   );
 }

@@ -183,6 +183,5 @@ test("staff make their account from the invitation", async ({ page }) => {
   await field(page, "email").fill(email);
   await field(page, "password").fill(PASSWORD);
   await press(page, texts().signIn.submit.PATIENT);
-  // Two-step sign-in comes before anything in the clinic.
-  await page.waitForURL("/two-step/setup");
+  await page.waitForURL("/clinic");
 });

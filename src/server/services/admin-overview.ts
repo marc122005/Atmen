@@ -14,7 +14,7 @@ import { getErrorCount, getUptime } from "~/server/services/monitoring";
 import type { UserRole } from "../../../generated/prisma/enums";
 
 const WEEK_DAYS = 7;
-/** Who must have two-step sign-in (AUTH-04). */
+/** Who can see other people's data, so two-step sign-in matters most for them (AUTH-04). */
 const STAFF_ROLES = [
   "DOCTOR",
   "CLINIC_OWNER",

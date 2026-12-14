@@ -239,7 +239,7 @@ export async function endSessions(actor: Actor, accountId: string) {
 
 /**
  * Another admin (AUTH-02). They choose a password with the link in the email, which also proves that the
- * address is theirs, and have to turn on two-step sign-in before they see anything.
+ * address is theirs.
  */
 export async function createAdmin(actor: Actor, { name, email }: NewAdmin) {
   const address = email.toLowerCase();

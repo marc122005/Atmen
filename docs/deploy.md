@@ -82,7 +82,7 @@ Once, on your own computer, with the production address in the terminal only. Do
 DIRECT_URL="…" FIRST_ADMIN_EMAIL="you@example.com" pnpm db:seed
 ```
 
-It adds the specialties, the areas and one admin, and never made-up patients. Then open `/sign-in`, choose "Forgot password", and sign in at `/control-room`. Two-step sign-in is required.
+It adds the specialties, the areas and one admin, and never made-up patients. Then open `/sign-in`, choose "Forgot password", and sign in at `/control-room`. Then turn on two-step sign-in in Settings: it is optional (decision 17), but an admin can change every account.
 
 ## 7. Backups and monitoring
 

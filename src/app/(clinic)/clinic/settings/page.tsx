@@ -6,6 +6,7 @@ import { LaterCards } from "~/components/clinic-settings/later-cards";
 import { OpeningHoursCard } from "~/components/clinic-settings/opening-hours-card";
 import { RoomsCard } from "~/components/clinic-settings/rooms-card";
 import { ServicesCard } from "~/components/clinic-settings/services-card";
+import { SecurityCard } from "~/components/settings/security-card";
 import { Card } from "~/components/ui/card";
 import { requireClinicPortal } from "~/server/lib/clinic-access";
 import { can, ROLE_IN_CLINIC } from "~/server/lib/permissions";
@@ -52,13 +53,17 @@ export default async function ClinicSettingsPage() {
           </div>
           <div className="flex min-w-0 flex-col gap-5">
             {active.branchId && <RoomsCard branchId={active.branchId} />}
+            <SecurityCard />
             <LaterCards />
           </div>
         </div>
       ) : (
-        <Card className="px-5.5">
-          <p>{t(active ? "ownerOnly" : "noClinic")}</p>
-        </Card>
+        <>
+          <Card className="px-5.5">
+            <p>{t(active ? "ownerOnly" : "noClinic")}</p>
+          </Card>
+          <SecurityCard />
+        </>
       )}
     </div>
   );

@@ -2,7 +2,7 @@ import type { PrismaClient } from "../../generated/prisma/client";
 
 /**
  * The first admin. Others are made by an admin (AUTH-02). There is no password here: the owner of the
- * email chooses one with "Forgot password", and has to turn on two-step sign-in before seeing anything.
+ * email chooses one with "Forgot password".
  * Does nothing once there is an admin. Returns whether it added one.
  */
 export async function seedFirstAdmin(db: PrismaClient, address: string) {

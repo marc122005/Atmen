@@ -15,12 +15,7 @@ import { db } from "~/server/db";
 import type { Actor } from "~/server/lib/audit";
 import { createClinicDb } from "~/server/lib/clinic-db";
 import { getPublicMessage, mapError } from "~/server/lib/map-error";
-import {
-  type Action,
-  can,
-  needsTwoFactor,
-  ROLE_IN_CLINIC,
-} from "~/server/lib/permissions";
+import { type Action, can, ROLE_IN_CLINIC } from "~/server/lib/permissions";
 import { BACKGROUND_HEADER } from "~/trpc/background";
 import type { UserRole } from "../../../generated/prisma/enums";
 
@@ -100,12 +95,7 @@ export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
 /** Only these roles, and only after an admin has approved the account (AUTH-03). */
 export const roleProcedure = (roles: readonly UserRole[]) =>
   protectedProcedure.use(({ ctx, next }) => {
-    const { status, twoFactorEnabled } = ctx.session.user;
-    if (
-      !roles.includes(ctx.role) ||
-      status !== "APPROVED" ||
-      (needsTwoFactor(ctx.role) && !twoFactorEnabled)
-    )
+    if (!roles.includes(ctx.role) || ctx.session.user.status !== "APPROVED")
       throw new TRPCError({ code: "FORBIDDEN" });
     return next();
   });
@@ -142,7 +132,7 @@ export const clinicProcedure = roleProcedure([
   });
 });
 
-/** Admins. Like everyone but patients, they need two-factor sign-in (AUTH-04). */
+/** Admins. */
 export const adminProcedure = roleProcedure(["ADMIN"]);
 
 /** Narrows a procedure to one action: `clinicProcedure.use(requirePermission("members:manage"))`. */

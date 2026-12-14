@@ -32,13 +32,11 @@ test("a new doctor gets in once an admin approves the license, and out when it i
   await finishSignUp(page, email);
   await db.user.update({ where: { email }, data: { emailVerified: true } });
   await signIn(page, email);
-  await page.waitForURL("/two-step/setup");
-  const { doctor } = await db.user.update({
+  await page.waitForURL("/under-review");
+  const { doctor } = await db.user.findUniqueOrThrow({
     where: { email },
-    data: { twoFactorEnabled: true },
     include: { doctor: true },
   });
-  await page.goto("/start");
   await expect(
     page.getByRole("heading", { name: underReview.title }),
   ).toBeVisible();

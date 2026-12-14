@@ -52,7 +52,6 @@ export function AdminSignInForm() {
         return setIsSending(false);
       }
     }
-    // Without two-step sign-in yet, that leads to setting it up.
     router.replace(ROUTES.start);
     router.refresh();
   });
