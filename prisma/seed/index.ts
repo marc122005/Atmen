@@ -1,5 +1,6 @@
 import "dotenv/config";
 
+import { seedFirstAdmin } from "./admin";
 import { createSeedClient } from "./client";
 import { seedFakeData, seedManyAppointments } from "./fake";
 import { seedReferenceData } from "./reference";
@@ -15,6 +16,12 @@ const db = createSeedClient(url);
 try {
   await seedReferenceData(db);
   print("Specialties and areas are ready.");
+
+  const adminEmail = process.env.FIRST_ADMIN_EMAIL;
+  if (adminEmail) {
+    const added = await seedFirstAdmin(db, adminEmail);
+    print(added ? "First admin added." : "There was already an admin.");
+  }
 
   if (isLocal) {
     const added = await seedFakeData(db);
