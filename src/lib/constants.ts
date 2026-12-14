@@ -35,6 +35,9 @@ export const INVITATION_DAYS = 7;
 /** How long a clinic waits before it can ask someone again to link their account. */
 export const LINK_RETRY_DAYS = 7;
 
+/** How often the waiting room looks for changes (PERF-05). */
+export const WAITING_ROOM_REFRESH_SECONDS = 5;
+
 /** Attempts at something sensitive are counted over this long (AUTH-07). */
 export const ATTEMPT_WINDOW_MINUTES = 15;
 

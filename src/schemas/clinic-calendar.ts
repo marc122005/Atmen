@@ -2,9 +2,11 @@ import { z } from "zod";
 
 import { idempotencyKeySchema } from "~/schemas/api";
 
+export const clinicBranchSchema = z.object({ branchId: z.uuid() });
+export type ClinicBranch = z.infer<typeof clinicBranchSchema>;
+
 /** `date` is a date in Cairo. */
-export const clinicDaySchema = z.object({
-  branchId: z.uuid(),
+export const clinicDaySchema = clinicBranchSchema.extend({
   date: z.iso.date(),
 });
 export type ClinicDay = z.infer<typeof clinicDaySchema>;

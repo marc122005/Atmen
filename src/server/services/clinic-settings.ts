@@ -84,7 +84,7 @@ export async function getClinicSettings({
 }
 
 /** A branch starts with `{}`, before anyone has set its hours. */
-const readOpenDays = (workingHours: unknown): OpenDays =>
+export const readOpenDays = (workingHours: unknown): OpenDays =>
   openDaysSchema.safeParse(workingHours).data ?? [];
 
 export async function updateClinicContact(

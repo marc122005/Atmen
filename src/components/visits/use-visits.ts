@@ -16,6 +16,7 @@ export function useRefreshVisits() {
       [
         trpc.visit.pathKey(),
         trpc.clinicCalendar.pathKey(),
+        trpc.clinicOverview.pathKey(),
         trpc.directory.slots.pathKey(),
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );

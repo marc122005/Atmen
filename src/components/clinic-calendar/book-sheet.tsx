@@ -8,7 +8,7 @@ import { useId, useState } from "react";
 import { AuthAlert } from "~/components/auth/auth-alert";
 import { dateOf, TimePicker } from "~/components/booking/time-picker";
 import { type Slot, useSlotTime } from "~/components/booking/use-slots";
-import type { CalendarDoctor } from "~/components/clinic-calendar/calendar-screen";
+import type { CalendarDoctor } from "~/components/clinic-calendar/use-clinic-visits";
 import { SubmitButton } from "~/components/forms/submit-button";
 import { RecordSheet } from "~/components/records/record-sheet";
 import { useDelayed } from "~/components/records/use-delayed";

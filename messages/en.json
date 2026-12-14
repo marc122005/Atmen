@@ -2156,6 +2156,37 @@
       "chooseDoctor": "Choose a doctor",
       "confirm": "Book appointment",
       "done": "{name} is booked: {when}."
+    },
+    "stepSaved": "{name}: saved."
+  },
+  "clinicOverview": {
+    "title": "Today at your clinic",
+    "open": "open {from} – {to}",
+    "closed": "closed today",
+    "register": "Register patient",
+    "appointments": "Appointments today",
+    "notConfirmed": "{count, plural, =0 {All confirmed} other {# not confirmed yet}}",
+    "waiting": "Waiting now",
+    "averageWait": "Average wait {minutes} min",
+    "nobodyWaits": "Nobody is waiting",
+    "onShift": "Doctors on shift",
+    "ofDoctors": "{count, plural, one {of # doctor} other {of # doctors}}",
+    "income": "Income today",
+    "incomeChange": "{change} compared to the same time last week",
+    "week": "Visits this week",
+    "nobodyOnShift": "No doctor works in this branch today.",
+    "starts": "Starts {time}",
+    "visits": "{count, plural, =0 {No visits} one {# visit} other {# visits}}",
+    "room": {
+      "title": "Waiting room",
+      "live": "Live",
+      "empty": "Nobody is in the waiting room.",
+      "expected": "Still to come",
+      "done": "Done today ({count})",
+      "wait": "{minutes} min",
+      "justArrived": "Just arrived",
+      "checkIn": "Check in",
+      "checkInOne": "Check in {name}"
     }
   }
 }

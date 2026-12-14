@@ -2156,6 +2156,37 @@
       "chooseDoctor": "اختار الدكتور",
       "confirm": "احجز",
       "done": "{name} اتحجزله: {when}."
+    },
+    "stepSaved": "{name}: اتحفظ."
+  },
+  "clinicOverview": {
+    "title": "النهارده في عيادتك",
+    "open": "مفتوح {from} – {to}",
+    "closed": "مقفول النهارده",
+    "register": "سجّل مريض",
+    "appointments": "حجوزات النهارده",
+    "notConfirmed": "{count, plural, =0 {كلها متأكدة} other {# لسه ماتأكدش}}",
+    "waiting": "مستنيين دلوقتي",
+    "averageWait": "متوسط الانتظار {minutes} دقيقة",
+    "nobodyWaits": "مفيش حد مستني",
+    "onShift": "دكاترة النهارده",
+    "ofDoctors": "{count, plural, one {من دكتور واحد} two {من دكتورين} few {من # دكاترة} other {من # دكتور}}",
+    "income": "دخل النهارده",
+    "incomeChange": "{change} عن نفس الوقت الأسبوع اللي فات",
+    "week": "زيارات الأسبوع ده",
+    "nobodyOnShift": "مفيش دكتور شغال في الفرع ده النهارده.",
+    "starts": "بيبدأ {time}",
+    "visits": "{count, plural, zero {مفيش زيارات} one {زيارة واحدة} two {زيارتين} few {# زيارات} other {# زيارة}}",
+    "room": {
+      "title": "غرفة الانتظار",
+      "live": "مباشر",
+      "empty": "مفيش حد في غرفة الانتظار.",
+      "expected": "لسه جايين",
+      "done": "خلصوا النهارده ({count})",
+      "wait": "{minutes} دقيقة",
+      "justArrived": "لسه واصل",
+      "checkIn": "وصل",
+      "checkInOne": "{name} وصل"
     }
   }
 }

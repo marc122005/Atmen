@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Clock, Plus } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -8,23 +7,28 @@ import { useEffect, useState } from "react";
 
 import { AuthAlert } from "~/components/auth/auth-alert";
 import { BookSheet } from "~/components/clinic-calendar/book-sheet";
+import {
+  type CalendarDoctor,
+  canCheckIn,
+  type ClinicVisit,
+  useClinicDay,
+  useVisitStep,
+} from "~/components/clinic-calendar/use-clinic-visits";
 import { VisitSheet } from "~/components/clinic-calendar/visit-sheet";
 import { useLocalName } from "~/components/doctor-profile/use-doctor";
 import {
   PortalSearch,
   usePortalSearch,
 } from "~/components/portal/portal-search";
+import { SubmitButton } from "~/components/forms/submit-button";
 import { CardPlaceholder } from "~/components/settings/settings-card";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
+import { useVisitError } from "~/components/visits/use-visits";
 import { formatDay, formatTime } from "~/lib/format";
 import { PORTALS } from "~/lib/portals";
 import { addDays, fromCairoLocal, toCairo } from "~/lib/time";
-import { type RouterOutputs, useTRPC } from "~/trpc/react";
-
-export type CalendarDoctor = RouterOutputs["clinicCalendar"]["day"][number];
-export type ClinicVisit = CalendarDoctor["visits"][number];
 
 export const STATUS_LOOK = {
   REQUESTED: "destructive",
@@ -43,7 +47,8 @@ export function CalendarScreen({ branchId }: { branchId: string }) {
   const tPages = useTranslations("portals.clinic");
   const tSchedule = useTranslations("schedule");
   const locale = useLocale();
-  const trpc = useTRPC();
+  const step = useVisitStep();
+  const getError = useVisitError();
   const today = toCairo(new Date()).date;
   const [date, setDate] = useState(today);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -53,10 +58,7 @@ export function CalendarScreen({ branchId }: { branchId: string }) {
   // The next page with a search starts empty.
   useEffect(() => () => setText(""), [setText]);
 
-  const { data, isError, refetch } = useQuery(
-    // Patients and doctors change the day too.
-    trpc.clinicCalendar.day.queryOptions({ branchId, date }, { staleTime: 0 }),
-  );
+  const { data, isError, refetch } = useClinicDay(branchId, date);
   const search = text.trim().toLocaleLowerCase();
   const doctors = data?.map((doctor) => ({
     ...doctor,
@@ -125,6 +127,7 @@ export function CalendarScreen({ branchId }: { branchId: string }) {
       {/* On phones the header has no room for it. */}
       <PortalSearch portal="clinic" className="sm:hidden" />
       {message && <AuthAlert tone="success">{message}</AuthAlert>}
+      {step.error && <AuthAlert>{getError(step.error)}</AuthAlert>}
       <Card className="px-4 sm:px-5.5">
         {!doctors ? (
           <CardPlaceholder
@@ -138,6 +141,7 @@ export function CalendarScreen({ branchId }: { branchId: string }) {
               <DoctorColumn
                 key={doctor.doctorId}
                 doctor={doctor}
+                step={step}
                 onOpen={(id) => {
                   setMessage(null);
                   setOpenId(id);
@@ -190,12 +194,15 @@ export function CalendarScreen({ branchId }: { branchId: string }) {
 
 function DoctorColumn({
   doctor: { name, specialty, room, visits },
+  step,
   onOpen,
 }: {
   doctor: CalendarDoctor;
+  step: ReturnType<typeof useVisitStep>;
   onOpen: (id: string) => void;
 }) {
   const t = useTranslations("clinicCalendar");
+  const tRoom = useTranslations("clinicOverview.room");
   const tRecords = useTranslations("records");
   const locale = useLocale();
   const getName = useLocalName();
@@ -211,24 +218,45 @@ function DoctorColumn({
         </p>
       </div>
       {visits.map((visit) => (
-        <button
+        <div
           key={visit.id}
-          type="button"
-          onClick={() => onOpen(visit.id)}
-          className="flex min-h-11 w-full cursor-pointer flex-col gap-1 rounded-md border bg-background px-3 py-2.5 text-start outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex flex-col rounded-md border bg-background hover:border-primary"
         >
-          <span className="flex w-full flex-wrap items-center justify-between gap-1.5">
-            <span className="text-sm font-bold text-primary">
-              {formatTime(visit.startsAt, locale)}
+          <button
+            type="button"
+            onClick={() => onOpen(visit.id)}
+            className="flex min-h-11 w-full cursor-pointer flex-col gap-1 rounded-md px-3 py-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="flex w-full flex-wrap items-center justify-between gap-1.5">
+              <span className="text-sm font-bold text-primary">
+                {formatTime(visit.startsAt, locale)}
+              </span>
+              <Badge variant={STATUS_LOOK[visit.status]}>
+                {t(`status.${visit.status}`)}
+              </Badge>
             </span>
-            <Badge variant={STATUS_LOOK[visit.status]}>
-              {t(`status.${visit.status}`)}
-            </Badge>
-          </span>
-          <span className="w-full text-[0.9375rem] font-semibold break-words">
-            <bdi>{visit.patientName}</bdi>
-          </span>
-        </button>
+            <span className="w-full text-[0.9375rem] font-semibold break-words">
+              <bdi>{visit.patientName}</bdi>
+            </span>
+          </button>
+          {canCheckIn(visit) && (
+            <SubmitButton
+              type="button"
+              variant="outline"
+              size="default"
+              className="mx-3 mb-3"
+              aria-label={tRoom("checkInOne", { name: visit.patientName })}
+              disabled={step.isPending}
+              isSending={step.isSaving(visit.id, "CHECKED_IN")}
+              onClick={() =>
+                // The error is shown above the calendar.
+                void step.save(visit, "CHECKED_IN").catch(() => null)
+              }
+            >
+              {tRoom("checkIn")}
+            </SubmitButton>
+          )}
+        </div>
       ))}
       {!visits.length && (
         <p className="text-sm text-muted-foreground">{t("emptyColumn")}</p>
