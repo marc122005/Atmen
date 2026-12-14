@@ -39,6 +39,8 @@ export const env = createEnv({
     ENCRYPTION_KEY_V1: encryptionKey,
     /** Makes encrypted fields searchable. Changing it breaks every search and unique check. */
     HMAC_KEY: encryptionKey,
+    /** What the scheduler sends to start a job (JOB-02). */
+    CRON_SECRET: z.string().min(32),
     SUPABASE_URL: z.url({ protocol: /^https?$/ }),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   },

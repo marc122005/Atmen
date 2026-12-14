@@ -1007,6 +1007,10 @@
       "movedUp": {
         "title": "Your visit is earlier",
         "body": "The doctor confirmed your visit for an earlier time: {when}."
+      },
+      "reminder": {
+        "title": "Your visit is coming up",
+        "body": "Your visit is on {when}. Open your visits to see the details."
       }
     },
     "access": {
@@ -1021,6 +1025,14 @@
       "revoked": {
         "title": "A patient turned off your access",
         "body": "You can't open their file any more."
+      },
+      "ending": {
+        "title": "Access to a file ends soon",
+        "body": "Your access to a patient's file ends on {when}. Open My patients if you need to ask again after that."
+      },
+      "expired": {
+        "title": "Your access to a file ended",
+        "body": "The time a patient gave you is over. Open My patients if you need to ask again."
       }
     }
   },
