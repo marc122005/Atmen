@@ -476,7 +476,8 @@
     "calendarSearch": "Search this day by name…",
     "invoicesSearch": "Search by name or invoice number…",
     "tasksSearch": "Search tasks…",
-    "requestsSearch": "Search by name or license…"
+    "requestsSearch": "Search by name or license…",
+    "usersSearch": "Search by name, email or phone…"
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -2485,6 +2486,99 @@
       "APPROVED": "Approved. The account is open now.",
       "REJECTED": "Rejected. We told them why.",
       "REVOKED": "Revoked. The account is closed now."
+    }
+  },
+  "adminUsers": {
+    "title": "{count, plural, one {# account} other {# accounts}}",
+    "account": "Account",
+    "summary": "About the account only. Admins never see medical files.",
+    "columns": {
+      "name": "Name",
+      "role": "Role",
+      "status": "Status",
+      "lastLogin": "Last sign-in"
+    },
+    "group": {
+      "ALL": "All",
+      "PATIENTS": "Patients",
+      "DOCTORS": "Doctors",
+      "CLINICS": "Clinics",
+      "ADMINS": "Admins"
+    },
+    "role": {
+      "PATIENT": "Patient",
+      "DOCTOR": "Doctor",
+      "CLINIC_OWNER": "Clinic owner",
+      "CLINIC_STAFF": "Clinic staff",
+      "ADMIN": "Admin"
+    },
+    "status": {
+      "ANY": "Any status",
+      "PENDING": "Waiting",
+      "APPROVED": "Active",
+      "REJECTED": "Not approved",
+      "SUSPENDED": "Suspended"
+    },
+    "never": "Never",
+    "noMatch": "No account matches this.",
+    "more": "Show more",
+    "email": "Email",
+    "emailConfirmed": "Email confirmed",
+    "twoStep": "Two-step sign-in",
+    "createdAt": "Signed up",
+    "sessions": "Devices signed in",
+    "id": "Account id",
+    "yes": "Yes",
+    "no": "No",
+    "isYou": "This is you. Another admin has to change your role or suspend you.",
+    "suspend": "Suspend",
+    "reactivate": "Restore",
+    "endSessions": "End sessions",
+    "changeRole": "Make {role}",
+    "ask": {
+      "suspend": {
+        "title": "Suspend {name}?",
+        "body": "They are signed out everywhere now and can't sign in again until you restore the account."
+      },
+      "reactivate": {
+        "title": "Restore {name}?",
+        "body": "They can sign in again. A doctor or clinic still needs an approved license."
+      },
+      "endSessions": {
+        "title": "Sign {name} out everywhere?",
+        "body": "They can sign in again with their password."
+      },
+      "changeRole": {
+        "title": "Change the role of {name}?",
+        "body": "They are signed out everywhere and come back with the new role."
+      }
+    },
+    "done": {
+      "suspend": "Suspended, and signed out everywhere.",
+      "reactivate": "The account is restored.",
+      "endSessions": "Signed out everywhere.",
+      "changeRole": "The role is changed."
+    },
+    "failed": "That didn't work. Try again.",
+    "add": {
+      "title": "Add an admin",
+      "body": "They get an email to choose a password, and have to turn on two-step sign-in. The link works for one hour; after that they can use \"Forgot password\".",
+      "nameError": "Write a name",
+      "emailTaken": "This email already has an account. An admin needs one of their own.",
+      "submit": "Add and send the email",
+      "done": "Admin added. The email is on its way."
+    },
+    "permissions": {
+      "title": "What each role can do",
+      "permission": "Permission",
+      "ownRecords": "See own records",
+      "sharedRecords": "See shared patient records",
+      "registerPatients": "Register patients",
+      "manageMembers": "Manage clinic doctors",
+      "approveLicenses": "Approve licenses",
+      "manageUsers": "Manage accounts",
+      "yes": "Yes",
+      "no": "No"
     }
   }
 }

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "../../../generated/prisma/client";
-import type { UserRole } from "../../../generated/prisma/enums";
+import type { AccountStatus, UserRole } from "../../../generated/prisma/enums";
 import { db } from "~/server/db";
 import { type Actor, writeAudit } from "~/server/lib/audit";
 
@@ -13,8 +13,10 @@ export async function changeUserRole(
   userId: string,
   newRole: UserRole,
   actor: Actor,
+  /** When the new role needs another one, such as a license that isn't checked yet. */
+  status?: AccountStatus,
 ) {
-  await changeAccess(userId, { role: newRole }, (previousRole) => ({
+  await changeAccess(userId, { role: newRole, status }, (previousRole) => ({
     ...actor,
     action: "ROLE_CHANGED",
     metadata: { previousRole, newRole },

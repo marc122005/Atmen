@@ -92,6 +92,7 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
           : portal === "admin"
             ? {
                 // With a number in it.
+                users: /./,
                 verifications: /./,
               }
             : {};
