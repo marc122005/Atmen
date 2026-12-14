@@ -97,6 +97,26 @@ describe("the audit log", () => {
     expect(JSON.stringify(items)).not.toContain("Salma");
   });
 
+  it("tells an account that is gone from nobody being signed in", async () => {
+    const log = {
+      ip: null,
+      userAgent: null,
+      action: "LOGIN_FAILED",
+      resourceType: "session",
+    } as const;
+    await writeAudit({ ...log, actorUserId: null, actorRole: null });
+    await writeAudit({
+      ...log,
+      actorUserId: randomUUID(),
+      actorRole: "PATIENT",
+    });
+    const { items } = await listAuditLog({ group: "SIGN_IN", limit: 25 });
+    expect(items).toMatchObject([
+      { actorName: null, wasSignedIn: true },
+      { actorName: null, wasSignedIn: false },
+    ]);
+  });
+
   it("can be filtered by person, patient, kind and day", async () => {
     expect(await find({ search: "Boss@example.test" })).toEqual([
       "ROLE_CHANGED",

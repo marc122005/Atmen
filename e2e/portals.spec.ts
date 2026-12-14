@@ -92,6 +92,9 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
           : portal === "admin"
             ? {
                 // With a number in it.
+                home: messages().adminPlatform.titles.home,
+                security: messages().adminPlatform.titles.security,
+                settings: messages().adminPlatform.titles.settings,
                 clinics: /./,
                 aiSafety: messages().adminAudit.title,
                 users: /./,

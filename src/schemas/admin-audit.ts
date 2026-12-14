@@ -30,6 +30,7 @@ export const AUDIT_GROUPS = {
     "LICENSE_APPROVED",
     "LICENSE_REJECTED",
     "LICENSE_REVOKED",
+    "SETTINGS_CHANGED",
   ],
 } as const satisfies Record<string, readonly AuditAction[] | undefined>;
 export type AuditGroup = keyof typeof AUDIT_GROUPS;

@@ -158,7 +158,10 @@ function EntryTable({ entries }: { entries: Entry[] }) {
             </td>
             <td className="break-words">
               <span className="block font-bold">
-                <bdi>{entry.actorName ?? t("unknown")}</bdi>
+                <bdi>
+                  {entry.actorName ??
+                    t(entry.wasSignedIn ? "deletedAccount" : "unknown")}
+                </bdi>
               </span>
               {entry.actorRole && (
                 <span className="block text-muted-foreground">

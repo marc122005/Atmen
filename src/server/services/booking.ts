@@ -13,6 +13,7 @@ import {
 } from "~/server/services/availability";
 import type { ClinicContext } from "~/server/services/clinic-settings";
 import { openFamilyFile } from "~/server/services/family-access";
+import { assertBookingsOpen } from "~/server/services/platform-settings";
 import { notifyAboutVisit } from "~/server/services/visit-notifications";
 import { Prisma } from "../../../generated/prisma/client";
 
@@ -86,6 +87,7 @@ async function saveOnce(
   const { patientId, clinicPatientId } = await openPerson();
   const earlier = await findEarlier();
   if (earlier) return earlier;
+  await assertBookingsOpen();
   const slot = await findSlot(doctorId, booking);
   if (!slot) {
     // Taken by the same request a moment ago, or by someone else.

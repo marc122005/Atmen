@@ -30,6 +30,7 @@ export function useVisitError() {
     if (!error) return null;
     const message = error instanceof TRPCClientError ? error.message : "";
     if (message === "SLOT_TAKEN") return t("taken");
+    if (message === "BOOKINGS_PAUSED") return t("paused");
     return t(message === "VISIT_CHANGED" ? "changed" : "failed");
   };
 }

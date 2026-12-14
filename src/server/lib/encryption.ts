@@ -83,9 +83,12 @@ export function createEncryption({ keys, current }: Keys) {
   };
 }
 
+/** What new values are encrypted with. */
+export const CURRENT_KEY = "v1";
+
 export const { encrypt, decrypt } = createEncryption({
   keys: { v1: env.ENCRYPTION_KEY_V1 },
-  current: "v1",
+  current: CURRENT_KEY,
 });
 
 /**

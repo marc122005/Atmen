@@ -41,6 +41,15 @@ export const env = createEnv({
     HMAC_KEY: encryptionKey,
     /** What the scheduler sends to start a job (JOB-02). */
     CRON_SECRET: z.string().min(32),
+    /** For the admin overview only (OPS-03). Without them it says that nothing is connected. */
+    UPTIMEROBOT_API_KEY: z.string().min(1).optional(),
+    UPTIMEROBOT_MONITOR_ID: z.string().regex(/^\d+$/).optional(),
+    SENTRY_API_TOKEN: z.string().min(1).optional(),
+    SENTRY_ORG: z
+      .string()
+      .regex(/^[\w-]+$/)
+      .optional(),
+    SENTRY_PROJECT_ID: z.string().regex(/^\d+$/).optional(),
     SUPABASE_URL: z.url({ protocol: /^https?$/ }),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   },

@@ -14,10 +14,12 @@ import {
   PortalSearchProvider,
 } from "~/components/portal/portal-search";
 import { SignOutButton } from "~/components/portal/sign-out-button";
+import { Alert, AlertDescription } from "~/components/ui/alert";
 import { SESSION_IDLE_SECONDS } from "~/lib/constants";
 import { getInitials } from "~/lib/initials";
 import { type Portal, PORTALS } from "~/lib/portals";
 import type { requirePortal } from "~/server/lib/portal-access";
+import { getPlatformSettings } from "~/server/services/platform-settings";
 import { getPortalIdentity } from "~/server/services/portal-identity";
 
 type Identity = Awaited<ReturnType<typeof getPortalIdentity>>;
@@ -35,8 +37,9 @@ export async function PortalShell({
   switcher?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const [t, identity] = await Promise.all([
+  const [t, { bookingsPaused }, identity] = await Promise.all([
     getTranslations("portals"),
+    getPlatformSettings(),
     getPortalIdentity(portal, user.id, session.activeClinicId),
   ]);
   const sidebar = (
@@ -73,6 +76,15 @@ export async function PortalShell({
             tabIndex={-1}
             className="flex-1 p-4 outline-none sm:p-8 print:p-0"
           >
+            {bookingsPaused && (
+              <Alert
+                variant="warning"
+                role="status"
+                className="mb-5 print:hidden"
+              >
+                <AlertDescription>{t("bookingsPaused")}</AlertDescription>
+              </Alert>
+            )}
             {children}
           </main>
         </div>

@@ -4,6 +4,7 @@ import { accountRouter } from "~/server/api/routers/account";
 import { visitRouter } from "~/server/api/routers/visit";
 import { adminAuditRouter } from "~/server/api/routers/admin-audit";
 import { adminClinicRouter } from "~/server/api/routers/admin-clinic";
+import { adminPlatformRouter } from "~/server/api/routers/admin-platform";
 import { adminUserRouter } from "~/server/api/routers/admin-user";
 import { adminVerificationRouter } from "~/server/api/routers/admin-verification";
 import { bookingRouter } from "~/server/api/routers/booking";
@@ -36,6 +37,7 @@ import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 export const appRouter = createTRPCRouter({
   adminAudit: adminAuditRouter,
   adminClinic: adminClinicRouter,
+  adminPlatform: adminPlatformRouter,
   adminUser: adminUserRouter,
   adminVerification: adminVerificationRouter,
   account: accountRouter,

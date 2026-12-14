@@ -344,7 +344,8 @@
       "unexpected": "Something went wrong. Try again.",
       "LICENSE_FILE_EXPIRED": "The license file is too old or was already used. Upload it again.",
       "SESSION_NOT_FRESH": "To add a passkey, sign out and sign in again first.",
-      "PASSKEY_NOT_ADDED": "The passkey was not added. It may already be on this device."
+      "PASSKEY_NOT_ADDED": "The passkey was not added. It may already be on this device.",
+      "SIGN_UP_CLOSED": "New patient accounts are closed right now. Try again later."
     },
     "admin": {
       "place": "Control room",
@@ -479,7 +480,8 @@
     "requestsSearch": "Search by name or license…",
     "usersSearch": "Search by name, email or phone…",
     "clinicsSearch": "Search clinics…",
-    "auditSearch": "Search by email or MRN…"
+    "auditSearch": "Search by email or MRN…",
+    "bookingsPaused": "New bookings are paused for a short maintenance. Booked visits stay as they are."
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -1594,7 +1596,8 @@
       "visits": "See my visits"
     },
     "bookThis": "Book a visit",
-    "peopleFailed": "We couldn't load who you can book for."
+    "peopleFailed": "We couldn't load who you can book for.",
+    "paused": "Bookings are paused for a short maintenance. Try again later."
   },
   "visits": {
     "eyebrow": "Your visits",
@@ -1645,7 +1648,8 @@
     "errors": {
       "taken": "That time was just booked. Choose another time.",
       "changed": "This visit changed in the meantime. Check it and try again.",
-      "failed": "That didn't work. Try again."
+      "failed": "That didn't work. Try again.",
+      "paused": "Bookings are paused for a short maintenance. Try again later."
     },
     "review": {
       "open": "Rate this visit",
@@ -2668,8 +2672,10 @@
         "BREAK_GLASS_OPENED": "Opened an emergency card",
         "BREAK_GLASS_REVIEWED": "Reviewed emergency access",
         "LOGIN_SUCCEEDED": "Signed in",
-        "LOGIN_FAILED": "Failed to sign in"
-      }
+        "LOGIN_FAILED": "Failed to sign in",
+        "SETTINGS_CHANGED": "Changed the platform settings"
+      },
+      "deletedAccount": "Deleted account"
     },
     "incidents": {
       "title": "Emergency access to review",
@@ -2713,6 +2719,103 @@
       "done": "Reviewed. Your note is saved.",
       "alreadyReviewed": "Another admin has already reviewed this.",
       "failed": "That didn't work. Try again."
+    }
+  },
+  "adminPlatform": {
+    "titles": {
+      "home": "Platform overview",
+      "security": "Keep patient data safe",
+      "settings": "Platform settings"
+    },
+    "overview": {
+      "patients": "Patients",
+      "newPatients": "{count} new this month",
+      "doctors": "Doctors",
+      "clinics": "Clinics",
+      "waiting": "{count} waiting for review",
+      "sessions": "Signed in now",
+      "team": "{clinicTeam} in clinics and {admins} admins have accounts"
+    },
+    "health": {
+      "title": "Services",
+      "database": "Website and database",
+      "working": "Working",
+      "down": "Not working",
+      "uptime": "Uptime, last 30 days",
+      "speed": "Answers in {ms} ms",
+      "errors": "Errors, last 24 hours",
+      "notConnected": "Not connected",
+      "noAnswer": "No answer"
+    },
+    "recent": {
+      "title": "What admins did",
+      "empty": "Nothing yet.",
+      "all": "Open the audit log"
+    },
+    "security": {
+      "failedSignIns": "Failed sign-ins",
+      "blocked": "Attempts blocked",
+      "week": "last 7 days",
+      "key": "Encryption key in use",
+      "keyDetail": "AES-256 for phones, IDs and notes",
+      "adoption": "Two-step sign-in turned on",
+      "adopted": "{on} of {all}",
+      "rulesTitle": "Rules for everyone",
+      "alwaysOn": "Always on",
+      "rules": {
+        "twoStep": {
+          "title": "Two-step sign-in is required",
+          "detail": "Doctors, clinics and admins"
+        },
+        "attempts": {
+          "title": "5 wrong passwords, then a 15 minute wait",
+          "detail": "For each account and IP address"
+        },
+        "idle": {
+          "title": "Automatic sign-out",
+          "detail": "After 15 idle minutes for admins, 30 for doctors and clinics"
+        },
+        "log": {
+          "title": "Every access is in the audit log",
+          "detail": "Nobody can edit or delete it"
+        }
+      },
+      "admins": "Admins signed in now",
+      "you": "You",
+      "end": "End",
+      "endFor": "End the sessions of {name}",
+      "endTitle": "Sign {name} out everywhere?",
+      "endBody": "They can sign in again with their password and code.",
+      "ended": "Signed out everywhere.",
+      "failed": "That didn't work. Try again."
+    },
+    "settings": {
+      "signUps": "Sign-ups",
+      "patientSignUp": {
+        "title": "Open patient sign-up",
+        "detail": "Off: nobody can make a new patient account"
+      },
+      "doctors": {
+        "title": "Doctors need license review",
+        "detail": "Can't be turned off"
+      },
+      "clinics": {
+        "title": "Clinics need license review",
+        "detail": "Can't be turned off"
+      },
+      "platform": "Platform",
+      "bookingsPaused": {
+        "title": "Maintenance: pause bookings",
+        "detail": "Shows a notice and refuses new bookings. Booked visits stay."
+      },
+      "admins": {
+        "title": "Admin team",
+        "detail": "Add an admin, or suspend one, from Users & roles.",
+        "open": "Open users & roles"
+      },
+      "save": "Save changes",
+      "saved": "Saved. It counts from now.",
+      "failed": "Not saved. Try again."
     }
   }
 }
