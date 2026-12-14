@@ -4,6 +4,7 @@ import {
   formatDate,
   formatDateTime,
   formatDay,
+  formatDayRange,
   formatMoney,
   formatNumber,
   formatPhone,
@@ -94,4 +95,13 @@ describe("formatPhone", () => {
   it("splits an Egyptian number so it is easy to read", () => {
     expect(formatPhone("+201002219044")).toBe("+20 100 221 9044");
   });
+});
+
+it("writes a range of days with the same spaces on the server and in browsers", () => {
+  const range = formatDayRange(
+    new Date("2026-12-12T10:00:00Z"),
+    new Date("2026-12-18T10:00:00Z"),
+    "en",
+  );
+  expect(range).toBe("12 – 18 December");
 });
