@@ -2191,7 +2191,6 @@
     }
   },
   "clinicFinance": {
-    "title": "Invoices",
     "new": "New invoice",
     "list": "Invoices of this branch",
     "show": "Which invoices to show",
@@ -2290,6 +2289,60 @@
       "paid": "Paid",
       "left": "Left to pay",
       "creditNotes": "Credit notes"
+    },
+    "report": {
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "from": "From",
+      "to": "To",
+      "periodError": "Choose a first and a last day, at most one year apart.",
+      "download": "Download CSV",
+      "making": "Making the file…",
+      "downloadFailed": "The file couldn't be made. Try again.",
+      "income": "Income",
+      "change": "{count, plural, one {{change} vs the day before} other {{change} vs the # days before}}",
+      "expenses": "Expenses",
+      "profit": "Net profit",
+      "margin": "{margin}% margin",
+      "unpaid": "Unpaid invoices",
+      "invoices": "{count, plural, =0 {Everything is paid} one {# invoice} other {# invoices}}",
+      "byMonth": "Income by month (EGP)",
+      "add": "Add an expense",
+      "addBody": "Money this branch spent.",
+      "noExpenses": "No expenses in this period.",
+      "kind": "What for",
+      "kindError": "Choose one",
+      "member": "Paid to",
+      "nobody": "Not one person",
+      "spentOn": "Day",
+      "spentOnError": "Choose a day up to today",
+      "note": "Note (optional)",
+      "noteError": "At most 300 letters",
+      "save": "Save",
+      "remove": "Delete",
+      "removeOne": "Delete {category}, {amount}",
+      "removeTitle": "Delete this expense?",
+      "removeBody": "{category}, {amount}. This can't be undone.",
+      "category": {
+        "RENT": "Rent",
+        "SALARY": "Salaries",
+        "SUPPLIES": "Supplies",
+        "UTILITIES": "Electricity, water and internet",
+        "EQUIPMENT": "Equipment",
+        "MARKETING": "Marketing",
+        "OTHER": "Other"
+      },
+      "csv": {
+        "date": "Date",
+        "type": "Type",
+        "invoice": "Invoice",
+        "kind": "Details",
+        "note": "Note",
+        "amount": "Amount (EGP)",
+        "payment": "Payment",
+        "creditNote": "Credit note",
+        "expense": "Expense"
+      }
     }
   }
 }

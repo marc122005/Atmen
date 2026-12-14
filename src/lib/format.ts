@@ -117,6 +117,10 @@ export const formatWeekday = (weekday: number, locale: Locale) =>
 export const formatMonth = (date: Date, locale: Locale) =>
   formatInCairo(date, locale, { month: "long", year: "numeric" });
 
+/** "Nov" */
+export const formatShortMonth = (date: Date, locale: Locale) =>
+  formatInCairo(date, locale, { month: "short" });
+
 export const formatTime = (date: Date, locale: Locale) =>
   formatInCairo(date, locale, TIME_OPTIONS);
 

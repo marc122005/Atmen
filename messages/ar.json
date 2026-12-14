@@ -2191,7 +2191,6 @@
     }
   },
   "clinicFinance": {
-    "title": "الفواتير",
     "new": "فاتورة جديدة",
     "list": "فواتير الفرع ده",
     "show": "تعرض أنهي فواتير",
@@ -2290,6 +2289,60 @@
       "paid": "المدفوع",
       "left": "الباقي",
       "creditNotes": "إشعارات الخصم"
+    },
+    "report": {
+      "thisMonth": "الشهر ده",
+      "lastMonth": "الشهر اللي فات",
+      "from": "من",
+      "to": "إلى",
+      "periodError": "اختار أول يوم وآخر يوم، بينهم سنة بالكتير.",
+      "download": "نزّل CSV",
+      "making": "بنجهّز الملف…",
+      "downloadFailed": "ماقدرناش نجهّز الملف. جرّب تاني.",
+      "income": "الدخل",
+      "change": "{count, plural, one {{change} عن اليوم اللي قبله} two {{change} عن اليومين اللي قبلهم} few {{change} عن الـ # أيام اللي قبلهم} other {{change} عن الـ # يوم اللي قبلهم}}",
+      "expenses": "المصروفات",
+      "profit": "صافي الربح",
+      "margin": "هامش {margin}%",
+      "unpaid": "فواتير مش مدفوعة",
+      "invoices": "{count, plural, =0 {كله مدفوع} one {فاتورة واحدة} two {فاتورتين} few {# فواتير} other {# فاتورة}}",
+      "byMonth": "الدخل كل شهر (جنيه)",
+      "add": "زوّد مصروف",
+      "addBody": "فلوس الفرع ده صرفها.",
+      "noExpenses": "مفيش مصروفات في الفترة دي.",
+      "kind": "على إيه",
+      "kindError": "اختار واحد",
+      "member": "لمين",
+      "nobody": "مش لشخص واحد",
+      "spentOn": "اليوم",
+      "spentOnError": "اختار يوم لحد النهارده",
+      "note": "ملاحظة (اختياري)",
+      "noteError": "300 حرف بالكتير",
+      "save": "حفظ",
+      "remove": "حذف",
+      "removeOne": "حذف {category}، {amount}",
+      "removeTitle": "تحذف المصروف ده؟",
+      "removeBody": "{category}، {amount}. مش هينفع ترجّعه.",
+      "category": {
+        "RENT": "إيجار",
+        "SALARY": "مرتبات",
+        "SUPPLIES": "مستلزمات",
+        "UTILITIES": "كهربا ومية وإنترنت",
+        "EQUIPMENT": "أجهزة",
+        "MARKETING": "تسويق",
+        "OTHER": "غير كده"
+      },
+      "csv": {
+        "date": "التاريخ",
+        "type": "النوع",
+        "invoice": "الفاتورة",
+        "kind": "التفاصيل",
+        "note": "ملاحظة",
+        "amount": "المبلغ (جنيه)",
+        "payment": "دفعة",
+        "creditNote": "إشعار خصم",
+        "expense": "مصروف"
+      }
     }
   }
 }

@@ -117,6 +117,38 @@ test("a clinic bills a visit, prints the invoice and corrects it", async ({
   await expect(
     page.getByRole("button", { name: /Salma Hassan.*INV-0001/ }),
   ).toBeVisible();
+
+  // The owner also sees what that leaves.
+  const { report } = t;
+  const tile = (name: string) =>
+    page.locator("dl > div, dl > *").filter({ hasText: name }).first();
+  await expect(tile(report.income)).toContainText("550");
+  await press(page, report.add);
+  await press(page, report.save);
+  await expect(sheet.getByText(t.credit.amountError)).toBeVisible();
+  await sheet.getByRole("combobox", { name: report.kind }).click();
+  await page.getByRole("option", { name: report.category.SALARY }).click();
+  await sheet.getByRole("combobox", { name: report.member }).click();
+  await page.getByRole("option", { name: "Test Person" }).click();
+  await sheet.getByLabel(t.credit.amount).fill("200");
+  await press(page, report.save);
+  await expect(sheet).toBeHidden();
+  await expect(tile(report.profit)).toContainText("350");
+  await expect(
+    page.getByText(`${report.category.SALARY} · Test Person`),
+  ).toBeVisible();
+  const file = page.waitForEvent("download");
+  await press(page, report.download);
+  expect((await file).suggestedFilename()).toMatch(/^atmen-finance-.*csv$/);
+  await page
+    .getByRole("button", { name: new RegExp(`^${report.remove} .*200`) })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: report.remove })
+    .click();
+  await expect(page.getByText(report.noExpenses)).toBeVisible();
+
   // It fits on a phone.
   await page.setViewportSize({ width: 375, height: 812 });
   expect(
