@@ -1541,6 +1541,7 @@ enum AuditAction {
   ACCOUNT_REACTIVATED
   SESSIONS_REVOKED
   ADMIN_CREATED
+  BREAK_GLASS_REVIEWED
 
   @@map("audit_action")
 }
@@ -1690,6 +1691,8 @@ model AuditLog {
   @@index([createdAt])
   @@index([patientId, createdAt])
   @@index([actorUserId, createdAt])
+  /// Finds rare actions without reading everything else.
+  @@index([action, createdAt])
   @@map("audit_logs")
 }
 

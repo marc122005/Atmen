@@ -2,6 +2,7 @@ import "server-only";
 
 import { accountRouter } from "~/server/api/routers/account";
 import { visitRouter } from "~/server/api/routers/visit";
+import { adminAuditRouter } from "~/server/api/routers/admin-audit";
 import { adminClinicRouter } from "~/server/api/routers/admin-clinic";
 import { adminUserRouter } from "~/server/api/routers/admin-user";
 import { adminVerificationRouter } from "~/server/api/routers/admin-verification";
@@ -33,6 +34,7 @@ import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 /** Primary tRPC router. Register every router from src/server/api/routers here. */
 
 export const appRouter = createTRPCRouter({
+  adminAudit: adminAuditRouter,
   adminClinic: adminClinicRouter,
   adminUser: adminUserRouter,
   adminVerification: adminVerificationRouter,

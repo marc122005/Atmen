@@ -478,7 +478,8 @@
     "tasksSearch": "دوّر في المهام…",
     "requestsSearch": "دوّر بالاسم أو رقم الترخيص…",
     "usersSearch": "دوّر بالاسم أو الإيميل أو الموبايل…",
-    "clinicsSearch": "دوّر في العيادات…"
+    "clinicsSearch": "دوّر في العيادات…",
+    "auditSearch": "دوّر بالإيميل أو رقم الملف…"
   },
   "fileUpload": {
     "hint": "{types}، لحد {size} ميجا",
@@ -2616,5 +2617,102 @@
     "reopenBody": "كل اللي هناك هيرجعوا يدخلوا والمرضى هيقدروا يحجزوا تاني.",
     "reopened": "العيادة اتفتحت تاني.",
     "failed": "ماتمّش. جرّب تاني."
+  },
+  "adminAudit": {
+    "title": "كل دخول على البيانات باين",
+    "log": {
+      "title": "سجل المراجعة",
+      "locked": "مابيتعدّلش ومابيتمسحش",
+      "from": "من",
+      "to": "لحد",
+      "datesError": "اليوم الأول لازم يكون قبل الأخير.",
+      "noMatch": "مفيش حاجة في السجل بالمواصفات دي. دوّر بالإيميل كامل أو رقم الملف أو رقم الحساب.",
+      "more": "اعرض أكتر",
+      "unknown": "مش داخل بحساب",
+      "refused": "اترفض",
+      "columns": {
+        "time": "الوقت",
+        "who": "مين",
+        "what": "عمل إيه",
+        "file": "ملف مين",
+        "ip": "عنوان IP",
+        "kind": "النوع"
+      },
+      "group": {
+        "ALL": "الكل",
+        "BREAK_GLASS": "دخول الطوارئ",
+        "CONSENT": "تغييرات الموافقات",
+        "RECORDS": "السجلات",
+        "SIGN_IN": "تسجيل الدخول",
+        "ADMIN": "الأدمن"
+      },
+      "action": {
+        "RECORD_VIEWED": "فتح سجل",
+        "RECORD_CREATED": "ضاف سجل",
+        "RECORD_AMENDED": "صحّح سجل",
+        "RECORD_EXPORTED": "نزّل سجلات",
+        "FILE_URL_ISSUED": "فتح ملف مرفوع",
+        "AI_QUERY": "سأل المساعد الذكي",
+        "CONSENT_REQUESTED": "طلب موافقة",
+        "CONSENT_GRANTED": "وافق على الوصول",
+        "CONSENT_REJECTED": "رفض الوصول",
+        "CONSENT_REVOKED": "لغى الوصول",
+        "ROLE_CHANGED": "غيّر دور",
+        "ACCOUNT_SUSPENDED": "وقّف حساب",
+        "ACCOUNT_REACTIVATED": "رجّع حساب",
+        "SESSIONS_REVOKED": "خرّج حد من كل الأجهزة",
+        "ADMIN_CREATED": "ضاف أدمن",
+        "LICENSE_APPROVED": "وافق على ترخيص",
+        "LICENSE_REJECTED": "رفض ترخيص",
+        "LICENSE_REVOKED": "لغى ترخيص",
+        "BREAK_GLASS_OPENED": "فتح كارت طوارئ",
+        "BREAK_GLASS_REVIEWED": "راجع دخول طوارئ",
+        "LOGIN_SUCCEEDED": "سجّل دخول",
+        "LOGIN_FAILED": "محاولة دخول فشلت"
+      }
+    },
+    "incidents": {
+      "title": "دخول طوارئ محتاج مراجعة",
+      "about": "كارت الطوارئ بس هو اللي اتفتح، لمدة ساعة.",
+      "show": "اعرض",
+      "open": "محتاج مراجعة",
+      "reviewed": "اتراجع",
+      "noneOpen": "مفيش حاجة محتاجة مراجعة.",
+      "noneReviewed": "لسه مفيش حاجة اتراجعت.",
+      "more": "اعرض أكتر",
+      "opened": "فتح كارت المريض <number>{mrn}</number> · {time}",
+      "review": "راجع",
+      "details": "التفاصيل",
+      "status": {
+        "PENDING_REVIEW": "محتاج مراجعة",
+        "JUSTIFIED": "مبرّر",
+        "UNJUSTIFIED": "مش مبرّر"
+      },
+      "methods": {
+        "QR": "كود QR",
+        "NFC": "كارت NFC",
+        "IN_APP": "من التطبيق"
+      },
+      "fields": {
+        "who": "مين فتحه",
+        "license": "رقم الترخيص",
+        "patient": "المريض",
+        "method": "إزاي",
+        "startedAt": "اتفتح",
+        "expiresAt": "اتقفل",
+        "ip": "عنوان IP",
+        "reason": "السبب اللي كتبه",
+        "verdict": "القرار",
+        "reviewedBy": "راجعه",
+        "reviewedAt": "اتراجع يوم",
+        "note": "وصلت لإيه؟"
+      },
+      "noteError": "اكتب ملاحظة، من 5 لـ 1000 حرف",
+      "justified": "كان مبرّر",
+      "unjustified": "ماكانش مبرّر",
+      "done": "اتراجع، وملاحظتك اتحفظت.",
+      "alreadyReviewed": "أدمن تاني راجع ده قبلك.",
+      "failed": "ماتمّش. جرّب تاني."
+    }
   }
 }
