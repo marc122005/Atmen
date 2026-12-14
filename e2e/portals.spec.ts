@@ -89,7 +89,12 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
               requests:
                 messages() === ar ? "مفيش طلبات جديدة" : "No new requests",
             }
-          : {};
+          : portal === "admin"
+            ? {
+                // With a number in it.
+                verifications: /./,
+              }
+            : {};
     const sidebar = page.getByRole("navigation", { name: t.menu });
 
     await page.goto("/start");

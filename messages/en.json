@@ -122,6 +122,24 @@
       "body": "A clinic on Atmen invited you to join its team. Open this link to see which one, and to accept. It works for 7 days.",
       "action": "See the invitation",
       "ignore": "If you don't know about this, ignore this email."
+    },
+    "licenseApproved": {
+      "subject": "Your Atmen account is open",
+      "body": "We checked your license and approved it. You can start now.",
+      "action": "Open Atmen",
+      "ignore": "You get this email because you signed up on Atmen."
+    },
+    "licenseRejected": {
+      "subject": "Your license was not approved",
+      "body": "We checked your license and could not approve it. Sign in to read why.",
+      "action": "See why",
+      "ignore": "You get this email because you signed up on Atmen."
+    },
+    "licenseRevoked": {
+      "subject": "Your license is no longer approved",
+      "body": "Your license on Atmen was revoked, so what needs it is closed. Sign in to read why.",
+      "action": "See why",
+      "ignore": "You get this email because you work with patients on Atmen."
     }
   },
   "errors": {
@@ -405,7 +423,8 @@
     },
     "rejected": {
       "title": "Your license was not approved",
-      "body": "We could not approve your license, so your account is not open."
+      "body": "We could not approve your license, so your account is not open.",
+      "reason": "The reason"
     },
     "patient": {
       "home": "Home",
@@ -456,7 +475,8 @@
     "clinicPatientsSearch": "Search by name or phone…",
     "calendarSearch": "Search this day by name…",
     "invoicesSearch": "Search by name or invoice number…",
-    "tasksSearch": "Search tasks…"
+    "tasksSearch": "Search tasks…",
+    "requestsSearch": "Search by name or license…"
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -1085,6 +1105,20 @@
     "clinicLink": {
       "title": "A clinic wants to link to your account",
       "body": "{clinic} registered you as a patient. Open Access & privacy to answer."
+    },
+    "license": {
+      "approved": {
+        "title": "Your license is approved",
+        "body": "Patients can see you as verified now."
+      },
+      "rejected": {
+        "title": "Your license was not approved",
+        "body": "We could not approve a license you sent us."
+      },
+      "revoked": {
+        "title": "A license was revoked",
+        "body": "A license you sent us is not approved any more."
+      }
     }
   },
   "breakGlass": {
@@ -2395,5 +2429,62 @@
     "remove": "Delete the task",
     "removeTitle": "Delete this task?",
     "removeBody": "\"{name}\" is deleted for everyone. This can't be undone."
+  },
+  "adminReason": {
+    "label": "Why? The person will read this.",
+    "error": "Write a reason, from 5 to 500 letters"
+  },
+  "adminVerifications": {
+    "title": "{count, plural, =0 {Nobody is waiting} other {# waiting for review}}",
+    "intro": "Check every license before the account can see patients.",
+    "subjectLabel": "Who",
+    "subjects": {
+      "ALL": "All",
+      "DOCTOR": "Doctors",
+      "CLINIC": "Clinics"
+    },
+    "statusLabel": "Status",
+    "status": {
+      "PENDING": "Waiting",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "REVOKED": "Revoked"
+    },
+    "empty": "No requests here.",
+    "noMatch": "No request matches this search.",
+    "more": "Show more",
+    "doctor": "Doctor",
+    "clinic": "Clinic",
+    "license": "License",
+    "open": "Open the license",
+    "openFailed": "The license couldn't be opened. Try again.",
+    "licenseNumber": "License no.",
+    "otherName": "Name in Arabic",
+    "owner": "Owner",
+    "address": "Address",
+    "email": "Email",
+    "emailConfirmed": "Email confirmed",
+    "yes": "Yes",
+    "no": "No",
+    "submittedAt": "Sent",
+    "reviewed": "Reviewed by {name}, {date}.",
+    "reject": "Reject",
+    "revoke": "Revoke the license",
+    "approve": "Approve",
+    "approveDoctor": "Approve doctor",
+    "approveClinic": "Approve clinic",
+    "approveTitle": "Approve {name}?",
+    "approveBody": "The account opens right away, with the Verified badge.",
+    "REJECTEDTitle": "Reject {name}?",
+    "REJECTEDBody": "The account stays closed. You can still approve it later.",
+    "REVOKEDTitle": "Revoke the license of {name}?",
+    "REVOKEDBody": "The Verified badge and all access go away right now.",
+    "alreadyReviewed": "Someone has already answered this request. Open the page again.",
+    "failed": "That didn't work. Try again.",
+    "done": {
+      "APPROVED": "Approved. The account is open now.",
+      "REJECTED": "Rejected. We told them why.",
+      "REVOKED": "Revoked. The account is closed now."
+    }
   }
 }

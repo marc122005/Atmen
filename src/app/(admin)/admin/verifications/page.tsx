@@ -1,5 +1,7 @@
-import { PlaceholderPage } from "~/components/portal/placeholder-page";
+import { VerificationsScreen } from "~/components/admin-verifications/verifications-screen";
+import { requirePortal } from "~/server/lib/portal-access";
 
-export default function AdminVerificationsPage() {
-  return <PlaceholderPage portal="admin" page="verifications" />;
+export default async function AdminVerificationsPage() {
+  await requirePortal("admin");
+  return <VerificationsScreen />;
 }
