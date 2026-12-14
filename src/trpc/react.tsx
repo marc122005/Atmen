@@ -1,13 +1,14 @@
 "use client";
 
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { createTRPCClient, httpBatchStreamLink } from "@trpc/client";
+import { createTRPCClient, httpBatchStreamLink, splitLink } from "@trpc/client";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { createTRPCContext } from "@trpc/tanstack-react-query";
 import { useState } from "react";
 import SuperJSON from "superjson";
 
 import type { AppRouter } from "~/server/api/root";
+import { BACKGROUND_HEADER } from "./background";
 import { createQueryClient } from "./query-client";
 
 let browserQueryClient: QueryClient | undefined;
@@ -26,6 +27,15 @@ export { useTRPC };
 export type RouterInputs = inferRouterInputs<AppRouter>;
 export type RouterOutputs = inferRouterOutputs<AppRouter>;
 
+const createLink = (headers: Record<string, string> = {}) =>
+  httpBatchStreamLink<AppRouter>({
+    transformer: SuperJSON,
+    url: getBaseUrl() + "/api/trpc",
+    // Queries too: otherwise what someone searches for would be in the URL (PRIV-05).
+    methodOverride: "POST",
+    headers: { "x-trpc-source": "nextjs-react", ...headers },
+  });
+
 export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
   const queryClient = getQueryClient();
 
@@ -34,12 +44,11 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
       // No loggerLink, not even in development: it prints inputs, such as a national ID, and Next.js
       // copies the browser's console to the server's log (PRIV-04).
       links: [
-        httpBatchStreamLink({
-          transformer: SuperJSON,
-          url: getBaseUrl() + "/api/trpc",
-          // Queries too: otherwise what someone searches for would be in the URL (PRIV-05).
-          methodOverride: "POST",
-          headers: { "x-trpc-source": "nextjs-react" },
+        splitLink({
+          condition: ({ context }) => context.isBackground === true,
+          // Apart from the rest, or that wouldn't extend the session either.
+          true: createLink({ [BACKGROUND_HEADER]: "1" }),
+          false: createLink(),
         }),
       ],
     }),

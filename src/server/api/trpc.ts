@@ -20,11 +20,13 @@ import {
   needsTwoFactor,
   ROLE_IN_CLINIC,
 } from "~/server/lib/permissions";
+import { BACKGROUND_HEADER } from "~/trpc/background";
 import type { UserRole } from "../../../generated/prisma/enums";
 
 /**
  * Context available to every procedure. Shared by the HTTP handler and the RSC caller.
- * Reading the session also extends it, so the cookies that come back go on the response.
+ * Reading the session also extends it, so the cookies that come back go on the response. Not when a page
+ * asks by itself: then nobody is there (AUTH-05).
  */
 export const createTRPCContext = async ({
   headers,
@@ -33,7 +35,11 @@ export const createTRPCContext = async ({
   headers: Headers;
   resHeaders?: Headers;
 }) => {
-  const session = await auth.api.getSession({ headers, returnHeaders: true });
+  const session = await auth.api.getSession({
+    headers,
+    returnHeaders: true,
+    query: { disableRefresh: headers.has(BACKGROUND_HEADER) },
+  });
   for (const cookie of session.headers?.getSetCookie() ?? [])
     resHeaders?.append("Set-Cookie", cookie);
   return { db, headers, session: session.response };

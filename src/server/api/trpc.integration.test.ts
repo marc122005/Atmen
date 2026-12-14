@@ -14,6 +14,7 @@ import {
 } from "~/server/test/auth-client";
 import { createTestClinic } from "~/server/test/clinics";
 import { setupTestDatabase } from "~/server/test/database";
+import { BACKGROUND_HEADER } from "~/trpc/background";
 import type { AccountStatus, UserRole } from "../../../generated/prisma/enums";
 import {
   adminProcedure,
@@ -288,6 +289,12 @@ describe("over HTTP", () => {
     await db.session.updateMany({
       data: { expiresAt: new Date(Date.now() + 60_000) },
     });
+    // A page that asks by itself is no work.
+    const { session } = await createTRPCContext({
+      headers: new Headers([...getHeaders(browser), [BACKGROUND_HEADER, "1"]]),
+    });
+    expect(session?.user.id).toBe(userId);
+    expect((await getExpiry()).getTime()).toBeLessThan(Date.now() + 61_000);
     const response = await request("protected", browser);
     expect(superjson.deserialize(await readResult(response))).toBe(userId);
     expect((await getExpiry()).getTime()).toBeGreaterThan(

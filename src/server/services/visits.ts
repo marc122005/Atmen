@@ -239,11 +239,16 @@ export async function listDoctorVisits(
 }
 
 /** The patient arrived, is with the doctor, is done, or never came. */
-export async function setVisitStep(
-  actor: Actor,
-  { status, ...input }: VisitStepInput,
-) {
-  const visit = await findDoctorVisit(actor, input);
+export const setVisitStep = async (actor: Actor, input: VisitStepInput) =>
+  setStep(await findDoctorVisit(actor, input), input);
+
+/** The same from the desk of the clinic. */
+export const setClinicVisitStep = async (
+  { clinicId }: ClinicContext,
+  input: VisitStepInput,
+) => setStep(await findVisit({ id: input.appointmentId, clinicId }), input);
+
+async function setStep(visit: Visit, { status, ...input }: VisitStepInput) {
   const now = new Date();
   const isToday = toCairo(visit.startsAt).date <= toCairo(now).date;
   // Nobody has missed a visit that hasn't begun.

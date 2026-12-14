@@ -123,6 +123,22 @@ export async function countDaySlots(
   ).length;
 }
 
+/** From the first to the last visit that fits in a doctor's day in one branch. Null on a day off. */
+export async function getDayHours(
+  doctorId: string,
+  branchId: string,
+  date: string,
+) {
+  const schedule = await loadSchedule(doctorId, date, date);
+  const slots = getSlotsOfDay({ ...schedule, visits: [] }, date).filter(
+    (slot) => slot.branchId === branchId,
+  );
+  const [first, last] = [slots[0], slots.at(-1)];
+  return first && last
+    ? { startsAt: new Date(first.startsAt), endsAt: new Date(last.endsAt) }
+    : null;
+}
+
 async function loadSchedule(doctorId: string, first: string, last: string) {
   const doctor = await db.doctor.findFirst({
     where: {

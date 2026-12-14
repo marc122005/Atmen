@@ -52,6 +52,7 @@ export async function getClinicDay(
         visitType: true,
         branchId: true,
         feePiasters: true,
+        checkedInAt: true,
         patient: { select: { fullName: true } },
         clinicPatient: { select: { fullName: true } },
       },
