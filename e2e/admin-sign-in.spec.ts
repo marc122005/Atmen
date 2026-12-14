@@ -5,10 +5,10 @@ import en from "../messages/en.json" with { type: "json" };
 import {
   createCode,
   createPatient,
-  field,
   PASSWORD,
   press,
   setUpAccounts,
+  turnOnTwoStep,
 } from "./accounts";
 import { db } from "./database";
 
@@ -16,7 +16,7 @@ setUpAccounts();
 
 const PATH = "/control-room";
 
-test("an admin only gets in with two steps, from a page nothing links to", async ({
+test("an admin gets in from a page nothing links to, with a code once two steps are on", async ({
   page,
 }) => {
   test.slow();
@@ -48,18 +48,10 @@ test("an admin only gets in with two steps, from a page nothing links to", async
   await fill("not the password", "");
   await expect(page.getByText(t.errors.SIGN_IN_FAILED)).toBeVisible();
 
-  // The password alone only leads to setting up the second step.
   await fill(PASSWORD, "");
-  await page.waitForURL("/two-step/setup");
-  await page.goto("/admin");
-  await page.waitForURL("/two-step/setup");
-  await field(page, "password").fill(PASSWORD);
-  await press(page, t.setup.continue);
-  const key = await page.locator("code").innerText();
-  await page.getByLabel(t.fields.code.label).fill(createCode(key));
-  await press(page, t.setup.turnOn);
-  await press(page, t.setup.finish);
   await page.waitForURL("/admin");
+  const key = await turnOnTwoStep(page);
+  await page.waitForURL("/admin/settings");
   await press(page, portals.signOut);
   await page.waitForURL("/sign-in");
 

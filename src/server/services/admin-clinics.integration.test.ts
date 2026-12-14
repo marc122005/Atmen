@@ -7,6 +7,7 @@ import {
   suspendClinic,
 } from "~/server/services/admin-clinics";
 import { getRefusalReason } from "~/server/services/admin-verifications";
+import { getPublicDoctor } from "~/server/services/doctor-directory";
 import { catchEmails, type SentEmail } from "~/server/test/auth-client";
 import { setupTestDatabase } from "~/server/test/database";
 
@@ -134,4 +135,47 @@ it("leaves the owner's account open when they have another clinic", async () => 
   expect(
     (await db.user.findUniqueOrThrow({ where: { id: ownerId } })).status,
   ).toBe("APPROVED");
+});
+
+it("takes a suspended clinic off the pages of its doctors at once (UI-15)", async () => {
+  const { id: branchId } = await db.clinicBranch.findFirstOrThrow({
+    where: { clinicId },
+  });
+  const { doctor } = await db.user.create({
+    data: {
+      name: "Amr Khaled",
+      email: "amr@example.test",
+      role: "DOCTOR",
+      status: "APPROVED",
+      clinicMemberships: {
+        create: { clinicId, memberRole: "DOCTOR", status: "ACTIVE" },
+      },
+      doctor: {
+        create: {
+          licenseNumber: "EG-1",
+          verificationStatus: "APPROVED",
+          availabilityRules: {
+            create: {
+              clinicId,
+              branchId,
+              visitType: "IN_CLINIC",
+              weekday: 1,
+              startTime: new Date("1970-01-01T17:00:00Z"),
+              endTime: new Date("1970-01-01T21:00:00Z"),
+              slotMinutes: 30,
+              validFrom: new Date("2026-01-01"),
+            },
+          },
+        },
+      },
+    },
+    include: { doctor: true },
+  });
+  const countPlaces = async () =>
+    (await getPublicDoctor(doctor!.id))?.places.length;
+  expect(await countPlaces()).toBe(1);
+  await suspendClinic(actor, { listedId: clinicId, reason: "License ended" });
+  expect(await countPlaces()).toBe(0);
+  await reopenClinic(actor, clinicId);
+  expect(await countPlaces()).toBe(1);
 });

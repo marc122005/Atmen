@@ -63,7 +63,7 @@ export default async function DoctorSettingsPage() {
           <BookingsCard />
           <ExceptionsCard />
           <NotificationsCard isDoctor />
-          <SecurityCard needsTwoStep />
+          <SecurityCard />
         </div>
       </div>
     </div>

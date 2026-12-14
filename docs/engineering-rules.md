@@ -105,7 +105,7 @@ src/
    - `protectedProcedure`: أي user عامل login
    - `roleProcedure([...roles])`: بيتأكد من الـ role
    - `clinicProcedure`: بيحط `clinicId` في الـ context من الـ session (شوف `AUTHZ-05`)
-   - `adminProcedure`: Admin + 2FA متفعّل
+   - `adminProcedure`: Admin بس
 3. **`API-03` ممنوع:** إن الـ `userId` أو الـ `clinicId` أو الـ `role` ييجوا من الـ input. دول بييجوا من الـ session بس.
 4. **`API-04` إلزامي:** الـ errors تبقى `TRPCError` بـ code صح (`UNAUTHORIZED`، `FORBIDDEN`، `NOT_FOUND`، `BAD_REQUEST`، `CONFLICT`). والـ message اللي بتوصل للـ user ماتكشفش تفاصيل داخلية زي اسم جدول أو stack trace.
 5. **`API-05` إلزامي:** لو حد طلب record مش من حقه، الرد يبقى `NOT_FOUND` مش `FORBIDDEN`، عشان مانأكدلوش إن الـ record موجود أصلاً.
@@ -121,7 +121,7 @@ src/
 1. **`AUTH-01` ممنوع:** كتابة password hashing أو session logic بإيدكم.
 2. **`AUTH-02` إلزامي:** الـ role بيتحدد وقت التسجيل من تلات اختيارات بس: `PATIENT`، `DOCTOR`، `CLINIC`. اللي بيسجّل كـ عيادة بيبقى CLINIC\_OWNER، وموظفين العيادة (CLINIC\_STAFF) بيدخلوا بدعوة منه. حسابات `ADMIN` بتتعمل من seed أو من أدمن تاني، ومالهاش صفحة تسجيل عامة.
 3. **`AUTH-03` إلزامي:** الدكتور والعيادة بيبدأوا بحالة `PENDING`، ومايوصلوش لأي داتا مرضى لحد ما أدمن يعمل `APPROVED` للرخصة.
-4. **`AUTH-04` إلزامي:** 2FA إجباري للـ Admin والـ Doctor والـ Clinic. اختياري للمريض.
+4. **`AUTH-04` إلزامي:** 2FA اختياري لكل الحسابات (قرار 17)، وكل واحد يقدر يشغّله ويقفله من الإعدادات بكلمة السر. لو شغّال، الدخول مايكملش من غير الكود.
 5. **`AUTH-05` إلزامي:** الخروج التلقائي عند الخمول يتطبق **على السيرفر** من إعدادات الـ session في Better Auth (`expiresIn` و `updateAge`)، مش timer في الـ browser بس:
 
    | الـ Role | مدة الخمول قبل الخروج |

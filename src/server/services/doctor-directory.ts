@@ -4,6 +4,7 @@ import type { DirectoryFilters, DoctorSearch } from "~/schemas/directory";
 import { db } from "~/server/db";
 import { cached, forget } from "~/server/lib/cache";
 import { pageArgs, toPage } from "~/server/lib/pagination";
+import { forgetSlots } from "~/server/services/availability";
 import type { Prisma } from "../../../generated/prisma/client";
 
 const TOPIC = "directory";
@@ -12,6 +13,20 @@ const CACHE_SECONDS = 5 * 60;
 
 /** For everything that changes what patients see: a profile, fees, places, reviews or an approval. */
 export const forgetDirectory = () => forget(TOPIC);
+
+/** After an admin opens or closes doctors, or a clinic they work in: also the times they can be booked. */
+export async function forgetDoctors(where: Prisma.DoctorWhereInput) {
+  const doctors = await db.doctor.findMany({ where, select: { id: true } });
+  if (!doctors.length) return;
+  await Promise.all([
+    forgetDirectory(),
+    ...doctors.map(({ id }) => forgetSlots(id)),
+  ]);
+}
+
+/** Everyone who works in a clinic. */
+export const forgetClinicDoctors = (clinicId: string) =>
+  forgetDoctors({ user: { clinicMemberships: { some: { clinicId } } } });
 
 /** Doctors and their accounts have to be approved before anyone finds them (UI-15). */
 const IS_PUBLIC = {

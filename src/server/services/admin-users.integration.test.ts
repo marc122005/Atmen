@@ -14,6 +14,7 @@ import {
   reactivateAccount,
   suspendAccount,
 } from "~/server/services/admin-users";
+import { getPublicDoctor } from "~/server/services/doctor-directory";
 import {
   catchEmails,
   createBrowser,
@@ -203,4 +204,25 @@ it("makes another admin, who chooses a password by email (AUTH-02)", async () =>
     user: { role: "ADMIN" },
   });
   expect(await getActions()).toEqual(["ADMIN_CREATED"]);
+});
+
+it("hides a suspended doctor from patients at once, and shows them again (UI-15)", async () => {
+  const { id: accountId, doctor } = await db.user.create({
+    data: {
+      name: "Amr Khaled",
+      email: "amr@example.test",
+      role: "DOCTOR",
+      status: "APPROVED",
+      doctor: {
+        create: { licenseNumber: "EG-1", verificationStatus: "APPROVED" },
+      },
+    },
+    include: { doctor: true },
+  });
+  const find = () => getPublicDoctor(doctor!.id);
+  expect(await find()).not.toBeNull();
+  await suspendAccount(actor, accountId);
+  expect(await find()).toBeNull();
+  await reactivateAccount(actor, accountId);
+  expect(await find()).not.toBeNull();
 });

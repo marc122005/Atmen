@@ -6,7 +6,6 @@ import { AccountStatus, UserRole } from "../../../generated/prisma/enums";
 const user = {
   role: UserRole.DOCTOR,
   status: AccountStatus.APPROVED,
-  twoFactorEnabled: true,
 };
 
 describe("getStartPath", () => {
@@ -18,10 +17,6 @@ describe("getStartPath", () => {
     ["ADMIN", "/admin"],
   ] as const)("sends a %s to %s (ARCH-03)", (role, path) => {
     expect(getStartPath({ ...user, role })).toBe(path);
-    // Only patients may go without two-factor sign-in (AUTH-04).
-    expect(getStartPath({ ...user, role, twoFactorEnabled: false })).toBe(
-      role === "PATIENT" ? path : "/two-step/setup",
-    );
   });
 
   it("keeps an unapproved license out (AUTH-03)", () => {

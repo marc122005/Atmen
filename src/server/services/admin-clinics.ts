@@ -10,6 +10,7 @@ import {
   applyDecision,
   sendDecision,
 } from "~/server/services/admin-verifications";
+import { forgetClinicDoctors } from "~/server/services/doctor-directory";
 
 export const countClinics = () => db.clinic.count();
 
@@ -102,5 +103,6 @@ async function changeClinic(
     });
     return applyDecision(tx, actor, { doctorId: null, clinicId }, decision);
   });
+  await forgetClinicDoctors(clinicId);
   await sendDecision(user, decision);
 }

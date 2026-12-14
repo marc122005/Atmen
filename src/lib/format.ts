@@ -87,13 +87,18 @@ export const formatShortDay = (date: Date, locale: Locale) =>
     month: "short",
   });
 
-/** "12 – 18 December" */
+/**
+ * "12 – 18 December". Node puts thin spaces around the dash and Chrome puts normal ones, so without this the
+ * page that the server sends does not match the browser.
+ */
 export const formatDayRange = (first: Date, last: Date, locale: Locale) =>
   new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     day: "numeric",
     month: "long",
     timeZone: TIME_ZONE,
-  }).formatRange(first, last);
+  })
+    .formatRange(first, last)
+    .replaceAll("\u2009", " ");
 
 /** "Thu 6:30 PM" */
 export const formatShortDayTime = (date: Date, locale: Locale) =>

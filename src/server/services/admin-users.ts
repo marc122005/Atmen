@@ -12,6 +12,7 @@ import { type Actor, writeAudit } from "~/server/lib/audit";
 import { blindIndex } from "~/server/lib/encryption";
 import { pageArgs, toPage } from "~/server/lib/pagination";
 import { changeUserRole, suspendUser } from "~/server/services/account";
+import { forgetDoctors } from "~/server/services/doctor-directory";
 import { Prisma } from "../../../generated/prisma/client";
 import type { AccountStatus, UserRole } from "../../../generated/prisma/enums";
 
@@ -171,7 +172,9 @@ function assertOther(actor: Actor, accountId: string) {
 export async function suspendAccount(actor: Actor, accountId: string) {
   assertOther(actor, accountId);
   const { status } = await findAccount(accountId);
-  if (!isBlocked(status)) await suspendUser(accountId, actor);
+  if (isBlocked(status)) return;
+  await suspendUser(accountId, actor);
+  await forgetDoctors({ userId: accountId });
 }
 
 /**
@@ -201,6 +204,7 @@ export async function reactivateAccount(actor: Actor, accountId: string) {
       tx,
     );
   });
+  await forgetDoctors({ userId: accountId });
 }
 
 export async function changeRole(
@@ -218,6 +222,7 @@ export async function changeRole(
     // Suspended stays suspended, and closed stays closed.
     isBlocked(found.status) ? undefined : getStatus(newRole, found),
   );
+  await forgetDoctors({ userId: accountId });
 }
 
 /** Signs someone out on every device (AUTH-10). Also allowed for your own account. */
@@ -239,7 +244,7 @@ export async function endSessions(actor: Actor, accountId: string) {
 
 /**
  * Another admin (AUTH-02). They choose a password with the link in the email, which also proves that the
- * address is theirs, and have to turn on two-step sign-in before they see anything.
+ * address is theirs.
  */
 export async function createAdmin(actor: Actor, { name, email }: NewAdmin) {
   const address = email.toLowerCase();

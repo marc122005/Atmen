@@ -32,6 +32,16 @@ export const env = createEnv({
     RESEND_API_KEY: z.string().min(1),
     /** Such as `Atmen <no-reply@example.com>`. Resend only sends from a domain verified there. */
     EMAIL_FROM: z.string().includes("@"),
+    /** Used instead of EMAIL_FROM. Setting it also turns Gmail off: it means that there is a domain now. */
+    RESEND_FROM_EMAIL: z.string().includes("@").optional(),
+    /** Sends from a Gmail account until there is a domain. Needs both. */
+    GMAIL_SMTP_USER: z.email().optional(),
+    /** 16 letters from myaccount.google.com/apppasswords. Google shows them with spaces. */
+    GMAIL_SMTP_APP_PASSWORD: z
+      .string()
+      .transform((password) => password.replace(/\s/g, ""))
+      .pipe(z.string().length(16))
+      .optional(),
     /** Redis: counts attempts and remembers finished requests. Only used in production. */
     UPSTASH_REDIS_REST_URL: z.url({ protocol: /^https?$/ }),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1),

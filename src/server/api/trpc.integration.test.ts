@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { db } from "~/server/db";
-import { needsTwoFactor } from "~/server/lib/permissions";
 import { clearAttempts } from "~/server/lib/ratelimit";
 import {
   catchEmails,
@@ -81,10 +80,7 @@ const callAs = async (browser: Browser) =>
   createCaller(await createTRPCContext({ headers: getHeaders(browser) }));
 
 /** Signs up with a real password, then changes the account like an admin would. */
-async function signUp(
-  data: { role?: UserRole; status?: AccountStatus },
-  { twoFactorEnabled = needsTwoFactor(data.role ?? "PATIENT") } = {},
-) {
+async function signUp(data: { role?: UserRole; status?: AccountStatus }) {
   const email = "user@example.test";
   const browser = createBrowser();
   await browser.post(
@@ -96,7 +92,6 @@ async function signUp(
     data: { emailVerified: true, ...data },
   });
   await browser.post("/sign-in/email", { email, password: PASSWORD });
-  await db.user.update({ where: { email }, data: { twoFactorEnabled } });
   return { browser, userId: user.id, caller: await callAs(browser) };
 }
 
@@ -146,27 +141,14 @@ describe("roleProcedure", () => {
     },
   );
 
-  it("lets an approved doctor in", async () => {
-    const { caller } = await signUp({ role: "DOCTOR", status: "APPROVED" });
-    expect(await caller.doctor()).toBe("DOCTOR");
-  });
-
   it.each([
     ["DOCTOR", "doctor"],
     ["ADMIN", "admin"],
   ] as const)(
-    "needs two-factor sign-in from a %s (AUTH-04)",
+    "lets an approved %s in without two-factor sign-in (AUTH-04)",
     async (role, procedure) => {
-      const { browser, userId, caller } = await signUp(
-        { role, status: "APPROVED" },
-        { twoFactorEnabled: false },
-      );
-      await expect(caller[procedure]()).rejects.toMatchObject(FORBIDDEN);
-      await db.user.update({
-        where: { id: userId },
-        data: { twoFactorEnabled: true },
-      });
-      await expect((await callAs(browser))[procedure]()).resolves.toBeTruthy();
+      const { caller } = await signUp({ role, status: "APPROVED" });
+      await expect(caller[procedure]()).resolves.toBeTruthy();
     },
   );
 });

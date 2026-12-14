@@ -179,7 +179,7 @@
       "passkey": "Passkey",
       "new": "New to Atmen?",
       "create": "Create a free account",
-      "protected": "Protected with two-step verification",
+      "protected": "You can turn on two-step verification in your settings",
       "emailConfirmed": "Your email is confirmed. You can sign in now.",
       "linkInvalid": "This link no longer works. Sign in and we will send you a new one.",
       "passwordChanged": "Your password was changed. Sign in with the new one.",
@@ -353,7 +353,7 @@
       "title": "Admin sign in",
       "intro": "For the Atmen team only. There is no public link to this page.",
       "email": "Work email",
-      "code": "6-digit code from your authenticator app",
+      "code": "6-digit code, if you turned on two-step sign-in",
       "submit": "Sign in securely",
       "restricted": "Restricted area. Every sign-in and action is logged with your IP address.",
       "lost": "Lost your authenticator? Contact the security lead."
@@ -535,12 +535,11 @@
       "title": "Security",
       "twoStep": {
         "title": "Two-step verification",
-        "detail": "A code from your authenticator app when you sign in",
-        "required": "A code from your authenticator app. Doctors always need it."
+        "detail": "A code from your authenticator app when you sign in"
       },
       "turnOff": {
         "title": "Turn off two-step verification?",
-        "body": "Your password alone will then be enough to open your medical file. Enter it to confirm.",
+        "body": "Your password alone will then be enough to get into your account. Enter it to confirm.",
         "confirm": "Turn it off"
       },
       "passkeys": {
@@ -1160,7 +1159,7 @@
     },
     "notAllowed": {
       "title": "You can't open this card",
-      "body": "Only doctors approved by Atmen, with two-step verification on, can open an emergency card.",
+      "body": "Only doctors approved by Atmen can open an emergency card.",
       "action": "Go to your account"
     },
     "notFound": {
@@ -2594,7 +2593,7 @@
     "failed": "That didn't work. Try again.",
     "add": {
       "title": "Add an admin",
-      "body": "They get an email to choose a password, and have to turn on two-step sign-in. The link works for one hour; after that they can use \"Forgot password\".",
+      "body": "They get an email to choose a password. The link works for one hour; after that they can use \"Forgot password\".",
       "nameError": "Write a name",
       "emailTaken": "This email already has an account. An admin needs one of their own.",
       "submit": "Add and send the email",
@@ -2791,10 +2790,6 @@
       "rulesTitle": "Rules for everyone",
       "alwaysOn": "Always on",
       "rules": {
-        "twoStep": {
-          "title": "Two-step sign-in is required",
-          "detail": "Doctors, clinics and admins"
-        },
         "attempts": {
           "title": "5 wrong passwords, then a 15 minute wait",
           "detail": "For each account and IP address"
@@ -2813,7 +2808,7 @@
       "end": "End",
       "endFor": "End the sessions of {name}",
       "endTitle": "Sign {name} out everywhere?",
-      "endBody": "They can sign in again with their password and code.",
+      "endBody": "They can sign in again with their password.",
       "ended": "Signed out everywhere.",
       "failed": "That didn't work. Try again."
     },
@@ -3079,7 +3074,7 @@
         },
         "protection": {
           "title": "How we protect it",
-          "text": "Everything between you and Atmen is encrypted on the way.\nYour national ID, mobile number and private records are encrypted once more before they are saved.\nDoctors, clinics and admins can't work without two-step sign-in. You can turn it on too, in your settings.\nNo system is perfectly safe. If something happens to your data, we tell you."
+          "text": "Everything between you and Atmen is encrypted on the way.\nYour national ID, mobile number and private records are encrypted once more before they are saved.\nEveryone can turn on two-step sign-in in their settings, so a password alone isn't enough to get in.\nNo system is perfectly safe. If something happens to your data, we tell you."
         },
         "keeping": {
           "title": "How long we keep it",

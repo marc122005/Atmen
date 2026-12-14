@@ -179,7 +179,6 @@ export async function acceptInvitation(actor: Actor, token: string) {
 
 /**
  * The only way to get a staff account (AUTH-02). The link came by email, so the address is confirmed.
- * They still have to set up two-factor sign-in before they see anything (AUTH-04).
  */
 export async function createStaffAccount(
   { token, name, password, locale }: StaffAccount,

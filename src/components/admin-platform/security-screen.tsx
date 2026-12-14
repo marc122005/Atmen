@@ -19,7 +19,7 @@ import { formatDateTime, formatNumber } from "~/lib/format";
 import { useTRPC } from "~/trpc/react";
 
 /** Rules that are in the code, so nobody can turn them off here. */
-const RULES = ["twoStep", "attempts", "idle", "log"] as const;
+const RULES = ["attempts", "idle", "log"] as const;
 
 export function SecurityScreen() {
   const t = useTranslations("adminPlatform.security");

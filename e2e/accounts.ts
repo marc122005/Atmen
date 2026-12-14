@@ -159,9 +159,21 @@ export function createCode(key: string) {
   return String(value % 1_000_000).padStart(6, "0");
 }
 
+/** Returns the key that `createCode` needs. Ends in the settings of their portal. */
+export async function turnOnTwoStep(page: Page) {
+  const t = texts();
+  await page.goto("/two-step/setup");
+  await field(page, "password").fill(PASSWORD);
+  await press(page, t.setup.continue);
+  const key = await page.locator("code").innerText();
+  await page.getByLabel(t.fields.code.label).fill(createCode(key));
+  await press(page, t.setup.turnOn);
+  await press(page, t.setup.finish);
+  return key;
+}
+
 /** An approved doctor with two-step verification, signed in. */
 export async function makeDoctor(page: Page) {
-  const t = texts();
   const email = await startSignUp(page, "DOCTOR");
   await field(page, "specialtyId").click();
   await page.getByRole("option").first().click();
@@ -176,14 +188,10 @@ export async function makeDoctor(page: Page) {
     data: { verificationStatus: "APPROVED" },
   });
   await signIn(page, email);
-  await page.waitForURL("/two-step/setup");
-  await field(page, "password").fill(PASSWORD);
-  await press(page, t.setup.continue);
-  const key = await page.locator("code").innerText();
-  await page.getByLabel(t.fields.code.label).fill(createCode(key));
-  await press(page, t.setup.turnOn);
-  await press(page, t.setup.finish);
   await page.waitForURL("/doctor");
+  const key = await turnOnTwoStep(page);
+  await page.waitForURL("/doctor/settings");
+  await page.goto("/doctor");
   return { email, key, userId: id, doctorId: doctor!.id };
 }
 

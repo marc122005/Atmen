@@ -13,6 +13,10 @@ import { sendEmail } from "~/server/lib/email";
 import { logger } from "~/server/lib/logger";
 import { pageArgs, toPage } from "~/server/lib/pagination";
 import { createViewUrl } from "~/server/lib/storage";
+import {
+  forgetClinicDoctors,
+  forgetDoctors,
+} from "~/server/services/doctor-directory";
 import { notify } from "~/server/services/notifications";
 import type { VerificationStatus } from "../../../generated/prisma/enums";
 
@@ -176,7 +180,7 @@ export async function reviewVerification(
   const { requestId, decision } = review;
   const reason = "reason" in review ? review.reason : null;
 
-  const user = await db.$transaction(async (tx) => {
+  const { request, user } = await db.$transaction(async (tx) => {
     const { count } = await tx.verificationRequest.updateMany({
       where: { id: requestId, status: { in: [...ALLOWED_FROM[decision]] } },
       data: {
@@ -195,8 +199,11 @@ export async function reviewVerification(
     if (!count)
       throw new TRPCError({ code: "CONFLICT", message: "ALREADY_REVIEWED" });
 
-    return applyDecision(tx, actor, request, decision);
+    return { request, user: await applyDecision(tx, actor, request, decision) };
   });
+  const { doctorId, clinicId } = request;
+  if (doctorId) await forgetDoctors({ id: doctorId });
+  if (clinicId) await forgetClinicDoctors(clinicId);
   await sendDecision(user, decision);
 }
 
