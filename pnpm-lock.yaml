@@ -245,6 +245,9 @@ importers:
       date-fns-tz:
         specifier: ^3.2.0
         version: 3.2.0(date-fns@4.4.0)
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       file-type:
         specifier: ^22.3.0
         version: 22.3.0(supports-color@7.2.0)

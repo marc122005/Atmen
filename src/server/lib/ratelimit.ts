@@ -28,7 +28,8 @@ type LimitedAction =
   | "national-id"
   | "family-invite"
   | "clinic-invite"
-  | "clinic-link";
+  | "clinic-link"
+  | "close-account";
 
 type Store = {
   /** Counts one attempt. False when there were too many already. */

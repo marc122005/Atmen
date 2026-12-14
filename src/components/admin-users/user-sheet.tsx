@@ -93,6 +93,11 @@ export function UserSheet({
                     ? formatDateTime(data.lastLoginAt, locale)
                     : t("never"),
                 ],
+                ...(data.closedAt
+                  ? ([
+                      [t("closedAt"), formatDateTime(data.closedAt, locale)],
+                    ] as const)
+                  : []),
                 [t("sessions"), data.sessionCount],
                 [
                   t("id"),
@@ -100,7 +105,7 @@ export function UserSheet({
                     {data.id}
                   </bdi>,
                 ],
-              ] as const
+              ] satisfies (readonly [string, React.ReactNode])[]
             ).map(([label, value]) => (
               <div
                 key={label}

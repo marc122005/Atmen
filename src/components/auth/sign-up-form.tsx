@@ -19,6 +19,7 @@ import { FieldError } from "~/components/forms/form-field";
 import type { AreaChoice } from "~/components/forms/area-field";
 import { SubmitButton } from "~/components/forms/submit-button";
 import { Checkbox } from "~/components/ui/checkbox";
+import { ROUTES } from "~/lib/routes";
 import { authClient } from "~/lib/auth-client";
 import { type AccountType, type SignUp, signUpSchema } from "~/schemas/auth";
 
@@ -122,7 +123,19 @@ export function SignUpForm({
                 aria-invalid={invalid}
                 aria-describedby={invalid ? "agree-error" : undefined}
               />
-              {t(isPatient ? "signUp.agree" : "signUp.agreeProfessional")}
+              <span>
+                {t.rich(
+                  isPatient ? "signUp.agree" : "signUp.agreeProfessional",
+                  {
+                    terms: (chunks) => (
+                      <LegalLink href={ROUTES.terms}>{chunks}</LegalLink>
+                    ),
+                    privacy: (chunks) => (
+                      <LegalLink href={ROUTES.privacy}>{chunks}</LegalLink>
+                    ),
+                  },
+                )}
+              </span>
             </label>
             {invalid && (
               <FieldError id="agree-error">
@@ -134,5 +147,24 @@ export function SignUpForm({
       />
       <SubmitButton isSending={isSubmitting}>{t("signUp.submit")}</SubmitButton>
     </form>
+  );
+}
+
+/** In its own tab, so what was typed in the form isn't lost. */
+function LegalLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      className="rounded-sm font-bold text-primary underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {children}
+    </a>
   );
 }

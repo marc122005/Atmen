@@ -34,6 +34,8 @@ const COLUMNS = [
     links: [
       { name: "why", href: `#${SECTIONS.why}` },
       { name: "file", href: `#${SECTIONS.file}` },
+      { name: "privacy", href: ROUTES.privacy },
+      { name: "terms", href: ROUTES.terms },
     ],
   },
 ] as const;

@@ -140,6 +140,7 @@ export async function getUserSummary(actor: Actor, accountId: string) {
         twoFactorEnabled: true,
         createdAt: true,
         lastLoginAt: true,
+        patient: { select: { lockedAt: true } },
         _count: {
           select: { sessions: { where: { expiresAt: { gt: new Date() } } } },
         },
@@ -147,12 +148,14 @@ export async function getUserSummary(actor: Actor, accountId: string) {
     }),
   ]);
   if (!user) throw notFound();
-  const { _count, ...details } = user;
+  const { _count, patient, ...details } = user;
   return {
     ...details,
     id: found.id,
     role: found.role,
     status: found.status,
+    /** When they closed the account themself. Null when an admin suspended it. */
+    closedAt: patient?.lockedAt ?? null,
     sessionCount: _count.sessions,
     possibleRoles: getPossibleRoles(found),
     isYou: accountId === actor.actorUserId,
@@ -170,7 +173,10 @@ export async function suspendAccount(actor: Actor, accountId: string) {
   if (status !== "SUSPENDED") await suspendUser(accountId, actor);
 }
 
-/** Opens a suspended account again, as far as its license allows. */
+/**
+ * Opens a suspended account again, as far as its license allows. Also one that its patient closed: their
+ * file is unlocked, but nobody gets back the access they had.
+ */
 export async function reactivateAccount(actor: Actor, accountId: string) {
   assertOther(actor, accountId);
   const found = await findAccount(accountId);
@@ -180,6 +186,10 @@ export async function reactivateAccount(actor: Actor, accountId: string) {
       data: { status: getStatus(found.role, found) },
     });
     if (!count) return;
+    await tx.patient.updateMany({
+      where: { userId: accountId },
+      data: { lockedAt: null },
+    });
     await writeAudit(
       {
         ...actor,

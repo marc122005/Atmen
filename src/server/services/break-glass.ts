@@ -36,7 +36,8 @@ const openAccess = (accessorUserId: string, patientId: string) => ({
 export async function findCard(userId: string, token: string) {
   if (!(await isApprovedDoctor(userId))) return null;
   const card = await db.emergencyProfile.findUnique({
-    where: { qrTokenHash: blindIndex(token) },
+    // The card of a closed account is locked like the rest of the file (PRIV-07).
+    where: { qrTokenHash: blindIndex(token), patient: { lockedAt: null } },
     select: { patientId: true },
   });
   if (!card) return null;
@@ -57,8 +58,9 @@ export async function openCard(actor: Actor, { token, reason }: OpenCardInput) {
   const opened = await db.$transaction(async (tx) => {
     // One at a time for each card.
     const [card] = await tx.$queryRaw<{ patientId: string }[]>`
-      SELECT patient_id AS "patientId" FROM emergency_profiles
-      WHERE qr_token_hash = ${blindIndex(token)} FOR UPDATE`;
+      SELECT card.patient_id AS "patientId" FROM emergency_profiles card
+      JOIN patients ON patients.id = card.patient_id AND patients.locked_at IS NULL
+      WHERE card.qr_token_hash = ${blindIndex(token)} FOR UPDATE OF card`;
     if (!card) throw notFound();
     const { patientId } = card;
     const current = await tx.breakGlassAccess.findFirst(
@@ -97,12 +99,18 @@ export async function openCard(actor: Actor, { token, reason }: OpenCardInput) {
 export async function viewCard(actor: Actor, accessId: string) {
   const access = await db.breakGlassAccess.findUnique({
     where: { id: accessId },
-    select: { patientId: true, accessorUserId: true, expiresAt: true },
+    select: {
+      patientId: true,
+      accessorUserId: true,
+      expiresAt: true,
+      patient: { select: { lockedAt: true } },
+    },
   });
   if (!access || !actor.actorUserId) throw notFound();
   const allowed =
     access.accessorUserId === actor.actorUserId &&
     access.expiresAt > new Date() &&
+    !access.patient.lockedAt &&
     (await isApprovedDoctor(actor.actorUserId));
   // If this throws, nothing is shown (AUDIT-01).
   await logAccess(

@@ -7,6 +7,8 @@ import { appRouter } from "./root";
 vi.mock("~/server/auth", () => ({ auth: {} }));
 vi.mock("~/server/lib/clinic-db", () => ({}));
 vi.mock("~/server/services/break-glass", () => ({}));
+vi.mock("~/server/services/close-account", () => ({}));
+vi.mock("~/server/services/data-export", () => ({}));
 vi.mock("~/server/services/availability", () => ({}));
 vi.mock("~/server/services/booking", () => ({}));
 vi.mock("~/server/services/clinic-settings", () => ({}));

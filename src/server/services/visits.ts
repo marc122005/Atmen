@@ -13,7 +13,7 @@ import {
   type VisitStepInput,
 } from "~/schemas/visit";
 import { db } from "~/server/db";
-import type { Actor } from "~/server/lib/audit";
+import type { Actor, Transaction } from "~/server/lib/audit";
 import { pageArgs, toPage } from "~/server/lib/pagination";
 import { ACTIVE_VISITS, findSlot } from "~/server/services/availability";
 import { holdTime, slotTaken } from "~/server/services/booking";
@@ -338,6 +338,35 @@ export async function cancelVisit(actor: Actor, input: VisitInput) {
     data: { status: "CANCELLED", proposedStartsAt: null, ...endedBy(actor) },
     message: { tell: "doctor", event: "cancelled" },
   });
+}
+
+/**
+ * Every visit that is still to come, also those for the family, because someone who closes their account
+ * can't cancel them later. Only frees times, so no doctor's hours have to be held.
+ */
+export async function cancelAllVisits(tx: Transaction, actor: Actor) {
+  if (!actor.actorUserId) throw notFound();
+  const visits = await tx.appointment.updateManyAndReturn({
+    where: {
+      ...visitsOf(actor.actorUserId),
+      status: { in: [...CHANGEABLE] },
+      startsAt: { gt: new Date() },
+      deletedAt: null,
+    },
+    data: { status: "CANCELLED", proposedStartsAt: null, ...endedBy(actor) },
+    select: {
+      id: true,
+      startsAt: true,
+      doctor: { select: { userId: true } },
+    },
+  });
+  for (const { id, startsAt, doctor } of visits)
+    await notifyAboutVisit(tx, {
+      userId: doctor.userId,
+      event: "cancelled",
+      appointmentId: id,
+      startsAt,
+    });
 }
 
 /** Another time with the same doctor in the same place. The doctor answers again, unless they never do. */
