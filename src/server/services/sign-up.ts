@@ -9,19 +9,26 @@ import type { Transaction } from "~/server/lib/audit";
 import { blindIndex, decrypt, encrypt } from "~/server/lib/encryption";
 import { logger } from "~/server/lib/logger";
 import { isLicenseUsable, saveLicense } from "~/server/services/file";
+import { getPlatformSettings } from "~/server/services/platform-settings";
 import { Prisma } from "../../../generated/prisma/client";
 
 type Doctor = Extract<SignUp, { accountType: "DOCTOR" }>;
 type Patient = Extract<SignUp, { accountType: "PATIENT" }>;
 
 export type SignUpProblem =
-  "LICENSE_TAKEN" | "LICENSE_FILE_EXPIRED" | "INVALID_SIGN_UP";
+  | "LICENSE_TAKEN"
+  | "LICENSE_FILE_EXPIRED"
+  | "INVALID_SIGN_UP"
+  | "SIGN_UP_CLOSED";
 
 /** What is wrong with a sign-up that has the right form, or null. Never says anything about the email. */
 export async function findSignUpProblem(
   signUp: SignUp,
 ): Promise<SignUpProblem | null> {
-  if (signUp.accountType === "PATIENT") return null;
+  if (signUp.accountType === "PATIENT") {
+    const { patientSignUp } = await getPlatformSettings();
+    return patientSignUp ? null : "SIGN_UP_CLOSED";
+  }
   if (signUp.accountType === "CLINIC") return findClinicProblem(signUp);
   const { licenseNumber, licenseFile, specialtyId } = signUp;
   const [specialty, taken] = await Promise.all([

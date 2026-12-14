@@ -104,6 +104,8 @@ export async function listAuditLog({
     items: items.map(({ actorUserId, patientId, metadata, ...entry }) => ({
       ...entry,
       actorName: names.get(actorUserId ?? "") ?? null,
+      /** Someone was signed in, also when that account is gone by now. */
+      wasSignedIn: actorUserId !== null,
       mrn: mrns.get(patientId ?? "") ?? null,
       wasRefused:
         typeof metadata === "object" &&

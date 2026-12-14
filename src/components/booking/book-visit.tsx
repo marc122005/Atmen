@@ -209,7 +209,15 @@ export function BookVisit({
             <p className="text-muted-foreground">{t("summaryEmpty")}</p>
           )}
           {book.isError && (
-            <AuthAlert>{t(isTaken(book.error) ? "taken" : "failed")}</AuthAlert>
+            <AuthAlert>
+              {t(
+                isTaken(book.error)
+                  ? "taken"
+                  : book.error.message === "BOOKINGS_PAUSED"
+                    ? "paused"
+                    : "failed",
+              )}
+            </AuthAlert>
           )}
           {people.isError && (
             <div className="flex flex-col items-start gap-3">

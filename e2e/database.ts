@@ -163,6 +163,10 @@ export async function deleteAccounts(emails: string[]) {
       ],
     },
   });
+  await db.systemSetting.updateMany({
+    where: { updatedById: ids },
+    data: { updatedById: null },
+  });
   await db.notification.deleteMany({ where: { userId: ids } });
   await db.emergencyContact.deleteMany(ofPatients);
   await db.emergencyProfile.deleteMany(ofPatients);

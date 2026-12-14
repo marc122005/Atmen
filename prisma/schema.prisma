@@ -1542,6 +1542,7 @@ enum AuditAction {
   SESSIONS_REVOKED
   ADMIN_CREATED
   BREAK_GLASS_REVIEWED
+  SETTINGS_CHANGED
 
   @@map("audit_action")
 }
