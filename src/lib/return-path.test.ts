@@ -24,11 +24,17 @@ describe("the page to go back to after signing in", () => {
     expect(takeReturnPath()).toBe("/patient/book?doctor=019e0000-00ab");
   });
 
+  it("can be an invitation to a clinic", () => {
+    setReturnPath("/invitation/abc_-123");
+    expect(takeReturnPath()).toBe("/invitation/abc_-123");
+  });
+
   it("can't be anything else", () => {
     for (const path of [
       "https://evil.test",
       "//evil.test/e/a",
       "/e/a/../b",
+      "/invitation/a/../b",
       "/patient/book?doctor=a&x=//evil.test",
     ]) {
       setReturnPath(path);

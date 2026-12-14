@@ -280,6 +280,7 @@ it("links clinic tables by the clinic's id, so relations can't leave it", async 
   // Linked by a branch and by an invoice, which are linked by the clinic's id themselves.
   expect(links.map(({ link }) => link)).toEqual([
     "appointments -> rooms",
+    "clinic_members -> rooms",
     "refunds -> payments",
   ]);
 });

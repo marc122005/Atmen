@@ -111,6 +111,18 @@ export async function findSlot(
   );
 }
 
+/** How many visits fit in a doctor's day in one clinic, with the ones that are booked already. */
+export async function countDaySlots(
+  doctorId: string,
+  clinicId: string,
+  date: string,
+) {
+  const schedule = await loadSchedule(doctorId, date, date);
+  return getSlotsOfDay({ ...schedule, visits: [] }, date).filter(
+    (slot) => slot.clinicId === clinicId,
+  ).length;
+}
+
 async function loadSchedule(doctorId: string, first: string, last: string) {
   const doctor = await db.doctor.findFirst({
     where: {

@@ -109,7 +109,10 @@ export async function deleteAccounts(emails: string[]) {
   });
   await db.availabilityRule.deleteMany(hours);
   await db.availabilityException.deleteMany(hours);
-  await db.clinicMember.deleteMany({ where: { clinic } });
+  await db.clinicInvitation.deleteMany({ where: { clinic } });
+  await db.clinicMember.deleteMany({
+    where: { OR: [{ clinic }, { userId: ids }] },
+  });
   await db.room.deleteMany({ where: { clinic } });
   await db.clinicService.deleteMany({ where: { clinic } });
   await db.clinicBranch.deleteMany({ where: { clinic } });

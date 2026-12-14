@@ -186,3 +186,33 @@ export async function makeDoctor(page: Page) {
   await page.waitForURL("/doctor");
   return { email, key, userId: id, doctorId: doctor!.id };
 }
+
+/** The owner of an approved clinic with two branches, signed in. */
+export async function makeOwner(page: Page) {
+  const { email, user } = await createPatient(page);
+  await signIn(page, email);
+  await page.waitForURL("/patient");
+  await db.user.update({
+    where: { email },
+    data: { role: "CLINIC_OWNER", twoFactorEnabled: true },
+  });
+  const { id: areaId } = await db.area.findFirstOrThrow();
+  return db.clinic.create({
+    data: {
+      ownerUserId: user.id,
+      nameAr: "عيادة القلب",
+      nameEn: "Heart Clinic",
+      licenseNumber: `E2E-${digits(10)}`,
+      verificationStatus: "APPROVED",
+      members: {
+        create: { userId: user.id, memberRole: "OWNER", status: "ACTIVE" },
+      },
+      branches: {
+        create: [
+          { name: "First branch", areaId, addressLine: "1 St", isMain: true },
+          { name: "Second branch", areaId, addressLine: "2 St" },
+        ],
+      },
+    },
+  });
+}

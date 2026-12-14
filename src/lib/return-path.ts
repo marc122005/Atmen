@@ -1,6 +1,7 @@
 const STORAGE_KEY = "atmen-return-path";
-/** An emergency card or booking a doctor, so nothing can send people to another page or site. */
-const ALLOWED = /^(\/e\/[\w-]+|\/patient\/book\?doctor=[\da-f-]+)$/;
+/** An emergency card, an invitation or booking a doctor, so nothing can send people to another page or site. */
+const ALLOWED =
+  /^(\/(?:e|invitation)\/[\w-]+|\/patient\/book\?doctor=[\da-f-]+)$/;
 
 /**
  * Where to go after signing in, when someone had to sign in first. Kept in this tab and not in the

@@ -30,7 +30,7 @@ const licenseFields = {
   licenseFile: ticketSchema,
 };
 
-const accountFields = {
+export const accountFields = {
   name: nameSchema,
   email: emailSchema,
   password: newPasswordSchema,

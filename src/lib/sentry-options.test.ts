@@ -98,6 +98,14 @@ describe("scrubEvent (PRIV-04)", () => {
     expect(request?.url).toBe("https://atmen.test/e/[token]");
   });
 
+  it("hides the code of an invitation", () => {
+    const { request } = scrubEvent({
+      ...event(),
+      request: { url: "https://atmen.test/invitation/abc_-123" },
+    });
+    expect(request?.url).toBe("https://atmen.test/invitation/[token]");
+  });
+
   it("shows the error code in place of the message", () => {
     const originalException = Object.assign(new Error(PRIVATE), {
       code: "P2002",
