@@ -42,7 +42,7 @@ export async function closeUser(
 ) {
   await tx.user.update({
     where: { id: userId },
-    data: { status: "SUSPENDED" },
+    data: { status: "CLOSED" },
     select: { id: true },
   });
   await tx.patient.update({

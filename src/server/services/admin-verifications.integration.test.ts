@@ -200,13 +200,16 @@ describe("a decision", () => {
     expect(getStartPath(await getUser(userId))).toBe("/doctor");
   });
 
-  it("never opens a suspended account", async () => {
-    const { userId, requestId } = await createDoctor();
-    await db.user.update({
-      where: { id: userId },
-      data: { status: "SUSPENDED" },
-    });
-    await reviewVerification(actor, { requestId, decision: "APPROVED" });
-    expect((await getUser(userId)).status).toBe("SUSPENDED");
-  });
+  it.each(["SUSPENDED", "CLOSED"] as const)(
+    "never opens a %s account",
+    async (status) => {
+      const { userId, requestId } = await createDoctor();
+      await db.user.update({
+        where: { id: userId },
+        data: { status },
+      });
+      await reviewVerification(actor, { requestId, decision: "APPROVED" });
+      expect((await getUser(userId)).status).toBe(status);
+    },
+  );
 });

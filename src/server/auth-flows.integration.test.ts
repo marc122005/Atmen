@@ -343,6 +343,8 @@ describe("sign-in", () => {
       data: { emailVerified: true, status: "SUSPENDED" },
     });
     failures.push(await signIn());
+    await db.user.updateMany({ data: { status: "CLOSED" } });
+    failures.push(await signIn());
 
     for (const failure of failures) {
       expect(failure.status).toBe(401);

@@ -9,6 +9,7 @@ import { twoFactor } from "better-auth/plugins";
 import { after } from "next/server";
 import { z } from "zod";
 
+import { isBlocked } from "~/lib/account-status";
 import { env } from "~/env";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES } from "~/i18n/config";
 import { SESSION_IDLE_SECONDS } from "~/lib/constants";
@@ -194,7 +195,7 @@ export const auth = betterAuth({
             select: { role: true, status: true },
           });
           // No session, so signing in fails like with a wrong password.
-          if (!user || user.status === "SUSPENDED") return false;
+          if (!user || isBlocked(user.status)) return false;
           return { data: { expiresAt: getSessionExpiry(user.role) } };
         },
       },

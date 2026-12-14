@@ -113,16 +113,19 @@ describe("publicProcedure and protectedProcedure", () => {
     expect(await caller.protected()).toBe(userId);
   });
 
-  it("refuses a suspended account that still has a session", async () => {
-    const { browser, userId } = await signUp({});
-    await db.user.update({
-      where: { id: userId },
-      data: { status: "SUSPENDED" },
-    });
-    await expect((await callAs(browser)).protected()).rejects.toMatchObject({
-      code: "UNAUTHORIZED",
-    });
-  });
+  it.each(["SUSPENDED", "CLOSED"] as const)(
+    "refuses a %s account that still has a session",
+    async (status) => {
+      const { browser, userId } = await signUp({});
+      await db.user.update({
+        where: { id: userId },
+        data: { status },
+      });
+      await expect((await callAs(browser)).protected()).rejects.toMatchObject({
+        code: "UNAUTHORIZED",
+      });
+    },
+  );
 });
 
 describe("roleProcedure", () => {

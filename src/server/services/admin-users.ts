@@ -2,6 +2,7 @@ import "server-only";
 
 import { TRPCError } from "@trpc/server";
 
+import { BLOCKED_STATUSES, isBlocked } from "~/lib/account-status";
 import { ROUTES } from "~/lib/routes";
 import { phoneSchema } from "~/schemas/patient";
 import type { NewAdmin, RoleChange, UsersInput } from "~/schemas/admin-user";
@@ -170,7 +171,7 @@ function assertOther(actor: Actor, accountId: string) {
 export async function suspendAccount(actor: Actor, accountId: string) {
   assertOther(actor, accountId);
   const { status } = await findAccount(accountId);
-  if (status !== "SUSPENDED") await suspendUser(accountId, actor);
+  if (!isBlocked(status)) await suspendUser(accountId, actor);
 }
 
 /**
@@ -182,7 +183,7 @@ export async function reactivateAccount(actor: Actor, accountId: string) {
   const found = await findAccount(accountId);
   await db.$transaction(async (tx) => {
     const { count } = await tx.user.updateMany({
-      where: { id: accountId, status: "SUSPENDED" },
+      where: { id: accountId, status: { in: [...BLOCKED_STATUSES] } },
       data: { status: getStatus(found.role, found) },
     });
     if (!count) return;
@@ -214,8 +215,8 @@ export async function changeRole(
     accountId,
     newRole,
     actor,
-    // Suspended stays suspended.
-    found.status === "SUSPENDED" ? undefined : getStatus(newRole, found),
+    // Suspended stays suspended, and closed stays closed.
+    isBlocked(found.status) ? undefined : getStatus(newRole, found),
   );
 }
 

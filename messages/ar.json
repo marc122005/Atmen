@@ -2548,7 +2548,8 @@
       "PENDING": "مستني",
       "APPROVED": "شغّال",
       "REJECTED": "مش مقبول",
-      "SUSPENDED": "موقوف"
+      "SUSPENDED": "موقوف",
+      "CLOSED": "مقفول"
     },
     "never": "ولا مرة",
     "noMatch": "مفيش حساب بالمواصفات دي.",
