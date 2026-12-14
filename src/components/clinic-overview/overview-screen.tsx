@@ -1,13 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { cn } from "cn";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AuthAlert } from "~/components/auth/auth-alert";
+import { BarChart } from "~/components/charts/bar-chart";
+import { Tile } from "~/components/charts/tile";
 import { BookSheet } from "~/components/clinic-calendar/book-sheet";
 import {
   type CalendarDoctor,
@@ -18,16 +19,18 @@ import {
   getWaitMinutes,
   WaitingRoom,
 } from "~/components/clinic-overview/waiting-room";
-import { WeekChart } from "~/components/clinic-overview/week-chart";
 import {
   CardPlaceholder,
   SettingsCard,
 } from "~/components/settings/settings-card";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { Card } from "~/components/ui/card";
-import { Skeleton } from "~/components/ui/skeleton";
-import { formatDay, formatMoney, formatTime } from "~/lib/format";
+import {
+  formatDay,
+  formatDayAndMonth,
+  formatMoney,
+  formatTime,
+} from "~/lib/format";
 import { PORTALS } from "~/lib/portals";
 import { fromCairoLocal, toCairo } from "~/lib/time";
 import { type RouterOutputs, useTRPC } from "~/trpc/react";
@@ -177,7 +180,18 @@ export function OverviewScreen({
         <div className="flex min-w-0 flex-col gap-5">
           <SettingsCard title={t("week")}>
             {week ? (
-              <WeekChart days={week} today={today} />
+              <BarChart
+                bars={week.map(({ date, count }) => ({
+                  id: date,
+                  name: formatDayAndMonth(
+                    fromCairoLocal(date, "12:00"),
+                    locale,
+                  )[0]!,
+                  value: count,
+                  text: String(count),
+                  isCurrent: date === today,
+                }))}
+              />
             ) : (
               <CardPlaceholder
                 rows={3}
@@ -226,44 +240,6 @@ export function OverviewScreen({
         />
       )}
     </div>
-  );
-}
-
-/** `value` is undefined while loading, and null when that failed. */
-function Tile({
-  name,
-  value,
-  detail,
-  isUrgent = false,
-}: {
-  name: string;
-  value: number | string | null | undefined;
-  detail: string | null;
-  isUrgent?: boolean;
-}) {
-  return (
-    <Card className="gap-1 px-5 py-4.5">
-      <dt className="text-[0.8125rem] text-muted-foreground">{name}</dt>
-      {value === undefined ? (
-        <dd>
-          <Skeleton className="h-14" />
-        </dd>
-      ) : (
-        <>
-          <dd
-            className={cn(
-              "text-3xl font-bold tracking-tight break-words text-primary",
-              isUrgent && "text-terracotta",
-            )}
-          >
-            {value ?? "—"}
-          </dd>
-          <dd className="min-h-5 text-[0.8125rem] text-muted-foreground">
-            {value !== null && detail}
-          </dd>
-        </>
-      )}
-    </Card>
   );
 }
 

@@ -13,6 +13,7 @@ vi.mock("~/server/services/clinic-settings", () => ({}));
 vi.mock("~/server/services/clinic-members", () => ({}));
 vi.mock("~/server/services/clinic-links", () => ({}));
 vi.mock("~/server/services/clinic-calendar", () => ({}));
+vi.mock("~/server/services/clinic-finance", () => ({}));
 vi.mock("~/server/services/clinic-invoices", () => ({}));
 vi.mock("~/server/services/clinic-overview", () => ({}));
 vi.mock("~/server/services/clinic-patients", () => ({}));

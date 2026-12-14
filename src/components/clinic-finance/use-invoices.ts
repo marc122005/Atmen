@@ -7,15 +7,17 @@ import { type RouterOutputs, useTRPC } from "~/trpc/react";
 export type InvoiceRow =
   RouterOutputs["clinicInvoice"]["list"]["items"][number];
 
-/** Loads the invoices again, and the income of today. */
+/** Loads the invoices again, and everything that counts their money. */
 export function useRefreshInvoices() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   return async () => {
     await Promise.all(
-      [trpc.clinicInvoice.pathKey(), trpc.clinicOverview.pathKey()].map(
-        (queryKey) => queryClient.invalidateQueries({ queryKey }),
-      ),
+      [
+        trpc.clinicInvoice.pathKey(),
+        trpc.clinicFinance.pathKey(),
+        trpc.clinicOverview.pathKey(),
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
   };
 }

@@ -34,6 +34,7 @@ const PERMISSIONS = {
   CLINIC_OWNER: [
     "clinic:manage",
     "members:manage",
+    "finances:manage",
     "clinic-patients:manage",
     "clinic-bookings:manage",
     "patients:check-in",

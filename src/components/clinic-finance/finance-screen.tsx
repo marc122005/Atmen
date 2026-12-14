@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { AuthAlert } from "~/components/auth/auth-alert";
+import { FinanceReport } from "~/components/clinic-finance/finance-report";
 import { InvoiceSheet } from "~/components/clinic-finance/invoice-sheet";
 import { NewInvoiceSheet } from "~/components/clinic-finance/new-invoice-sheet";
 import {
@@ -28,8 +29,14 @@ import { formatDate, formatMoney } from "~/lib/format";
 import { INVOICE_FILTERS, type InvoiceFilter } from "~/schemas/clinic-invoice";
 import { useTRPC } from "~/trpc/react";
 
-/** The invoices of one branch. */
-export function FinanceScreen({ branchId }: { branchId: string }) {
+/** The invoices of one branch. The owner also sees what it earns and spends. */
+export function FinanceScreen({
+  branchId,
+  hasReport,
+}: {
+  branchId: string;
+  hasReport: boolean;
+}) {
   const t = useTranslations("clinicFinance");
   const tPages = useTranslations("portals.clinic");
   const trpc = useTRPC();
@@ -59,12 +66,7 @@ export function FinanceScreen({ branchId }: { branchId: string }) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <p className="text-xs font-bold tracking-wide text-primary uppercase">
-            {tPages("finance")}
-          </p>
-          <h1 className="text-4xl tracking-tight">{t("title")}</h1>
-        </div>
+        <h1 className="text-4xl tracking-tight">{tPages("finance")}</h1>
         <Button
           size="lg"
           onClick={() => {
@@ -76,6 +78,7 @@ export function FinanceScreen({ branchId }: { branchId: string }) {
           {t("new")}
         </Button>
       </div>
+      {hasReport && <FinanceReport branchId={branchId} />}
       {/* On phones the header has no room for it. */}
       <PortalSearch portal="clinic" className="sm:hidden" />
       {message && <AuthAlert tone="success">{message}</AuthAlert>}
