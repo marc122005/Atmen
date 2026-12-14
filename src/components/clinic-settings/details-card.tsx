@@ -89,7 +89,7 @@ function DetailsForm({ clinic }: { clinic: ClinicSettings }) {
           <p className="text-lg font-bold break-words">
             <bdi>{name}</bdi>
           </p>
-          <Badge>
+          <Badge className="max-w-full whitespace-normal">
             <BadgeCheck aria-hidden />
             {t("license", { number: clinic.licenseNumber })}
           </Badge>
