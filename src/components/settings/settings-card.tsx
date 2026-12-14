@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 
@@ -11,15 +12,21 @@ import { Switch } from "~/components/ui/switch";
 export function SettingsCard({
   title,
   badge,
+  className,
   children,
 }: {
   title: string;
   badge?: React.ReactNode;
+  className?: string;
   children: React.ReactNode;
 }) {
   const id = useId();
   return (
-    <Card role="region" aria-labelledby={id} className="gap-5 px-5.5">
+    <Card
+      role="region"
+      aria-labelledby={id}
+      className={cn("gap-5 px-5.5", className)}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className="text-lg">
           {title}

@@ -650,6 +650,8 @@ model ClinicPatient {
   chronicConditionsNote String?    @map("chronic_conditions_note")
   /// Stays PENDING for someone without an Atmen file: the other values need `patientId` (CHECK in SQL).
   linkStatus            LinkStatus @default(PENDING) @map("link_status")
+  /// Set for everyone the clinic asked about, also when nobody has an account with that phone.
+  linkRequestedAt       DateTime?  @map("link_requested_at") @db.Timestamptz(3)
   createdById           String     @map("created_by_id") @db.Uuid
   createdAt             DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)

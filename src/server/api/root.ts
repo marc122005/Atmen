@@ -5,6 +5,10 @@ import { visitRouter } from "~/server/api/routers/visit";
 import { bookingRouter } from "~/server/api/routers/booking";
 import { breakGlassRouter } from "~/server/api/routers/break-glass";
 import { clinicRouter } from "~/server/api/routers/clinic";
+import {
+  clinicLinkRouter,
+  clinicPatientRouter,
+} from "~/server/api/routers/clinic-patient";
 import { clinicTeamRouter } from "~/server/api/routers/clinic-team";
 import { consentRouter } from "~/server/api/routers/consent";
 import { directoryRouter } from "~/server/api/routers/directory";
@@ -26,6 +30,8 @@ export const appRouter = createTRPCRouter({
   visit: visitRouter,
   breakGlass: breakGlassRouter,
   clinic: clinicRouter,
+  clinicLink: clinicLinkRouter,
+  clinicPatient: clinicPatientRouter,
   clinicTeam: clinicTeamRouter,
   consent: consentRouter,
   directory: directoryRouter,

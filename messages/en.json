@@ -442,7 +442,8 @@
     "switcher": {
       "label": "Clinic and branch",
       "failed": "That didn't work. Try again."
-    }
+    },
+    "clinicPatientsSearch": "Search by name or phone…"
   },
   "fileUpload": {
     "hint": "{types}, up to {size} MB",
@@ -889,6 +890,17 @@
       "familyAllowed": "<who>You</who> let {grantee} see your {what}",
       "familyCard": "<who>You</who> let {grantee} see your emergency card",
       "familyLeft": "<who>{actor}</who> left your family link, so their access ended"
+    },
+    "clinicLink": {
+      "region": "Request from {name}",
+      "title": "{name} wants to link to your account",
+      "body": "You were registered there as a patient. If you accept, you see your visits there in your account. It does not let the clinic see your file.",
+      "accept": "Accept",
+      "decline": "Decline",
+      "accepted": "{name} is linked to your account.",
+      "declined": "You declined the request from {name}.",
+      "failed": "Your answer wasn't saved. Try again.",
+      "loadFailed": "Requests from clinics could not be loaded."
     }
   },
   "emergencyCard": {
@@ -1044,6 +1056,10 @@
         "title": "Your access to a file ended",
         "body": "The time a patient gave you is over. Open My patients if you need to ask again."
       }
+    },
+    "clinicLink": {
+      "title": "A clinic wants to link to your account",
+      "body": "{clinic} registered you as a patient. Open Access & privacy to answer."
     }
   },
   "breakGlass": {
@@ -2025,6 +2041,62 @@
     "notFound": {
       "title": "This invitation doesn't work",
       "body": "It was used, cancelled, or is too old. Ask the clinic for a new one."
+    }
+  },
+  "clinicPatients": {
+    "title": "{count, plural, =0 {No patients registered yet} one {# patient is registered at your clinic} other {# patients are registered at your clinic}}",
+    "empty": "Register the first patient with the form.",
+    "noMatch": "No patient matches this. Try the whole phone number.",
+    "more": "Show more patients",
+    "columns": {
+      "name": "Name",
+      "age": "Age",
+      "phone": "Mobile",
+      "lastVisit": "Last visit",
+      "link": "Atmen account"
+    },
+    "link": {
+      "LINKED": "Linked",
+      "ASKED": "Request sent",
+      "NOT_LINKED": "Not linked"
+    },
+    "form": {
+      "name": "Full name",
+      "nameError": "Enter a name, up to 100 letters.",
+      "phone": "Mobile number",
+      "phoneError": "Enter an Egyptian mobile number.",
+      "dateOfBirth": "Date of birth",
+      "dateOfBirthError": "Choose a date that isn't in the future.",
+      "sex": "Sex",
+      "sexError": "Choose one.",
+      "allergies": "Allergies",
+      "allergiesHint": "e.g. Penicillin",
+      "chronicConditions": "Chronic conditions",
+      "chronicConditionsHint": "e.g. Diabetes",
+      "tooLong": "Use up to 500 letters.",
+      "failed": "The details were not saved. Try again."
+    },
+    "register": {
+      "title": "Register a new patient",
+      "note": "If they have an Atmen account with this number and date of birth, they get a request to link it. The clinic never sees their medical file without their approval.",
+      "submit": "Register and send request",
+      "done": "{name} is registered."
+    },
+    "edit": {
+      "title": "Patient",
+      "body": "What your clinic wrote down. It is not their Atmen file.",
+      "submit": "Save",
+      "done": "The details of {name} are saved."
+    },
+    "linking": {
+      "title": "Atmen account",
+      "LINKED": "Linked. They see their visits here in their own account.",
+      "NOT_LINKED": "You can ask them to link their account, if they have one.",
+      "ASKED": "The request was sent. Someone with an account can answer it. You can ask again on {date}.",
+      "ask": "Link to Atmen",
+      "done": "The request for {name} was sent.",
+      "tooMany": "Too many requests for this number. Try again in {minutes} minutes.",
+      "failed": "The request was not sent. Save a phone number and a date of birth first, then try again."
     }
   }
 }

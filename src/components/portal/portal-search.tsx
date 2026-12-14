@@ -29,7 +29,7 @@ export const usePortalSearch = () => useContext(SearchContext);
 
 /** What the search looks through on this page. Null where it doesn't work yet. */
 function getSearched(pathname: string) {
-  const { patient, doctor } = PORTALS;
+  const { patient, doctor, clinic } = PORTALS;
   if (
     pathname === patient.medicalHistory ||
     // The file of someone in the family.
@@ -37,6 +37,7 @@ function getSearched(pathname: string) {
   )
     return "timelineSearch";
   if (pathname === doctor.patients) return "patientsSearch";
+  if (pathname === clinic.patients) return "clinicPatientsSearch";
   if (pathname.startsWith(`${doctor.patientRecord}/`)) return "recordSearch";
   return null;
 }
