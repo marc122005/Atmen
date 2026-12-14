@@ -16,6 +16,7 @@ vi.mock("~/server/services/clinic-calendar", () => ({}));
 vi.mock("~/server/services/clinic-finance", () => ({}));
 vi.mock("~/server/services/clinic-invoices", () => ({}));
 vi.mock("~/server/services/clinic-overview", () => ({}));
+vi.mock("~/server/services/clinic-tasks", () => ({}));
 vi.mock("~/server/services/clinic-patients", () => ({}));
 vi.mock("~/server/services/clinic-invitations", () => ({}));
 vi.mock("~/server/services/visits", () => ({}));

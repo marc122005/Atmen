@@ -39,12 +39,14 @@ const PERMISSIONS = {
     "clinic-bookings:manage",
     "patients:check-in",
     "invoices:manage",
+    "tasks:manage",
   ],
   CLINIC_STAFF: [
     "clinic-patients:manage",
     "clinic-bookings:manage",
     "patients:check-in",
     "invoices:manage",
+    "tasks:manage",
   ],
   ADMIN: ["licenses:review"],
 } as const satisfies Record<UserRole, readonly string[]>;

@@ -13,6 +13,7 @@ import {
 import { clinicFinanceRouter } from "~/server/api/routers/clinic-finance";
 import { clinicInvoiceRouter } from "~/server/api/routers/clinic-invoice";
 import { clinicOverviewRouter } from "~/server/api/routers/clinic-overview";
+import { clinicTaskRouter } from "~/server/api/routers/clinic-task";
 import { clinicTeamRouter } from "~/server/api/routers/clinic-team";
 import { consentRouter } from "~/server/api/routers/consent";
 import { directoryRouter } from "~/server/api/routers/directory";
@@ -40,6 +41,7 @@ export const appRouter = createTRPCRouter({
   clinicInvoice: clinicInvoiceRouter,
   clinicOverview: clinicOverviewRouter,
   clinicPatient: clinicPatientRouter,
+  clinicTask: clinicTaskRouter,
   clinicTeam: clinicTeamRouter,
   consent: consentRouter,
   directory: directoryRouter,

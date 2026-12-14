@@ -39,6 +39,7 @@ function getSearched(pathname: string) {
   if (pathname === doctor.patients) return "patientsSearch";
   if (pathname === clinic.calendar) return "calendarSearch";
   if (pathname === clinic.finance) return "invoicesSearch";
+  if (pathname === clinic.tasks) return "tasksSearch";
   if (pathname === clinic.patients) return "clinicPatientsSearch";
   if (pathname.startsWith(`${doctor.patientRecord}/`)) return "recordSearch";
   return null;
