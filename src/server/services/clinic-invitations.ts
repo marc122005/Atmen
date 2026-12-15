@@ -5,11 +5,11 @@ import { createHash, randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 
 import { env } from "~/env";
-import { INVITATION_DAYS } from "~/lib/constants";
+import { INVITATION_DAYS, MAX_PAGE_SIZE } from "~/lib/constants";
 import { ROUTES } from "~/lib/routes";
 import { daysAfter } from "~/lib/time";
 import { localeSchema } from "~/schemas/locale";
-import type { StaffAccount } from "~/schemas/clinic-member";
+import type { InvitationKey, StaffAccount } from "~/schemas/clinic-member";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { type Actor, type Transaction, writeAudit } from "~/server/lib/audit";
@@ -17,11 +17,17 @@ import { sendEmail } from "~/server/lib/email";
 import { ROLE_IN_CLINIC } from "~/server/lib/permissions";
 import { forgetSlots } from "~/server/services/availability";
 import { forgetDirectory } from "~/server/services/doctor-directory";
+import { notify } from "~/server/services/notifications";
 import { Prisma } from "../../../generated/prisma/client";
 
-/** Joining a clinic with the link from an invitation. Sending one is in clinic-members.ts. */
+/**
+ * Answering an invitation to a clinic, with the link in the email or, for a doctor, from their own account.
+ * Nobody is in a clinic before they said yes. Sending an invitation is in clinic-members.ts.
+ */
 
 const TOKEN_BYTES = 32;
+
+type Names = { nameAr: string; nameEn: string };
 
 const notFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
@@ -59,12 +65,38 @@ export async function sendInvitation(
   });
 }
 
-const isOpen = (token: string) => ({
-  tokenHash: hashToken(token),
-  acceptedAt: null,
-  expiresAt: { gt: new Date() },
-  clinic: { verificationStatus: "APPROVED" as const },
-});
+/** Still waits for an answer, and can get one. */
+const isOpen = () =>
+  ({
+    status: "PENDING",
+    expiresAt: { gt: new Date() },
+    clinic: { verificationStatus: "APPROVED" },
+  }) satisfies Prisma.ClinicInvitationWhereInput;
+
+/** The one that someone holds the link of, or chose in their account. */
+const isThis = (key: InvitationKey) =>
+  "token" in key
+    ? { tokenHash: hashToken(key.token) }
+    : { id: key.invitationId };
+
+/** Also in the app of a doctor who has an account. Staff have nowhere to answer but the link. */
+export async function notifyInvited(
+  tx: Transaction,
+  { email, clinic }: { email: string; clinic: Names },
+) {
+  const doctor = await tx.user.findFirst({
+    where: { email, role: "DOCTOR", status: { in: ["PENDING", "APPROVED"] } },
+    select: { id: true, locale: true },
+  });
+  if (doctor)
+    await notify(tx, {
+      userId: doctor.id,
+      event: "invitation.received",
+      values: {
+        clinic: doctor.locale === "ar" ? clinic.nameAr : clinic.nameEn,
+      },
+    });
+}
 
 const isSameEmail = (a: string, b: string) =>
   a.toLowerCase() === b.toLowerCase();
@@ -78,7 +110,7 @@ const findUser = (email: string) =>
 /** For the page the link opens. Null when the link is wrong, used or too old. */
 export async function findInvitation(token: string) {
   const invitation = await db.clinicInvitation.findFirst({
-    where: isOpen(token),
+    where: { ...isOpen(), ...isThis({ token }) },
     select: {
       email: true,
       memberRole: true,
@@ -104,16 +136,29 @@ export const getInvitationProblem = (
     : "OTHER_ROLE";
 };
 
-/** Uses the invitation up, so a link works once even when it is opened twice at the same moment. */
-async function useInvitation(tx: Transaction, token: string) {
+/** Uses the invitation up, so it gets one answer even when two come at the same moment. */
+async function useInvitation(
+  tx: Transaction,
+  key: InvitationKey,
+  accept: boolean,
+) {
   const invitation = await tx.clinicInvitation.findFirst({
-    where: isOpen(token),
-    select: { id: true, clinicId: true, email: true, memberRole: true },
+    where: { ...isOpen(), ...isThis(key) },
+    select: {
+      id: true,
+      clinicId: true,
+      email: true,
+      memberRole: true,
+      invitedById: true,
+    },
   });
   if (!invitation) throw notFound();
+  const now = new Date();
   const { count } = await tx.clinicInvitation.updateMany({
-    where: { id: invitation.id, acceptedAt: null },
-    data: { acceptedAt: new Date() },
+    where: { id: invitation.id, status: "PENDING" },
+    data: accept
+      ? { status: "ACCEPTED", acceptedAt: now }
+      : { status: "REJECTED", rejectedAt: now },
   });
   if (!count) throw notFound();
   return invitation;
@@ -160,19 +205,52 @@ async function addMember(
   );
 }
 
-/** For someone who already has the right kind of account, with the email that was invited. */
-export async function acceptInvitation(actor: Actor, token: string) {
+/** The clinics that wait for this doctor's answer. Found by email, so also from before they signed up. */
+export async function listOwnInvitations({ actorUserId }: Actor) {
+  if (!actorUserId) throw notFound();
+  const { email } = await db.user.findUniqueOrThrow({
+    where: { id: actorUserId },
+    select: { email: true },
+  });
+  return db.clinicInvitation.findMany({
+    where: { ...isOpen(), email, memberRole: "DOCTOR" },
+    orderBy: { id: "desc" },
+    take: MAX_PAGE_SIZE,
+    select: {
+      id: true,
+      expiresAt: true,
+      clinic: { select: { nameAr: true, nameEn: true } },
+    },
+  });
+}
+
+/**
+ * Yes or no, from someone who already has the right kind of account, with the email that was invited. Only
+ * yes makes them a member. Whoever sent the invitation is told.
+ */
+export async function answerInvitation(
+  actor: Actor,
+  key: InvitationKey,
+  accept: boolean,
+) {
   const { actorUserId } = actor;
   if (!actorUserId) throw notFound();
   await db.$transaction(async (tx) => {
     const user = await tx.user.findUniqueOrThrow({
       where: { id: actorUserId },
-      select: { email: true, role: true },
+      select: { email: true, role: true, name: true },
     });
-    const invitation = await useInvitation(tx, token);
+    const invitation = await useInvitation(tx, key, accept);
     if (getInvitationProblem(invitation, user)) throw notFound();
-    await addMember(tx, { ...actor, actorUserId }, invitation);
+    const who = invitation.memberRole === "DOCTOR" ? "doctor" : "staff";
+    await notify(tx, {
+      userId: invitation.invitedById,
+      event: `invitation.${who}${accept ? "Accepted" : "Rejected"}`,
+      values: { name: user.name },
+    });
+    if (accept) await addMember(tx, { ...actor, actorUserId }, invitation);
   });
+  if (!accept) return;
   const doctor = await db.doctor.findUnique({
     where: { userId: actorUserId },
     select: { id: true },
@@ -190,7 +268,7 @@ export async function createStaffAccount(
 ) {
   // Before the slow hash, so a wrong link costs nothing.
   const open = await db.clinicInvitation.findFirst({
-    where: { ...isOpen(token), memberRole: "STAFF" },
+    where: { ...isOpen(), ...isThis({ token }), memberRole: "STAFF" },
     select: { email: true },
   });
   if (!open) throw notFound();
@@ -199,7 +277,7 @@ export async function createStaffAccount(
   const hash = await context.password.hash(password);
 
   await db.$transaction(async (tx) => {
-    const invitation = await useInvitation(tx, token);
+    const invitation = await useInvitation(tx, { token }, true);
     const { id } = await tx.user
       .create({
         data: {

@@ -119,7 +119,7 @@
     },
     "clinicInvitation": {
       "subject": "You are invited to a clinic on Atmen",
-      "body": "A clinic on Atmen invited you to join its team. Open this link to see which one, and to accept. It works for 7 days.",
+      "body": "A clinic on Atmen invited you to join its team. Open this link to see which one, and to accept or decline. It works for 7 days.",
       "action": "See the invitation",
       "ignore": "If you don't know about this, ignore this email."
     },
@@ -1168,6 +1168,28 @@
         "title": "A visit was cancelled",
         "body": "A patient cancelled the visit on {when}. That time is free again."
       }
+    },
+    "invitation": {
+      "received": {
+        "title": "A clinic invites you to work there",
+        "body": "{clinic} wants you on its team. Open your home page to accept or decline."
+      },
+      "doctorAccepted": {
+        "title": "A doctor joined your clinic",
+        "body": "Dr. {name} accepted your invitation, and is on your team now."
+      },
+      "doctorRejected": {
+        "title": "A doctor declined your invitation",
+        "body": "Dr. {name} declined to join your clinic. Nothing changed on your team."
+      },
+      "staffAccepted": {
+        "title": "Someone joined your clinic",
+        "body": "{name} accepted your invitation, and is on your team now."
+      },
+      "staffRejected": {
+        "title": "An invitation was declined",
+        "body": "{name} declined to join your clinic. Nothing changed on your team."
+      }
     }
   },
   "breakGlass": {
@@ -2125,7 +2147,7 @@
     },
     "invite": {
       "title": "Invite to the clinic",
-      "body": "They get an email with a link that works for {days, plural, one {# day} other {# days}}.",
+      "body": "They get an email with a link that works for {days, plural, one {# day} other {# days}}. A doctor with an account also sees it in Atmen. They only join once they accept.",
       "email": "Email",
       "emailError": "Enter an email like name@example.com.",
       "as": "Joins as",
@@ -2136,10 +2158,16 @@
       "tooMany": "Too many invitations to this email. Try again in {minutes} minutes."
     },
     "invitations": {
-      "title": "Waiting for an answer",
+      "title": "Invitations",
       "until": "until {date}",
       "cancel": "Cancel",
-      "cancelOne": "Cancel the invitation to {email}"
+      "cancelOne": "Cancel the invitation to {email}",
+      "answered": "answered {date}",
+      "status": {
+        "PENDING": "Pending",
+        "ACCEPTED": "Accepted",
+        "REJECTED": "Rejected"
+      }
     }
   },
   "clinicInvitation": {
@@ -2147,7 +2175,7 @@
     "asDoctor": "You are invited to work there as a doctor. Your patients and their files stay with you, and the clinic doesn't see the files.",
     "asStaff": "You are invited to work there as staff.",
     "accept": "Accept and join",
-    "signIn": "Sign in to accept",
+    "signIn": "Sign in to answer",
     "doctorSignUp": "Create a doctor account first, with the email that got the invitation. Then open this link again.",
     "signUp": "Create an account",
     "createAccount": "Create my account and join",
@@ -2157,7 +2185,19 @@
     "notFound": {
       "title": "This invitation doesn't work",
       "body": "It was used, cancelled, or is too old. Ask the clinic for a new one."
-    }
+    },
+    "decline": "Decline",
+    "declined": {
+      "title": "You declined the invitation",
+      "body": "We let the clinic know. You did not join it."
+    },
+    "region": "Invitation from {name}",
+    "until": "You can answer until {date}.",
+    "accepted": "You work at {name} now.",
+    "declinedOne": "You declined the invitation from {name}.",
+    "answerFailed": "Your answer wasn't saved. Try again.",
+    "loadFailed": "Invitations from clinics could not be loaded.",
+    "continue": "Continue"
   },
   "clinicPatients": {
     "title": "{count, plural, =0 {No patients registered yet} one {# patient is registered at your clinic} other {# patients are registered at your clinic}}",

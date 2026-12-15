@@ -469,6 +469,14 @@ enum MemberStatus {
   @@map("member_status")
 }
 
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+
+  @@map("invitation_status")
+}
+
 enum LinkStatus {
   PENDING
   ACTIVE
@@ -625,8 +633,11 @@ model ClinicInvitation {
   memberRole  ClinicMemberRole @map("member_role")
   /// Only the hash: the token itself exists nowhere but in the email.
   tokenHash   String           @unique @map("token_hash")
+  status      InvitationStatus @default(PENDING)
+  /// Nobody can answer after this. The status stays PENDING then.
   expiresAt   DateTime         @map("expires_at") @db.Timestamptz(3)
   acceptedAt  DateTime?        @map("accepted_at") @db.Timestamptz(3)
+  rejectedAt  DateTime?        @map("rejected_at") @db.Timestamptz(3)
   invitedById String           @map("invited_by_id") @db.Uuid
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)

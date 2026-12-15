@@ -9,9 +9,10 @@ import { createClinicDb } from "~/server/lib/clinic-db";
 import { sendEmail } from "~/server/lib/email";
 import { clearAttempts, MAX_ATTEMPTS } from "~/server/lib/ratelimit";
 import {
-  acceptInvitation,
+  answerInvitation,
   createStaffAccount,
   findInvitation,
+  listOwnInvitations,
 } from "~/server/services/clinic-invitations";
 import {
   assignRoom,
@@ -20,6 +21,7 @@ import {
   inviteMember,
   removeMember,
 } from "~/server/services/clinic-members";
+import { listNotifications } from "~/server/services/notifications";
 import { createTestClinic } from "~/server/test/clinics";
 import { setupTestDatabase } from "~/server/test/database";
 import { createTestDoctor, createTestPatient } from "~/server/test/people";
@@ -64,7 +66,7 @@ async function invite(
 
 async function joinAsDoctor(clinic: Clinic) {
   const token = await invite(clinic, "dr-one@example.test", "DOCTOR");
-  await acceptInvitation(doctor.actor, token);
+  await answerInvitation(doctor.actor, { token }, true);
   return db.clinicMember.findFirstOrThrow({
     where: { clinicId: clinic.clinicId, userId: doctor.userId },
   });
@@ -81,19 +83,21 @@ describe("inviting a doctor", () => {
     const saved = await db.clinicInvitation.findFirstOrThrow();
     expect(JSON.stringify(saved)).not.toContain(token);
 
-    await acceptInvitation(doctor.actor, token);
+    await answerInvitation(doctor.actor, { token }, true);
     const team = await getTeam(contextOf(a));
     expect(team.doctors).toMatchObject([{ name: "dr-one", isVerified: true }]);
-    expect(team.invitations).toEqual([]);
+    expect(team.invitations).toMatchObject([
+      { email: "dr-one@example.test", status: "ACCEPTED" },
+    ]);
     expect((await getTeam(contextOf(b))).doctors).toEqual([]);
     expect(await db.auditLog.count({ where: { action: "ROLE_CHANGED" } })).toBe(
       1,
     );
 
     expect(await findInvitation(token)).toBeNull();
-    await expect(acceptInvitation(doctor.actor, token)).rejects.toMatchObject(
-      NOT_FOUND,
-    );
+    await expect(
+      answerInvitation(doctor.actor, { token }, true),
+    ).rejects.toMatchObject(NOT_FOUND);
     await expect(
       inviteMember(contextOf(a), {
         email: "dr-one@example.test",
@@ -105,16 +109,16 @@ describe("inviting a doctor", () => {
   it("only works for the invited person, with the right kind of account", async () => {
     const other = await createTestDoctor("dr-two");
     const token = await invite(a, "dr-one@example.test", "DOCTOR");
-    await expect(acceptInvitation(other.actor, token)).rejects.toMatchObject(
-      NOT_FOUND,
-    );
+    await expect(
+      answerInvitation(other.actor, { token }, true),
+    ).rejects.toMatchObject(NOT_FOUND);
     const patient = await createTestPatient("pat");
     const wrongRole = await invite(a, "pat@example.test", "DOCTOR");
     await expect(
-      acceptInvitation(patient.actor, wrongRole),
+      answerInvitation(patient.actor, { token: wrongRole }, true),
     ).rejects.toMatchObject(NOT_FOUND);
     // Neither used it up.
-    await acceptInvitation(doctor.actor, token);
+    await answerInvitation(doctor.actor, { token }, true);
   });
 
   it("stops when it is too old, cancelled or replaced", async () => {
@@ -142,6 +146,148 @@ describe("inviting a doctor", () => {
     expect(await db.clinicInvitation.count()).toBe(0);
     for (let sent = 1; sent < MAX_ATTEMPTS; sent++) await send();
     await expect(send()).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+  });
+});
+
+describe("a doctor's answer from their own account", () => {
+  const send = (clinic = a) =>
+    inviteMember(contextOf(clinic), {
+      email: "dr-one@example.test",
+      memberRole: "DOCTOR",
+    });
+  const told = async (userId: string) =>
+    (await listNotifications(userId, { limit: 20 })).items;
+  const countMembers = () =>
+    db.clinicMember.count({ where: { userId: doctor.userId } });
+
+  beforeEach(() => db.user.updateMany({ data: { locale: "en" } }));
+
+  it("is asked for in the app and by email, and nobody joins before it", async () => {
+    await send();
+    expect(vi.mocked(sendEmail).mock.lastCall![0]).toMatchObject({
+      to: "dr-one@example.test",
+      template: "clinicInvitation",
+    });
+    expect(await told(doctor.userId)).toMatchObject([
+      { body: expect.stringContaining("a") as string, link: "/doctor" },
+    ]);
+    expect(await listOwnInvitations(doctor.actor)).toMatchObject([
+      { clinic: { nameEn: "a" } },
+    ]);
+    expect(await countMembers()).toBe(0);
+    expect((await getTeam(contextOf(a))).invitations).toMatchObject([
+      { status: "PENDING", answeredAt: null },
+    ]);
+  });
+
+  it("makes them a member when it is yes, and tells the clinic", async () => {
+    await send();
+    const [invitation] = await listOwnInvitations(doctor.actor);
+    const key = { invitationId: invitation!.id };
+    await answerInvitation(doctor.actor, key, true);
+    expect((await getTeam(contextOf(a))).doctors).toMatchObject([
+      { name: "dr-one" },
+    ]);
+    expect(await told(a.ownerId)).toMatchObject([
+      {
+        title: "A doctor joined your clinic",
+        body: expect.stringContaining("dr-one") as string,
+        link: "/clinic/doctors",
+      },
+    ]);
+    expect(await listOwnInvitations(doctor.actor)).toEqual([]);
+    // One answer only.
+    await expect(
+      answerInvitation(doctor.actor, key, false),
+    ).rejects.toMatchObject(NOT_FOUND);
+    expect(await countMembers()).toBe(1);
+  });
+
+  it("makes nobody a member when it is no, tells the clinic, and stays on its list", async () => {
+    const token = await invite(a, "dr-one@example.test", "DOCTOR");
+    const [invitation] = await listOwnInvitations(doctor.actor);
+    await answerInvitation(
+      doctor.actor,
+      { invitationId: invitation!.id },
+      false,
+    );
+    expect(await countMembers()).toBe(0);
+    expect(await told(a.ownerId)).toMatchObject([
+      {
+        title: "A doctor declined your invitation",
+        link: "/clinic/doctors",
+      },
+    ]);
+    expect((await getTeam(contextOf(a))).invitations).toMatchObject([
+      { status: "REJECTED", answeredAt: expect.any(Date) as Date },
+    ]);
+    // The link in the email doesn't work any more either.
+    expect(await findInvitation(token)).toBeNull();
+    await expect(
+      answerInvitation(doctor.actor, { token }, true),
+    ).rejects.toMatchObject(NOT_FOUND);
+
+    // The clinic can ask again, and still sees the first answer.
+    await send();
+    expect(
+      (await getTeam(contextOf(a))).invitations.map(({ status }) => status),
+    ).toEqual(["PENDING", "REJECTED"]);
+    const { id } = await db.clinicInvitation.findFirstOrThrow({
+      where: { status: "REJECTED" },
+    });
+    await expect(cancelInvitation(contextOf(a), id)).rejects.toMatchObject(
+      NOT_FOUND,
+    );
+  });
+
+  it("can't be given by anyone else, nor when it is too late (TEST-02)", async () => {
+    const other = await createTestDoctor("dr-two");
+    await send();
+    expect(await listOwnInvitations(other.actor)).toEqual([]);
+    const { id: invitationId } = await db.clinicInvitation.findFirstOrThrow();
+    for (const accept of [true, false])
+      await expect(
+        answerInvitation(other.actor, { invitationId }, accept),
+      ).rejects.toMatchObject(NOT_FOUND);
+
+    await db.clinicInvitation.updateMany({
+      data: { expiresAt: daysAfter(new Date(), -1) },
+    });
+    expect(await listOwnInvitations(doctor.actor)).toEqual([]);
+    await expect(
+      answerInvitation(doctor.actor, { invitationId }, true),
+    ).rejects.toMatchObject(NOT_FOUND);
+    expect(
+      await db.clinicMember.count({ where: { memberRole: "DOCTOR" } }),
+    ).toBe(0);
+  });
+
+  it("counts once, when yes and no come at the same moment", async () => {
+    await send();
+    const { id: invitationId } = await db.clinicInvitation.findFirstOrThrow();
+    const answers = await Promise.allSettled(
+      [true, false].map((accept) =>
+        answerInvitation(doctor.actor, { invitationId }, accept),
+      ),
+    );
+    expect(answers.filter(({ status }) => status === "fulfilled")).toHaveLength(
+      1,
+    );
+    const { status } = await db.clinicInvitation.findFirstOrThrow();
+    expect(await countMembers()).toBe(status === "ACCEPTED" ? 1 : 0);
+  });
+
+  it("is asked for once, when the clinic sends two at the same moment", async () => {
+    await Promise.allSettled([send(), send()]);
+    expect(
+      await db.clinicInvitation.count({ where: { status: "PENDING" } }),
+    ).toBe(1);
+  });
+
+  it("isn't asked for in the app of someone who is no doctor", async () => {
+    const patient = await createTestPatient("pat");
+    await invite(a, "pat@example.test", "DOCTOR");
+    expect(await told(patient.userId)).toEqual([]);
   });
 });
 

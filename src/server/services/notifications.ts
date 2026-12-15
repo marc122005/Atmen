@@ -51,6 +51,11 @@ const EVENTS = {
   "license.revoked": { type: "SYSTEM", link: ROUTES.start },
   clinicLink: { type: "SYSTEM", link: patient.access },
   familyInvitation: { type: "SYSTEM", link: patient.family },
+  "invitation.received": { type: "SYSTEM", link: doctor.home },
+  "invitation.doctorAccepted": { type: "SYSTEM", link: clinic.doctors },
+  "invitation.doctorRejected": { type: "SYSTEM", link: clinic.doctors },
+  "invitation.staffAccepted": { type: "SYSTEM", link: clinic.doctors },
+  "invitation.staffRejected": { type: "SYSTEM", link: clinic.doctors },
 } as const satisfies Record<string, { type: NotificationType; link: string }>;
 export type NotificationEvent = keyof typeof EVENTS;
 

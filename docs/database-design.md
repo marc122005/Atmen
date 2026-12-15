@@ -113,7 +113,7 @@ erDiagram
 | `clinic_branches` | clinic\_id, name, area\_id, address\_line, latitude?, longitude?, phone?, working\_hours (jsonb), timezone, is\_main | PK id · FK clinic\_id → clinics · FK area\_id → areas · IDX clinic\_id · IDX area\_id · UQ (clinic\_id, id) للـ composite FKs · partial UQ (clinic\_id) WHERE is\_main |
 | `rooms` | clinic\_id, branch\_id, name, is\_active | PK id · FK → clinics · FK (clinic\_id, branch\_id) → clinic\_branches · UQ (branch\_id, name) · UQ (branch\_id, id) للـ composite FKs |
 | `clinic_members` | clinic\_id, user\_id, member\_role (`clinic_member_role`), status (`member_status`), default\_branch\_id?, job\_title?, salary\_piasters?, joined\_at? | PK id · FK → clinics · FK → users · FK (clinic\_id, default\_branch\_id) → clinic\_branches · CHECK salary\_piasters >= 0 · UQ (clinic\_id, user\_id) · UQ (clinic\_id, id) للـ composite FKs · IDX user\_id |
-| `clinic_invitations` | clinic\_id, email, member\_role (`clinic_member_role`), token\_hash, expires\_at, accepted\_at?, invited\_by\_id | PK id · FK → clinics · FK invited\_by\_id → users · UQ token\_hash · IDX (clinic\_id, email) |
+| `clinic_invitations` | clinic\_id, email, member\_role (`clinic_member_role`), token\_hash, status (`invitation_status`), expires\_at, accepted\_at?, rejected\_at?, invited\_by\_id | PK id · FK → clinics · FK invited\_by\_id → users · UQ token\_hash · IDX (clinic\_id, email) |
 | `clinic_patients` | clinic\_id, patient\_id?, file\_number?, full\_name, phone\_enc?, phone\_hash?, date\_of\_birth?, sex?, allergies\_note?, chronic\_conditions\_note?, link\_status (`link_status`), created\_by\_id | PK id · FK → clinics · FK patient\_id → patients · UQ (clinic\_id, file\_number) · UQ (clinic\_id, id) للـ composite FKs · partial UQ (clinic\_id, patient\_id) WHERE patient\_id IS NOT NULL · CHECK patient\_id موجود لو link\_status مش PENDING · IDX (clinic\_id, phone\_hash) |
 | `subscription_plans` | code, name\_ar, name\_en, price\_monthly\_piasters, limits (jsonb), is\_active | PK id · UQ code · CHECK price\_monthly\_piasters >= 0 |
 | `clinic_subscriptions` | clinic\_id, plan\_id, status (`subscription_status`), starts\_at, ends\_at?, cancelled\_at? | PK id · FK → clinics · FK → subscription\_plans · partial UQ (clinic\_id) WHERE status = 'ACTIVE' |
@@ -350,6 +350,7 @@ erDiagram
 | `verification_status` | PENDING, APPROVED, REJECTED, REVOKED | doctors, clinics, verification\_requests |
 | `verification_subject` | DOCTOR, CLINIC | verification\_requests |
 | `clinic_member_role` | OWNER, DOCTOR, STAFF | clinic\_members, clinic\_invitations |
+| `invitation_status` | PENDING, ACCEPTED, REJECTED | clinic\_invitations |
 | `member_status` | INVITED, ACTIVE, REMOVED | clinic\_members |
 | `link_status` | PENDING, ACTIVE, REVOKED | clinic\_patients, family\_links |
 | `subscription_status` | TRIALING, ACTIVE, PAST\_DUE, CANCELLED, EXPIRED | clinic\_subscriptions |
