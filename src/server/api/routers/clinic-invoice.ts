@@ -8,6 +8,7 @@ import {
   invoicesSchema,
   payInvoiceSchema,
   printInvoiceSchema,
+  visitInvoiceSchema,
 } from "~/schemas/clinic-invoice";
 import {
   clinicProcedure,
@@ -17,6 +18,7 @@ import {
 import {
   cancelInvoice,
   createInvoice,
+  createVisitInvoice,
   creditInvoice,
   getBillable,
   getInvoice,
@@ -43,6 +45,9 @@ export const clinicInvoiceRouter = createTRPCRouter({
   create: manageProcedure
     .input(createInvoiceSchema)
     .mutation(({ ctx, input }) => createInvoice(ctx, input)),
+  createForVisit: manageProcedure
+    .input(visitInvoiceSchema)
+    .mutation(({ ctx, input }) => createVisitInvoice(ctx, input.appointmentId)),
   pay: manageProcedure
     .input(payInvoiceSchema)
     .mutation(({ ctx, input }) => payInvoice(ctx, input)),

@@ -2300,7 +2300,8 @@
       "confirm": "Book appointment",
       "done": "{name} is booked: {when}."
     },
-    "stepSaved": "{name}: saved."
+    "stepSaved": "{name}: saved.",
+    "invoice": "Open the invoice"
   },
   "clinicRequests": {
     "title": "Booking requests",
@@ -2493,6 +2494,12 @@
         "creditNote": "Credit note",
         "expense": "Expense"
       }
+    },
+    "automatic": {
+      "making": "The visit is done. Making its invoice…",
+      "failed": "The invoice could not be made. The visit is saved as done, so you can try again.",
+      "retry": "Try again",
+      "byHand": "Make it yourself"
     }
   },
   "clinicTasks": {

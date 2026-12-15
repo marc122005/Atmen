@@ -28,10 +28,13 @@ type Visit = Billable["visits"][number];
 /** Makes an invoice for a visit that happened. The amounts here only show what the server will write. */
 export function NewInvoiceSheet({
   branchId,
+  visitId: firstVisitId,
   onClose,
   onCreated,
 }: {
   branchId: string;
+  /** Chosen already. */
+  visitId?: string;
   onClose: () => void;
   onCreated: (invoiceId: string) => void;
 }) {
@@ -40,7 +43,7 @@ export function NewInvoiceSheet({
   const { data, isError, refetch } = useQuery(
     trpc.clinicInvoice.billable.queryOptions({ branchId }, { staleTime: 0 }),
   );
-  const [visitId, setVisitId] = useState<string | null>(null);
+  const [visitId, setVisitId] = useState(firstVisitId ?? null);
   const visit = data?.visits.find(({ id }) => id === visitId);
   return (
     <RecordSheet title={t("title")} description={t("body")} onClose={onClose}>

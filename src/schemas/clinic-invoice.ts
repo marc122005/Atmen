@@ -51,6 +51,9 @@ export const createInvoiceSchema = z
   );
 export type NewInvoice = z.infer<typeof createInvoiceSchema>;
 
+/** The visit that was just completed. */
+export const visitInvoiceSchema = z.object({ appointmentId: z.uuid() });
+
 export const payInvoiceSchema = invoiceIdSchema.extend({
   method: z.enum(DESK_METHODS),
 });
