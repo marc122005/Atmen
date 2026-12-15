@@ -256,7 +256,9 @@ function RequestsCard() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p
             className={
-              data.total ? "font-bold text-terracotta" : "text-muted-foreground"
+              data.total
+                ? "font-bold text-destructive"
+                : "text-muted-foreground"
             }
           >
             {t("count", { count: data.total })}

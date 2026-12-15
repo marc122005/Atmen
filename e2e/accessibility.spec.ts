@@ -413,7 +413,7 @@ test("the clinic portal", async ({ page }) => {
     ...pagesOf("clinic"),
     ["/clinic/calendar", messages().clinicCalendar.new],
     "/clinic/requests",
-    ["/clinic/requests", messages().requests.decline.open],
+    ["/clinic/requests", messages().requests.propose.open],
     ["/clinic/finance", messages().clinicFinance.new],
     ["/clinic/tasks", messages().clinicTasks.new],
   ]);
