@@ -24,6 +24,15 @@ export const invitationTokenSchema = z.object({
   token: z.string().min(1).max(100),
 });
 
+/** A doctor answers from their own account with the id, or with the token in the email. */
+export const invitationAnswerSchema = z.object({
+  invitation: z.union([invitationTokenSchema, invitationIdSchema]),
+  accept: z.boolean(),
+});
+export type InvitationKey = z.infer<
+  typeof invitationAnswerSchema
+>["invitation"];
+
 /** Staff can't sign up by themselves (AUTH-02). Their email is the one that was invited. */
 export const staffAccountFormSchema = z.object({
   name: accountFields.name,

@@ -11,6 +11,7 @@ import {
   findPatientIdByNationalId,
   getPatientIdentity,
 } from "~/server/services/patient";
+import type { SignInType } from "~/schemas/auth";
 import * as signUpService from "~/server/services/sign-up";
 import {
   catchEmails,
@@ -54,12 +55,21 @@ const signUp = (changes: object = {}, browser = createBrowser()) =>
     signUpBody({ email: EMAIL, password: PASSWORD, ...changes }),
   );
 
-const signIn = (browser = createBrowser(), changes: object = {}) =>
-  browser.post("/sign-in/email", {
-    email: EMAIL,
-    password: PASSWORD,
-    ...changes,
-  });
+const signIn = (
+  browser = createBrowser(),
+  changes: object = {},
+  accountType: SignInType = "PATIENT",
+) =>
+  browser.signIn({ email: EMAIL, password: PASSWORD, ...changes }, accountType);
+
+/** What each role chooses on the sign-in page. Admins have a page of their own. */
+const TYPE_OF: Record<UserRole, SignInType> = {
+  PATIENT: "PATIENT",
+  DOCTOR: "DOCTOR",
+  CLINIC_OWNER: "CLINIC",
+  CLINIC_STAFF: "CLINIC",
+  ADMIN: "ADMIN",
+};
 
 const findUser = () => db.user.findUniqueOrThrow({ where: { email: EMAIL } });
 
@@ -200,34 +210,30 @@ describe("sign-up (AUTH-02, AUTH-03)", () => {
     expect(emails).toEqual([]);
   });
 
-  it("says when a license is taken, the same for new and used emails", async () => {
+  it("says when a license is taken", async () => {
     const fields = await doctorFields();
     await signUp(fields);
-    const used = await signUp(fields);
-    const unused = await signUp({ ...fields, email: "new@example.test" });
-    expect(used).toMatchObject({
-      status: 409,
-      body: { code: "LICENSE_TAKEN" },
-    });
-    expect(unused.body).toEqual(used.body);
+    expect(
+      await signUp({ ...fields, email: "new@example.test" }),
+    ).toMatchObject({ status: 409, body: { code: "LICENSE_TAKEN" } });
 
-    const unknown = { ...fields, specialtyId: crypto.randomUUID() };
+    const unknown = {
+      ...fields,
+      email: "new@example.test",
+      specialtyId: crypto.randomUUID(),
+    };
     expect((await signUp(unknown)).status).toBe(400);
   });
 
-  it("needs a license file of its own, the same for new and used emails", async () => {
+  it("needs a license file of its own", async () => {
     const fields = { ...(await doctorFields()), licenseNumber: "D-2" };
     const { licenseFile: _, ...without } = fields;
     expect((await signUp(without)).status).toBe(400);
 
     await signUp({ ...fields, licenseNumber: "D-1" });
-    const used = await signUp(fields);
-    const unused = await signUp({ ...fields, email: "new@example.test" });
-    expect(used).toMatchObject({
-      status: 400,
-      body: { code: "LICENSE_FILE_EXPIRED" },
-    });
-    expect(unused.body).toEqual(used.body);
+    expect(
+      await signUp({ ...fields, email: "new@example.test" }),
+    ).toMatchObject({ status: 400, body: { code: "LICENSE_FILE_EXPIRED" } });
     expect(await db.user.count()).toBe(1);
   });
 
@@ -279,11 +285,62 @@ describe("sign-up (AUTH-02, AUTH-03)", () => {
     });
   });
 
-  it("answers the same when the email already has an account", async () => {
-    const first = await signUp();
-    const second = await signUp({ password: "another password" });
-    expect(second.status).toBe(first.status);
-    expect(second.body).toEqual(first.body);
+  const EMAIL_TAKEN = { status: 409, body: { code: "EMAIL_TAKEN" } };
+
+  it("refuses an email that has an account of any kind", async () => {
+    const doctor = await doctorFields();
+    const clinic = await clinicFields();
+    await signUp();
+    emails.length = 0;
+    for (const fields of [{}, doctor, clinic, { email: "Person@Example.TEST" }])
+      expect(await signUp(fields)).toMatchObject(EMAIL_TAKEN);
+    expect(await db.user.count()).toBe(1);
+    expect(await db.doctor.count()).toBe(0);
+    expect(await db.clinic.count()).toBe(0);
+    expect(emails).toEqual([]);
+
+    // The other way around too.
+    clearAttempts();
+    expect((await signUp({ ...doctor, email: "dr@example.test" })).status).toBe(
+      200,
+    );
+    expect(await signUp({ email: "dr@example.test" })).toMatchObject(
+      EMAIL_TAKEN,
+    );
+  });
+
+  it("makes one account when many requests come at the same moment", async () => {
+    const answers = await Promise.all(
+      Array.from({ length: 4 }, (_, index) =>
+        // Each from its own address, so the limit on attempts doesn't help.
+        signUp(
+          {},
+          createBrowser({ "X-Forwarded-For": `203.0.113.${index + 20}` }),
+        ),
+      ),
+    );
+    expect(answers.filter(({ status }) => status === 200)).toHaveLength(1);
+    for (const { status, body } of answers)
+      if (status !== 200) expect(body).toMatchObject({ code: "EMAIL_TAKEN" });
+    expect(await db.user.count()).toBe(1);
+    expect(await db.patient.count()).toBe(1);
+    expect(emails).toHaveLength(1);
+  });
+
+  it("is refused by the database itself, whatever the check before said", async () => {
+    await signUp();
+    const check = vi
+      .spyOn(signUpService, "findSignUpProblem")
+      .mockResolvedValueOnce(null);
+    const answer = await signUp({ password: "another password" });
+    check.mockRestore();
+    expect(answer).toMatchObject(EMAIL_TAKEN);
+
+    const { id: _, ...user } = await findUser();
+    for (const email of [EMAIL, EMAIL.toUpperCase()])
+      await expect(
+        db.user.create({ data: { ...user, email } }),
+      ).rejects.toThrow();
     expect(await db.user.count()).toBe(1);
   });
 
@@ -321,7 +378,7 @@ describe("sign-in", () => {
     // More failures than one address or account may have.
     const signIn = (_browser?: undefined, changes: object = {}) => {
       clearAttempts();
-      return createBrowser().post("/sign-in/email", {
+      return createBrowser().signIn({
         email: EMAIL,
         password: PASSWORD,
         ...changes,
@@ -370,12 +427,80 @@ describe("sign-in", () => {
   });
 });
 
+describe("the account type that is chosen at sign-in", () => {
+  const ROLES = Object.keys(TYPE_OF) as UserRole[];
+  const TYPES: SignInType[] = ["PATIENT", "DOCTOR", "CLINIC", "ADMIN"];
+
+  it.each(ROLES)("has to be the one of the account: %s", async (role) => {
+    await createAccount(role);
+    for (const type of TYPES) {
+      const browser = createBrowser();
+      const answer = await signIn(browser, {}, type);
+      const isRight = type === TYPE_OF[role];
+      expect(answer.status).toBe(isRight ? 200 : 403);
+      if (!isRight)
+        expect(answer.body).toMatchObject({ code: "ACCOUNT_TYPE_MISMATCH" });
+      expect(await browser.isSignedIn()).toBe(isRight);
+    }
+    expect(await db.session.count()).toBe(1);
+  });
+
+  it("can't be left out or made up", async () => {
+    await createAccount();
+    const body = { email: EMAIL, password: PASSWORD };
+    const without = await createBrowser().post("/sign-in/email", body);
+    const madeUp = await createBrowser({ "x-account-type": "patient" }).post(
+      "/sign-in/email",
+      body,
+    );
+    for (const { status, body } of [without, madeUp])
+      expect({ status, body }).toMatchObject({
+        status: 403,
+        body: { code: "ACCOUNT_TYPE_MISMATCH" },
+      });
+    expect(await db.session.count()).toBe(0);
+  });
+
+  it("says nothing to someone who doesn't know the password (AUTH-09)", async () => {
+    await createAccount("DOCTOR");
+    const wrong = { password: "wrong password" };
+    const asPatient = await signIn(undefined, wrong, "PATIENT");
+    const asDoctor = await signIn(undefined, wrong, "DOCTOR");
+    expect(asPatient.status).toBe(401);
+    expect(asPatient.body).toEqual(asDoctor.body);
+    // Nor about an account that is blocked.
+    await db.user.updateMany({ data: { status: "SUSPENDED" } });
+    expect((await signIn(undefined, {}, "PATIENT")).body).toEqual(
+      asDoctor.body,
+    );
+  });
+
+  it("is checked before the code of two-step sign-in, and is in the audit log", async () => {
+    const { id } = await createAccount("DOCTOR");
+    await db.user.update({ where: { id }, data: { twoFactorEnabled: true } });
+    const browser = createBrowser();
+    expect((await signIn(browser)).status).toBe(403);
+    expect([...browser.cookies.keys()].join()).not.toContain("two_factor");
+    expect(await readAudit()).toEqual([
+      { action: "LOGIN_FAILED", actorUserId: id, actorRole: "DOCTOR" },
+    ]);
+  });
+
+  it("doesn't count as a guess of the password", async () => {
+    await createAccount("DOCTOR");
+    // More than the attempts that one account and one clinic's address have.
+    for (let mistake = 0; mistake < 7; mistake++)
+      expect((await signIn()).status).toBe(403);
+    expect((await signIn(undefined, {}, "DOCTOR")).status).toBe(200);
+  });
+});
+
 describe("audit of sign-ins (AUDIT-01)", () => {
   it("records good and bad ones, with who and from where", async () => {
     const { id } = await createAccount("DOCTOR");
-    await signIn(undefined, { password: "wrong password" });
-    await signIn(undefined, { email: "nobody@example.test" });
-    await signIn();
+    await signIn(undefined, { password: "wrong password" }, "DOCTOR");
+    await signIn(undefined, { email: "nobody@example.test" }, "DOCTOR");
+    await signIn(undefined, {}, "DOCTOR");
     const actor = { actorUserId: id, actorRole: "DOCTOR" };
     expect(await readAudit()).toEqual([
       { action: "LOGIN_FAILED", ...actor },
@@ -405,7 +530,7 @@ describe("two-factor", () => {
   it("needs the code, and only then counts as signed in", async () => {
     await createAccount("DOCTOR");
     const setup = createBrowser();
-    await signIn(setup);
+    await signIn(setup, {}, "DOCTOR");
     await setup.post("/two-factor/enable", { password: PASSWORD });
     const enabled = await setup.post("/two-factor/verify-totp", {
       code: await getCode(),
@@ -416,7 +541,7 @@ describe("two-factor", () => {
     expect(await readAudit()).toMatchObject([{ action: "LOGIN_SUCCEEDED" }]);
 
     const browser = createBrowser();
-    const firstStep = await signIn(browser);
+    const firstStep = await signIn(browser, {}, "DOCTOR");
     expect(firstStep.body).toMatchObject({ twoFactorRedirect: true });
     expect(await browser.isSignedIn()).toBe(false);
     expect(await readAudit()).toHaveLength(1);
@@ -455,7 +580,7 @@ describe("idle sign-out on the server (AUTH-05)", () => {
     const browser = createBrowser();
     // Only the clock is fake, so the database still works.
     vi.useFakeTimers({ toFake: ["Date"] });
-    await signIn(browser, { rememberMe });
+    await signIn(browser, { rememberMe }, TYPE_OF[role]);
 
     // Used again and again, it lasts much longer than the limit.
     for (let use = 0; use < 4; use++) {
@@ -470,7 +595,7 @@ describe("idle sign-out on the server (AUTH-05)", () => {
   it("can be checked without extending it", async () => {
     await createAccount("DOCTOR");
     const browser = createBrowser();
-    await signIn(browser, { rememberMe: false });
+    await signIn(browser, { rememberMe: false }, "DOCTOR");
     const before = await db.session.findFirstOrThrow();
     await browser.get("/get-session?disableRefresh=true");
     const after = await db.session.findFirstOrThrow();
@@ -543,10 +668,7 @@ describe("closing other sessions (AUTH-10)", () => {
     )?.[1];
     const password = "a new password";
     await visitor.post("/reset-password", { token, newPassword: password });
-    const { status } = await visitor.post("/sign-in/email", {
-      email,
-      password,
-    });
+    const { status } = await visitor.signIn({ email, password }, "ADMIN");
     expect(status).toBe(200);
   });
 

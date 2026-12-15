@@ -199,7 +199,7 @@ it("makes another admin, who chooses a password by email (AUTH-02)", async () =>
   const browser = createBrowser();
   const password = "a good password";
   await browser.post("/reset-password", { token, newPassword: password });
-  await browser.post("/sign-in/email", { email, password });
+  await browser.signIn({ email, password }, "ADMIN");
   expect((await browser.get("/get-session")).body).toMatchObject({
     user: { role: "ADMIN" },
   });

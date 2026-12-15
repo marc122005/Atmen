@@ -106,9 +106,10 @@ it("shows how well accounts are protected", async () => {
 });
 
 it("saves settings that take effect at once", async () => {
-  const patient = { accountType: "PATIENT" } as Parameters<
-    typeof findSignUpProblem
-  >[0];
+  const patient = {
+    accountType: "PATIENT",
+    email: "new@example.test",
+  } as Parameters<typeof findSignUpProblem>[0];
   expect(await getPlatformSettings()).toEqual({
     patientSignUp: true,
     bookingsPaused: false,

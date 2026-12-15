@@ -14,6 +14,7 @@ import {
   requirePermission,
   roleProcedure,
 } from "~/server/api/trpc";
+import { listCalendarEvents } from "~/server/services/patient-calendar";
 import { reviewVisit } from "~/server/services/reviews";
 import {
   acceptProposal,
@@ -41,6 +42,9 @@ export const visitRouter = createTRPCRouter({
   list: patientProcedure
     .input(visitListSchema)
     .query(({ ctx, input }) => listPatientVisits(ctx.actor, input)),
+  calendar: patientProcedure
+    .input(scheduleSchema)
+    .query(({ ctx, input }) => listCalendarEvents(ctx.actor, input)),
   cancel: patientProcedure
     .input(visitSchema)
     .mutation(({ ctx, input }) => cancelVisit(ctx.actor, input)),

@@ -3,8 +3,8 @@ import "server-only";
 import { getIP } from "better-auth/api";
 
 import {
+  invitationAnswerSchema,
   invitationIdSchema,
-  invitationTokenSchema,
   memberIdSchema,
   memberInvitationSchema,
   roomAssignmentSchema,
@@ -16,11 +16,13 @@ import {
   protectedProcedure,
   publicProcedure,
   requirePermission,
+  roleProcedure,
 } from "~/server/api/trpc";
 import { auth } from "~/server/auth";
 import {
-  acceptInvitation,
+  answerInvitation,
   createStaffAccount,
+  listOwnInvitations,
 } from "~/server/services/clinic-invitations";
 import {
   assignRoom,
@@ -51,10 +53,16 @@ export const clinicTeamRouter = createTRPCRouter({
   remove: manageProcedure
     .input(memberIdSchema)
     .mutation(({ ctx, input }) => removeMember(ctx, input.memberId)),
-  /** Not a member yet, so the token says which clinic. */
-  accept: protectedProcedure
-    .input(invitationTokenSchema)
-    .mutation(({ ctx, input }) => acceptInvitation(ctx.actor, input.token)),
+  /** The invitations that a doctor hasn't answered, in their own account. */
+  ownInvitations: roleProcedure(["DOCTOR"]).query(({ ctx }) =>
+    listOwnInvitations(ctx.actor),
+  ),
+  /** Not a member yet, so the invitation says which clinic. The service checks that it is theirs. */
+  answerInvitation: protectedProcedure
+    .input(invitationAnswerSchema)
+    .mutation(({ ctx, input }) =>
+      answerInvitation(ctx.actor, input.invitation, input.accept),
+    ),
   /** No account yet, so the token is all there is. */
   createStaffAccount: publicProcedure
     .input(staffAccountSchema)

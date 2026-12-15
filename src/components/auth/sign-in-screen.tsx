@@ -20,7 +20,7 @@ type Notice =
 
 export function SignInScreen({ notice }: { notice: Notice | null }) {
   const t = useTranslations("auth.signIn");
-  // Only changes the words on the page. The server knows what an account really is.
+  // The server refuses it when the account is of another type.
   const [accountType, setAccountType] = useState<AccountType>("PATIENT");
 
   return (

@@ -3,7 +3,7 @@ import "server-only";
 import { TRPCError } from "@trpc/server";
 
 import type { Locale } from "~/i18n/config";
-import { daysAfter, fromCairoLocal } from "~/lib/time";
+import { daysAfter, fromCairoLocal, toCairo } from "~/lib/time";
 import type { ClinicBranch } from "~/schemas/clinic-calendar";
 import type {
   CreditNote,
@@ -333,6 +333,45 @@ export async function createInvoice(
       });
     return { id };
   });
+}
+
+/**
+ * The invoice of a visit that was just completed, for the doctor's fee and due today. Asking again gives the
+ * same one, such as after a refresh, and so does a visit that the desk has billed already.
+ */
+export async function createVisitInvoice(
+  context: ClinicContext,
+  appointmentId: string,
+): Promise<{ id: string }> {
+  const findVisit = () =>
+    context.clinicDb.appointment.findUnique({
+      where: { id: appointmentId },
+      select: {
+        status: true,
+        feePiasters: true,
+        invoices: { where: { deletedAt: null }, select: { id: true } },
+      },
+    });
+  const visit = await findVisit();
+  if (!visit) throw notFound();
+  if (visit.invoices[0]) return visit.invoices[0];
+  if (visit.status !== "COMPLETED") throw changed();
+  // The desk has to choose what to bill.
+  if (visit.feePiasters === null)
+    throw new TRPCError({ code: "BAD_REQUEST", message: "NO_FEE" });
+  try {
+    return await createInvoice(context, {
+      appointmentId,
+      withFee: true,
+      services: [],
+      dueOn: toCairo(new Date()).date,
+    });
+  } catch (error) {
+    // Made by the same request a moment ago, or by someone else at the desk.
+    const invoice = (await findVisit())?.invoices[0];
+    if (invoice) return invoice;
+    throw error;
+  }
 }
 
 type Transaction = Parameters<

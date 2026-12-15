@@ -6,6 +6,7 @@ import {
   createCode,
   createPatient,
   field,
+  fillSignIn,
   finishSignUp,
   PASSWORD,
   press,
@@ -29,6 +30,46 @@ test("a patient creates an account and signs in", async ({ page }) => {
   await page.waitForURL("/patient");
   const session = await page.request.get("/api/auth/get-session");
   expect(await session.json()).toMatchObject({ user: { email } });
+});
+
+test("an account can't be used as another type", async ({ page }) => {
+  const t = texts();
+  const { email } = await createPatient(page);
+  await page.goto("/sign-in");
+  for (const type of ["DOCTOR", "CLINIC"] as const) {
+    await fillSignIn(page, type, email);
+    await expect(page.getByText(t.errors.ACCOUNT_TYPE_MISMATCH)).toBeVisible();
+    const session = await page.request.get("/api/auth/get-session");
+    expect(await session.json()).toBeNull();
+  }
+  // Choosing the right one takes the message away.
+  await page.getByText(t.signIn.about.PATIENT).click();
+  await expect(page.getByText(t.errors.ACCOUNT_TYPE_MISMATCH)).toBeHidden();
+  await fillSignIn(page, "PATIENT", email);
+  await page.waitForURL("/patient");
+});
+
+test("an email that has an account can't sign up again", async ({ page }) => {
+  const t = texts();
+  const { email } = await createPatient(page);
+  await startSignUp(page, "PATIENT");
+  await field(page, "nationalId").fill("29203141234567");
+  await field(page, "phone").fill("01002219044");
+  await field(page, "dateOfBirth").fill("1992-03-14");
+  await field(page, "email").fill(email.toUpperCase());
+  let sent = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/api/auth/sign-up")) sent += 1;
+  });
+  await press(page, t.signUp.submit);
+  await expect(page.getByText(t.fields.email.taken)).toBeVisible();
+  await expect(field(page, "email")).toHaveAttribute("aria-invalid", "true");
+  expect(sent).toBe(1);
+  // The page knows now, so it doesn't ask again.
+  await press(page, t.signUp.submit);
+  await expect(page.getByText(t.fields.email.taken)).toBeVisible();
+  expect(sent).toBe(1);
+  expect(await db.user.count({ where: { email } })).toBe(1);
 });
 
 test("a doctor creates an account", async ({ page }) => {

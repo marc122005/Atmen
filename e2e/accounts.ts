@@ -105,11 +105,32 @@ export async function createPatient(page: Page) {
   return { email, user };
 }
 
-export async function signIn(page: Page, email: string, password = PASSWORD) {
-  await page.goto("/sign-in");
+type AccountType = keyof typeof en.auth.accountTypes;
+
+/** Fills in the sign-in page that is open, as one kind of account. */
+export async function fillSignIn(
+  page: Page,
+  type: AccountType,
+  email: string,
+  password = PASSWORD,
+) {
+  const t = texts();
+  await page.getByText(t.signIn.about[type]).click();
   await field(page, "email").fill(email);
   await field(page, "password").fill(password);
-  await press(page, texts().signIn.submit.PATIENT);
+  await press(page, t.signIn.submit[type]);
+}
+
+/** With the account type that the account really has. Admins have a page of their own. */
+export async function signIn(page: Page, email: string, password = PASSWORD) {
+  const { role } = await db.user.findUniqueOrThrow({
+    where: { email },
+    select: { role: true },
+  });
+  if (role === "ADMIN") throw new Error("Admins sign in at /control-room");
+  await page.goto("/sign-in");
+  const type = role === "PATIENT" || role === "DOCTOR" ? role : "CLINIC";
+  await fillSignIn(page, type, email, password);
 }
 
 /** A doctor who has asked for labs and scans. Doctors have no screen to ask from yet (phase 4). */

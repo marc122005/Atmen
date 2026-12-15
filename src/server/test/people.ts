@@ -13,7 +13,8 @@ const createUser = (name: string, role: UserRole) =>
   db.user.create({
     data: {
       name,
-      email: `${name}@example.test`,
+      // Always lowercase, like the app saves them (CHECK in SQL).
+      email: `${name.toLowerCase()}@example.test`,
       emailVerified: true,
       role,
       status: "APPROVED",

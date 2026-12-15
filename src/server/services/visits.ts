@@ -22,6 +22,10 @@ import {
   type Answerer,
   whoAnswers,
 } from "~/server/services/booking-answers";
+import {
+  cancelCalendarEvents,
+  syncCalendarEvent,
+} from "~/server/services/calendar-events";
 import type { ClinicContext } from "~/server/services/clinic-settings";
 import { approvedDoctor, isActiveConsent } from "~/server/services/consent";
 import {
@@ -399,6 +403,7 @@ export async function cancelAllVisits(tx: Transaction, actor: Actor) {
     select: { id: true },
   });
   const ids = new Set(cancelled.map(({ id }) => id));
+  await cancelCalendarEvents(tx, [...ids]);
   for (const visit of before.filter(({ id }) => ids.has(id)))
     await tellAll(
       tx,
@@ -641,6 +646,7 @@ async function change(
         data,
       });
       if (!count) throw changed();
+      await syncCalendarEvent(tx, visit.id);
       await tellAll(tx, visit, [message].flat(), when);
     }),
   );

@@ -7,6 +7,9 @@ const MB = 1024 * 1024;
 /** Times are stored in UTC, and shown and entered in Egypt's time (TIME-06). */
 export const TIME_ZONE = "Africa/Cairo";
 
+/** Says which account type was chosen on the sign-in page. The server compares it with the real one. */
+export const ACCOUNT_TYPE_HEADER = "x-account-type";
+
 /** Idle time before the server signs a user out (AUTH-05). */
 export const SESSION_IDLE_SECONDS = {
   ADMIN: 15 * MINUTE,

@@ -7,6 +7,7 @@ import { createClinicDb } from "~/server/lib/clinic-db";
 import {
   cancelInvoice,
   createInvoice,
+  createVisitInvoice,
   creditInvoice,
   getBillable,
   getInvoice,
@@ -84,6 +85,59 @@ beforeEach(async () => {
       durationMinutes: 10,
     },
   }));
+});
+
+describe("the invoice of a visit that was completed", () => {
+  const complete = (id: string, clinic = a) =>
+    createVisitInvoice(contextOf(clinic), id);
+
+  it("is made from the visit, with its patient, doctor and fee", async () => {
+    const { id } = await complete(await addVisit());
+    expect(await getInvoice(contextOf(a), id)).toMatchObject({
+      status: "ISSUED",
+      totalPiasters: 40_000,
+      patientName: "a",
+      visit: { doctorName: "doctor" },
+      items: [{ nameEn: "Consultation", quantity: 1, totalPiasters: 40_000 }],
+      isLate: false,
+    });
+  });
+
+  it("is the same one when it is asked for again, also at the same moment", async () => {
+    const visitId = await addVisit();
+    const made = await Promise.all([
+      complete(visitId),
+      complete(visitId),
+      complete(visitId),
+    ]);
+    made.push(await complete(visitId));
+    expect(new Set(made.map(({ id }) => id)).size).toBe(1);
+    expect(await db.invoice.count({ where: { appointmentId: visitId } })).toBe(
+      1,
+    );
+  });
+
+  it("is the one that the desk made before, also once it is paid", async () => {
+    const visitId = await addVisit();
+    const { id } = await bill(visitId);
+    expect(await complete(visitId)).toEqual({ id });
+    await payInvoice(contextOf(a), { invoiceId: id, method: "CASH" });
+    expect(await complete(visitId)).toEqual({ id });
+  });
+
+  it("needs a completed visit of this clinic, with a fee", async () => {
+    await expect(complete(await addVisit("CONFIRMED"))).rejects.toMatchObject({
+      message: "INVOICE_CHANGED",
+    });
+    await expect(
+      complete(await addVisit("COMPLETED", null)),
+    ).rejects.toMatchObject({ message: "NO_FEE" });
+    await expect(complete(await addVisit(), b)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    // Only the one that the test clinic starts with.
+    expect(await db.invoice.count({ where: { clinicId: a.clinicId } })).toBe(1);
+  });
 });
 
 describe("making an invoice", () => {

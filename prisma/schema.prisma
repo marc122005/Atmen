@@ -48,6 +48,7 @@ enum Locale {
 model User {
   id               String        @id @default(uuid(7)) @db.Uuid
   name             String
+  /// One account for each, of whatever kind. Always lowercase (CHECK in SQL).
   email            String        @unique
   emailVerified    Boolean       @default(false) @map("email_verified")
   image            String?
@@ -468,6 +469,14 @@ enum MemberStatus {
   @@map("member_status")
 }
 
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+
+  @@map("invitation_status")
+}
+
 enum LinkStatus {
   PENDING
   ACTIVE
@@ -624,8 +633,11 @@ model ClinicInvitation {
   memberRole  ClinicMemberRole @map("member_role")
   /// Only the hash: the token itself exists nowhere but in the email.
   tokenHash   String           @unique @map("token_hash")
+  status      InvitationStatus @default(PENDING)
+  /// Nobody can answer after this. The status stays PENDING then.
   expiresAt   DateTime         @map("expires_at") @db.Timestamptz(3)
   acceptedAt  DateTime?        @map("accepted_at") @db.Timestamptz(3)
+  rejectedAt  DateTime?        @map("rejected_at") @db.Timestamptz(3)
   invitedById String           @map("invited_by_id") @db.Uuid
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -917,6 +929,7 @@ model Appointment {
   cancelledBy   User?          @relation("AppointmentCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
   videoSession  VideoSession?
   review        DoctorReview?
+  calendarEvent CalendarEvent?
 
   medicalRecords MedicalRecord[]
 
@@ -936,6 +949,33 @@ model Appointment {
   @@index([bookedById])
   @@index([cancelledById])
   @@map("appointments")
+}
+
+/// How a visit stands in the patient's calendar.
+enum CalendarEventStatus {
+  CONFIRMED
+  /// It has a new time that still has to be confirmed.
+  TENTATIVE
+  CANCELLED
+
+  @@map("calendar_event_status")
+}
+
+/// A visit in the calendar of its patient, from when it is first confirmed. Written by
+/// src/server/services/calendar-events.ts together with the visit, so the times are always the same.
+model CalendarEvent {
+  id            String              @id @default(uuid(7)) @db.Uuid
+  /// Unique, so a visit is in the calendar once.
+  appointmentId String              @unique @map("appointment_id") @db.Uuid
+  status        CalendarEventStatus
+  startsAt      DateTime            @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime            @map("ends_at") @db.Timestamptz(3)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("calendar_events")
 }
 
 model VideoSession {

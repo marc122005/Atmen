@@ -16,15 +16,24 @@ type Doctor = Extract<SignUp, { accountType: "DOCTOR" }>;
 type Patient = Extract<SignUp, { accountType: "PATIENT" }>;
 
 export type SignUpProblem =
+  | "EMAIL_TAKEN"
   | "LICENSE_TAKEN"
   | "LICENSE_FILE_EXPIRED"
   | "INVALID_SIGN_UP"
   | "SIGN_UP_CLOSED";
 
-/** What is wrong with a sign-up that has the right form, or null. Never says anything about the email. */
+/** Patients, doctors and clinics are all users, so this covers every kind of account. */
+export const isEmailTaken = async (email: string) =>
+  (await db.user.count({ where: { email: email.toLowerCase() } })) > 0;
+
+/**
+ * What is wrong with a sign-up that has the right form, or null. It says when an email has an account
+ * (docs/decisions.md #18). The limit on sign-ups keeps that from being used to try out many addresses.
+ */
 export async function findSignUpProblem(
   signUp: SignUp,
 ): Promise<SignUpProblem | null> {
+  if (await isEmailTaken(signUp.email)) return "EMAIL_TAKEN";
   if (signUp.accountType === "PATIENT") {
     const { patientSignUp } = await getPlatformSettings();
     return patientSignUp ? null : "SIGN_UP_CLOSED";

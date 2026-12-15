@@ -7,6 +7,7 @@ import { daysAfter } from "~/lib/time";
 import { db } from "~/server/db";
 import type { Actor } from "~/server/lib/audit";
 import { takeAttempt } from "~/server/lib/ratelimit";
+import { addCalendarEvents } from "~/server/services/calendar-events";
 import type { ClinicContext } from "~/server/services/clinic-settings";
 import { notify } from "~/server/services/notifications";
 
@@ -144,9 +145,14 @@ export async function answerLinkRequest(
       select: { patientId: true },
     });
     // So they see the visits the clinic booked for them before.
-    await tx.appointment.updateMany({
+    const visits = await tx.appointment.updateManyAndReturn({
       where: { clinicPatientId, patientId: null },
       data: { patientId },
+      select: { id: true },
     });
+    await addCalendarEvents(
+      tx,
+      visits.map(({ id }) => id),
+    );
   });
 }

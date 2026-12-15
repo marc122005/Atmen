@@ -75,6 +75,7 @@ for (const portal of ["patient", "doctor", "clinic", "admin"] as const) {
             emergencyCard: messages().emergencyCard.title,
             family: messages().family.title,
             book: messages().booking.title,
+            calendar: messages().patientCalendar.title,
           }
         : portal === "doctor"
           ? {

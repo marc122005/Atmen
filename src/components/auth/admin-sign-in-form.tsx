@@ -12,8 +12,9 @@ import { CODE_ERRORS, useAuthError } from "~/components/auth/use-auth-error";
 import { TextField } from "~/components/forms/form-field";
 import { SubmitButton } from "~/components/forms/submit-button";
 import { authClient } from "~/lib/auth-client";
+import { ACCOUNT_TYPE_HEADER } from "~/lib/constants";
 import { ROUTES } from "~/lib/routes";
-import { adminSignInSchema } from "~/schemas/auth";
+import { adminSignInSchema, type SignInType } from "~/schemas/auth";
 
 /** Both steps of signing in at once. */
 export function AdminSignInForm() {
@@ -30,12 +31,15 @@ export function AdminSignInForm() {
   const submit = handleSubmit(async ({ email, password, code }) => {
     clearError();
     setIsSending(true);
-    const result = await authClient.signIn.email({
-      email,
-      password,
-      // Over when the browser closes.
-      rememberMe: false,
-    });
+    const result = await authClient.signIn.email(
+      {
+        email,
+        password,
+        // Over when the browser closes.
+        rememberMe: false,
+      },
+      { headers: { [ACCOUNT_TYPE_HEADER]: "ADMIN" satisfies SignInType } },
+    );
     if (result.error) {
       showError(result.error);
       return setIsSending(false);

@@ -71,6 +71,7 @@ test("a check-in on one screen shows up on another", async ({ page }) => {
       visitType: "IN_CLINIC",
       status: "CONFIRMED",
       source: "CLINIC_DESK",
+      feePiasters: 40_000,
       startsAt: minutesAfter(endsAt, -5),
       endsAt,
     },
@@ -99,12 +100,39 @@ test("a check-in on one screen shows up on another", async ({ page }) => {
   ).toBeLessThanOrEqual(375);
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  for (const step of ["IN_PROGRESS", "COMPLETED"] as const) {
-    await here.getByRole("button", { name: /Salma Hassan/ }).click();
-    await press(page, messages().schedule.steps[step]);
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(here.getByText(tStatus[step], { exact: true })).toBeVisible();
-  }
+  const { steps } = messages().schedule;
+  await here.getByRole("button", { name: /Salma Hassan/ }).click();
+  await press(page, steps.IN_PROGRESS);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    here.getByText(tStatus.IN_PROGRESS, { exact: true }),
+  ).toBeVisible();
+
+  // Finishing the visit leads to its invoice, which is made once, also when that fails at first.
+  await page.route("**/api/trpc/clinicInvoice.createForVisit*", (route) =>
+    route.abort(),
+  );
+  await here.getByRole("button", { name: /Salma Hassan/ }).click();
+  await press(page, steps.COMPLETED);
+  await page.waitForURL(/\/clinic\/finance/);
+  const tBill = messages().clinicFinance;
+  await expect(page.getByText(tBill.automatic.failed)).toBeVisible();
+  await page.unroute("**/api/trpc/clinicInvoice.createForVisit*");
+  await press(page, tBill.automatic.retry);
+  const invoice = page.getByRole("dialog");
+  await expect(invoice.getByText("INV-0001")).toBeVisible();
+  await expect(invoice.getByText(/400/).first()).toBeVisible();
+  await page.reload();
+  await expect(invoice.getByText("INV-0001")).toBeVisible();
+  expect(await db.invoice.count({ where: { clinicId: clinic.id } })).toBe(1);
+  await press(page, tBill.pay.CASH);
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: tBill.pay.CASH })
+    .click();
+  await expect(
+    invoice.getByText(tBill.status.PAID, { exact: true }),
+  ).toBeVisible();
   await expect(there.getByText(tStatus.COMPLETED, { exact: true })).toBeVisible(
     { timeout: 10_000 },
   );

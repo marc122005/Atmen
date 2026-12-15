@@ -5,7 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { AuthCard, AuthShell } from "~/components/auth/auth-shell";
 import {
-  AcceptButton,
+  AnswerButtons,
   SignInToJoin,
   StaffAccountForm,
 } from "~/components/clinic-team/join-clinic";
@@ -62,7 +62,7 @@ export default async function InvitationPage({
           <SignOutButton look="full" />
         </>
       );
-    if (session) return <AcceptButton token={token} />;
+    if (session) return <AnswerButtons token={token} />;
     if (hasAccount) return <SignInToJoin />;
     if (memberRole === "STAFF") return <StaffAccountForm token={token} />;
     return (

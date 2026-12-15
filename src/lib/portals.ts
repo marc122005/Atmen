@@ -5,6 +5,7 @@ export const PORTALS = {
     medicalHistory: "/patient/medical-history",
     aiAssistant: "/patient/ai-assistant",
     book: "/patient/book",
+    calendar: "/patient/calendar",
     labAnalyzer: "/patient/lab-analyzer",
     access: "/patient/access",
     emergencyCard: "/patient/emergency-card",

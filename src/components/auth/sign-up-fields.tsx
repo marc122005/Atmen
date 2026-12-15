@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import type { Control } from "react-hook-form";
+import { type Control, useFormState } from "react-hook-form";
 
 import type { SignUpInput } from "~/components/auth/sign-up-form";
 import { type AreaChoice, AreaField } from "~/components/forms/area-field";
@@ -25,6 +25,9 @@ export type Choice = { id: string; name: string };
 
 type FieldsProps = { control: Control<SignUpInput, unknown, SignUp> };
 
+/** The server's code for an email that has an account, and the type of that error in the form. */
+export const EMAIL_TAKEN = "EMAIL_TAKEN";
+
 function NameField({ control }: FieldsProps) {
   const t = useTranslations("auth.fields");
   return (
@@ -41,6 +44,8 @@ function NameField({ control }: FieldsProps) {
 
 function EmailField({ control }: FieldsProps) {
   const t = useTranslations("auth.fields");
+  const { errors } = useFormState({ control, name: "email" });
+  const isTaken = errors.email?.type === EMAIL_TAKEN;
   return (
     <TextField
       control={control}
@@ -50,7 +55,7 @@ function EmailField({ control }: FieldsProps) {
       isLatin
       label={t("email.label")}
       placeholder={t("email.placeholder")}
-      error={t("email.error")}
+      error={t(isTaken ? "email.taken" : "email.error")}
     />
   );
 }

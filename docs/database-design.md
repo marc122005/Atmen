@@ -4,7 +4,7 @@ Dec 8, 2026 · @Marc Amgad
 
 ## المقدمة والـ conventions
 
-الداتابيز فيها 62 جدول متقسمين على 9 domains. التصميم مبني على الـ Project Plan وشاشات التصميم المعتمد، وماشي على قواعد `DATA` و `TIME` و `AUTHZ` و `PRIV` و `AUDIT` في الـ Engineering Rules. الوثيقة دي هي المرجع اللي `schema.prisma` والـ migrations هيتكتبوا منه.
+الداتابيز فيها 63 جدول متقسمين على 9 domains. التصميم مبني على الـ Project Plan وشاشات التصميم المعتمد، وماشي على قواعد `DATA` و `TIME` و `AUTHZ` و `PRIV` و `AUDIT` في الـ Engineering Rules. الوثيقة دي هي المرجع اللي `schema.prisma` والـ migrations هيتكتبوا منه.
 
 | الموضوع | القرار | القاعدة |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ erDiagram
 
 | الجدول | الأعمدة | المفاتيح والـ constraints |
 | --- | --- | --- |
-| `users` | name, email, email\_verified, image?, phone\_enc?, phone\_hash?, role (`user_role`), status (`account_status`), locale, two\_factor\_enabled, last\_login\_at? | PK id · UQ email · UQ phone\_hash |
+| `users` | name, email, email\_verified, image?, phone\_enc?, phone\_hash?, role (`user_role`), status (`account_status`), locale, two\_factor\_enabled, last\_login\_at? | PK id · UQ email · CHECK email = lower(email) · UQ phone\_hash |
 | `sessions` | user\_id, token, expires\_at, ip\_address?, user\_agent?, active\_clinic\_id? | FK user\_id → users (cascade) · FK active\_clinic\_id → clinics · UQ token · IDX user\_id |
 | `accounts` | user\_id, account\_id, provider\_id, password?, access\_token?, refresh\_token?, id\_token?, access\_token\_expires\_at?, refresh\_token\_expires\_at?, scope? | FK user\_id → users (cascade) · UQ (provider\_id, account\_id) · IDX user\_id |
 | `verifications` | identifier, value, expires\_at | IDX identifier · مالوش FK (OTP و reset tokens) |
@@ -113,7 +113,7 @@ erDiagram
 | `clinic_branches` | clinic\_id, name, area\_id, address\_line, latitude?, longitude?, phone?, working\_hours (jsonb), timezone, is\_main | PK id · FK clinic\_id → clinics · FK area\_id → areas · IDX clinic\_id · IDX area\_id · UQ (clinic\_id, id) للـ composite FKs · partial UQ (clinic\_id) WHERE is\_main |
 | `rooms` | clinic\_id, branch\_id, name, is\_active | PK id · FK → clinics · FK (clinic\_id, branch\_id) → clinic\_branches · UQ (branch\_id, name) · UQ (branch\_id, id) للـ composite FKs |
 | `clinic_members` | clinic\_id, user\_id, member\_role (`clinic_member_role`), status (`member_status`), default\_branch\_id?, job\_title?, salary\_piasters?, joined\_at? | PK id · FK → clinics · FK → users · FK (clinic\_id, default\_branch\_id) → clinic\_branches · CHECK salary\_piasters >= 0 · UQ (clinic\_id, user\_id) · UQ (clinic\_id, id) للـ composite FKs · IDX user\_id |
-| `clinic_invitations` | clinic\_id, email, member\_role (`clinic_member_role`), token\_hash, expires\_at, accepted\_at?, invited\_by\_id | PK id · FK → clinics · FK invited\_by\_id → users · UQ token\_hash · IDX (clinic\_id, email) |
+| `clinic_invitations` | clinic\_id, email, member\_role (`clinic_member_role`), token\_hash, status (`invitation_status`), expires\_at, accepted\_at?, rejected\_at?, invited\_by\_id | PK id · FK → clinics · FK invited\_by\_id → users · UQ token\_hash · IDX (clinic\_id, email) |
 | `clinic_patients` | clinic\_id, patient\_id?, file\_number?, full\_name, phone\_enc?, phone\_hash?, date\_of\_birth?, sex?, allergies\_note?, chronic\_conditions\_note?, link\_status (`link_status`), created\_by\_id | PK id · FK → clinics · FK patient\_id → patients · UQ (clinic\_id, file\_number) · UQ (clinic\_id, id) للـ composite FKs · partial UQ (clinic\_id, patient\_id) WHERE patient\_id IS NOT NULL · CHECK patient\_id موجود لو link\_status مش PENDING · IDX (clinic\_id, phone\_hash) |
 | `subscription_plans` | code, name\_ar, name\_en, price\_monthly\_piasters, limits (jsonb), is\_active | PK id · UQ code · CHECK price\_monthly\_piasters >= 0 |
 | `clinic_subscriptions` | clinic\_id, plan\_id, status (`subscription_status`), starts\_at, ends\_at?, cancelled\_at? | PK id · FK → clinics · FK → subscription\_plans · partial UQ (clinic\_id) WHERE status = 'ACTIVE' |
@@ -143,6 +143,7 @@ erDiagram
   clinic_services |o--o{ appointments : "for"
   appointments ||--o| video_sessions : "runs"
   appointments ||--o| doctor_reviews : "rated by"
+  appointments ||--o| calendar_events : "shown as"
   patients ||--o{ doctor_reviews : "writes"
   doctors ||--o{ doctor_reviews : "receives"
 ```
@@ -153,12 +154,14 @@ erDiagram
 | `availability_exceptions` | doctor\_id, starts\_at, ends\_at, type (`exception_type`), reason? | PK id · FK → doctors · CHECK ends\_at > starts\_at · IDX (doctor\_id, starts\_at) |
 | `appointments` | doctor\_id, patient\_id?, clinic\_patient\_id?, clinic\_id?, branch\_id?, room\_id?, service\_id?, visit\_type, status (`appointment_status`), source (`booking_source`), starts\_at, ends\_at, reason?, urgency? (`urgency_level`), urgency\_note?, fee\_piasters?, booked\_by\_id, idempotency\_key?, proposed\_starts\_at?, cancelled\_by\_id?, cancelled\_at?, cancel\_reason?, checked\_in\_at?, queue\_number?, reminder\_sent\_at?, deleted\_at? | PK id · FK → doctors, patients, clinics · FK (clinic\_id, service\_id) → clinic\_services · UQ (clinic\_id, id) للـ composite FKs · FK (clinic\_id, clinic\_patient\_id) → clinic\_patients · FK (clinic\_id, branch\_id) → clinic\_branches · FK (branch\_id, room\_id) → rooms · FK booked\_by\_id, cancelled\_by\_id → users · UQ idempotency\_key · CHECK patient\_id أو clinic\_patient\_id موجود · CHECK ends\_at > starts\_at · CHECK fee\_piasters >= 0 · CHECK clinic\_id موجود مع branch\_id أو clinic\_patient\_id أو service\_id، و branch\_id موجود مع room\_id · EXCLUDE ضد التداخل (القسم الجاي) · IDX (doctor\_id, starts\_at) · IDX (patient\_id, starts\_at) · IDX (clinic\_id, starts\_at) · IDX (clinic\_id, status) |
 | `video_sessions` | appointment\_id, provider, provider\_room\_id, started\_at?, ended\_at? | PK id · FK → appointments · UQ appointment\_id |
+| `calendar_events` | appointment\_id, status (`calendar_event_status`), starts\_at, ends\_at | PK id · FK → appointments (cascade) · UQ appointment\_id |
 | `doctor_reviews` | doctor\_id, patient\_id, appointment\_id, rating (1–5), comment?, is\_hidden | PK id · FK → doctors, patients, appointments · UQ appointment\_id · CHECK rating BETWEEN 1 AND 5 |
 
 - `ends_at` بيتحفظ شامل الـ buffer (`TIME-02`)، فالـ exclusion constraint بيحمي الـ buffer كمان.
 - `availability_rules` بالتوقيت المحلي (`weekday` + `start_time` + `timezone`)، ومابتتحفظش UTC عشان التوقيت الصيفي (`TIME-07`). المواعيد المتاحة بتتحسب منها ومن `availability_exceptions` ومن المواعيد المحجوزة.
 - `end_time = 00:00` معناها نص الليل في آخر اليوم، لأن Prisma مابيعرفش يكتب `24:00`. الشغل اللي بيعدّي نص الليل (8 مساءً لـ 1 صباحاً) بيتكتب قاعدتين.
 - `queue_number` و `checked_in_at` هما اللي بيبنوا الـ waiting room في الـ Clinic Overview، من غير جدول منفصل.
+- `calendar_events` هو تقويم المريض: صف واحد لكل زيارة من أول ما تتأكد، وبيتحدّث مع الزيارة في نفس الـ transaction (`calendar-events.ts`). لو الميعاد اتغيّر ومحتاج تأكيد تاني بيبقى `TENTATIVE`، ولو اتلغى بيبقى `CANCELLED`.
 - `proposed_starts_at` هو الميعاد البديل اللي الدكتور بيقترحه على طلب الحجز.
 
 ### 5. السجل الطبي والملفات (Phase 3)
@@ -350,6 +353,7 @@ erDiagram
 | `verification_status` | PENDING, APPROVED, REJECTED, REVOKED | doctors, clinics, verification\_requests |
 | `verification_subject` | DOCTOR, CLINIC | verification\_requests |
 | `clinic_member_role` | OWNER, DOCTOR, STAFF | clinic\_members, clinic\_invitations |
+| `invitation_status` | PENDING, ACCEPTED, REJECTED | clinic\_invitations |
 | `member_status` | INVITED, ACTIVE, REMOVED | clinic\_members |
 | `link_status` | PENDING, ACTIVE, REVOKED | clinic\_patients, family\_links |
 | `subscription_status` | TRIALING, ACTIVE, PAST\_DUE, CANCELLED, EXPIRED | clinic\_subscriptions |
@@ -358,6 +362,7 @@ erDiagram
 | `visit_type` | IN\_CLINIC, TELEHEALTH | availability\_rules, appointments, clinic\_services |
 | `exception_type` | TIME\_OFF, EXTRA\_HOURS | availability\_exceptions |
 | `appointment_status` | REQUESTED, CONFIRMED, CHECKED\_IN, IN\_PROGRESS, COMPLETED, CANCELLED, DECLINED, NO\_SHOW | appointments |
+| `calendar_event_status` | CONFIRMED, TENTATIVE, CANCELLED | calendar\_events |
 | `booking_source` | PATIENT\_APP, AI\_AGENT, CLINIC\_DESK, DOCTOR | appointments |
 | `urgency_level` | ROUTINE, SOON, URGENT | appointments |
 | `record_type` | VISIT\_NOTE, DIAGNOSIS, LAB\_REPORT, IMAGING, PRESCRIPTION, ALLERGY, MEDICATION | medical\_records |

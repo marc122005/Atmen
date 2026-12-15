@@ -2,12 +2,19 @@ import { vi } from "vitest";
 
 import { auth } from "~/server/auth";
 import { env } from "~/env";
+import { ACCOUNT_TYPE_HEADER } from "~/lib/constants";
+import type { SignInType } from "~/schemas/auth";
 
 /** A browser: sends requests to the real auth handler and keeps the cookies it gets back. */
 export function createBrowser(headers: Record<string, string> = {}) {
   const cookies = new Map<string, string>();
 
-  async function send(method: "GET" | "POST", path: string, body?: object) {
+  async function send(
+    method: "GET" | "POST",
+    path: string,
+    body?: object,
+    extraHeaders: Record<string, string> = {},
+  ) {
     const response = await auth.handler(
       new Request(`${env.BETTER_AUTH_URL}/api/auth${path}`, {
         method,
@@ -20,6 +27,7 @@ export function createBrowser(headers: Record<string, string> = {}) {
             .map(([name, value]) => `${name}=${value}`)
             .join("; "),
           ...headers,
+          ...extraHeaders,
         },
         body: body && JSON.stringify(body),
       }),
@@ -48,6 +56,11 @@ export function createBrowser(headers: Record<string, string> = {}) {
     cookies,
     get: (path: string) => send("GET", path),
     post: (path: string, body: object = {}) => send("POST", path, body),
+    /** With the account type that was chosen on the page. */
+    signIn: (body: object, accountType: SignInType = "PATIENT") =>
+      send("POST", "/sign-in/email", body, {
+        [ACCOUNT_TYPE_HEADER]: accountType,
+      }),
     isSignedIn: async () => (await send("GET", "/get-session")).body !== null,
   };
 }

@@ -2,6 +2,7 @@ import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { OwnInvitations } from "~/components/clinic-team/own-invitations";
 import { TodayScreen } from "~/components/schedule/today-screen";
 import { Button } from "~/components/ui/button";
 import { formatDay } from "~/lib/format";
@@ -41,6 +42,7 @@ export default async function DoctorHomePage() {
           </Link>
         </Button>
       </div>
+      <OwnInvitations />
       <TodayScreen />
     </div>
   );

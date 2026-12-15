@@ -2,6 +2,7 @@ import "server-only";
 
 import { TRPCError } from "@trpc/server";
 
+import { MAX_PAGE_SIZE } from "~/lib/constants";
 import {
   daysAfter,
   fromTimeColumn,
@@ -9,6 +10,7 @@ import {
   toCairo,
 } from "~/lib/time";
 import type { MemberInvitation } from "~/schemas/clinic-member";
+import { db } from "~/server/db";
 import { writeAudit } from "~/server/lib/audit";
 import { can, ROLE_IN_CLINIC } from "~/server/lib/permissions";
 import { takeAttempt } from "~/server/lib/ratelimit";
@@ -19,11 +21,15 @@ import {
 } from "~/server/services/availability";
 import {
   createInvitation,
+  notifyInvited,
   sendInvitation,
 } from "~/server/services/clinic-invitations";
 import type { ClinicContext } from "~/server/services/clinic-settings";
 import { forgetDirectory } from "~/server/services/doctor-directory";
 import type { UserRole } from "../../../generated/prisma/enums";
+
+/** How long the clinic still sees what someone answered. */
+const ANSWERS_SHOWN_DAYS = 30;
 
 const notFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
@@ -73,13 +79,7 @@ export async function getTeam({
         })
       : [],
     // An email address is only for who sent the invitation.
-    canManage
-      ? clinicDb.clinicInvitation.findMany({
-          where: { acceptedAt: null, expiresAt: { gt: now } },
-          orderBy: { id: "desc" },
-          select: { id: true, email: true, memberRole: true, expiresAt: true },
-        })
-      : [],
+    canManage ? listInvitations({ clinicDb }) : [],
   ]);
 
   const doctorIds = members.flatMap(({ user }) => user.doctor?.id ?? []);
@@ -148,7 +148,40 @@ export async function getTeam({
   return { canManage, doctors, staff, rooms, invitations };
 }
 
-/** Sends a link that makes someone a member once they accept. A new one replaces the one before. */
+/** Those that wait for an answer, and what was answered lately. The newest first. */
+async function listInvitations({ clinicDb }: Pick<ClinicContext, "clinicDb">) {
+  const now = new Date();
+  const since = { gt: daysAfter(now, -ANSWERS_SHOWN_DAYS) };
+  const invitations = await clinicDb.clinicInvitation.findMany({
+    where: {
+      OR: [
+        { status: "PENDING", expiresAt: { gt: now } },
+        { acceptedAt: since },
+        { rejectedAt: since },
+      ],
+    },
+    orderBy: { id: "desc" },
+    take: MAX_PAGE_SIZE,
+    select: {
+      id: true,
+      email: true,
+      memberRole: true,
+      status: true,
+      expiresAt: true,
+      acceptedAt: true,
+      rejectedAt: true,
+    },
+  });
+  return invitations.map(({ acceptedAt, rejectedAt, ...invitation }) => ({
+    ...invitation,
+    answeredAt: acceptedAt ?? rejectedAt,
+  }));
+}
+
+/**
+ * Asks someone to join, by email and, for a doctor, in the app. They are a member once they accept. A new
+ * invitation replaces one that has no answer yet.
+ */
 export async function inviteMember(
   { actor, clinicId, clinicDb }: ClinicContext,
   { email, memberRole }: MemberInvitation,
@@ -171,8 +204,11 @@ export async function inviteMember(
 
   const { token, ...secret } = createInvitation();
   const { id } = await clinicDb.$transaction(async (tx) => {
+    // One at a time in a clinic, so nobody has two that wait. Raw: Prisma can't lock a row.
+    await tx.$executeRaw`
+      SELECT id FROM clinics WHERE id = ${clinicId}::uuid FOR NO KEY UPDATE`;
     await tx.clinicInvitation.deleteMany({
-      where: { email, acceptedAt: null },
+      where: { email, status: "PENDING" },
     });
     return tx.clinicInvitation.create({
       data: {
@@ -192,6 +228,12 @@ export async function inviteMember(
     await clinicDb.clinicInvitation.deleteMany({ where: { id } });
     throw error;
   }
+  if (memberRole !== "DOCTOR") return;
+  const clinic = await clinicDb.clinic.findUniqueOrThrow({
+    where: { id: clinicId },
+    select: { nameAr: true, nameEn: true },
+  });
+  await db.$transaction((tx) => notifyInvited(tx, { email, clinic }));
 }
 
 export async function cancelInvitation(
@@ -199,7 +241,7 @@ export async function cancelInvitation(
   invitationId: string,
 ) {
   const { count } = await clinicDb.clinicInvitation.deleteMany({
-    where: { id: invitationId, acceptedAt: null },
+    where: { id: invitationId, status: "PENDING" },
   });
   if (!count) throw notFound();
 }

@@ -23,7 +23,7 @@ afterEach(() => vi.unstubAllGlobals());
 const EMAIL = "patient@example.test";
 const signInAgain = async () => {
   const browser = createBrowser({ "User-Agent": "Another browser" });
-  await browser.post("/sign-in/email", {
+  await browser.signIn({
     email: EMAIL,
     password: signUpBody().password,
   });

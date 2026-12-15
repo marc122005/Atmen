@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -28,9 +30,14 @@ import {
   useVisitFacts,
 } from "~/components/visits/use-visits";
 import { formatMoney } from "~/lib/format";
+import { PORTALS } from "~/lib/portals";
 import { toCairo } from "~/lib/time";
 import { NEXT_STEPS } from "~/schemas/visit";
 import { useTRPC } from "~/trpc/react";
+
+/** Makes the invoice of a completed visit, or opens the one it has. */
+const toInvoice = (visitId: string) =>
+  `${PORTALS.clinic.finance}?visit=${visitId}`;
 
 /** One visit. The clinic answers a request, can move or cancel it until it begins, and follows the patient on the day itself. */
 export function VisitSheet({
@@ -48,6 +55,7 @@ export function VisitSheet({
   const tSchedule = useTranslations("schedule");
   const tRecords = useTranslations("records");
   const locale = useLocale();
+  const router = useRouter();
   const trpc = useTRPC();
   const refresh = useRefreshVisits();
   const getError = useVisitError();
@@ -87,6 +95,7 @@ export function VisitSheet({
       return; // `step.error` says why.
     }
     onDone(t("stepSaved", { name: patientName }));
+    if (next === "COMPLETED") router.push(toInvoice(visit.id));
   };
   if (answers.open === "propose")
     return <RequestDialogs request={visit} answers={answers} />;
@@ -172,7 +181,12 @@ export function VisitSheet({
           </Button>
         </div>
       )}
-      {!canChange && !steps.length && (
+      {status === "COMPLETED" && (
+        <Button asChild>
+          <Link href={toInvoice(visit.id)}>{t("invoice")}</Link>
+        </Button>
+      )}
+      {!canChange && !steps.length && status !== "COMPLETED" && (
         <p className="text-sm text-muted-foreground">{t("tooLate")}</p>
       )}
       {open === "missed" && (

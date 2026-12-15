@@ -5,9 +5,8 @@ import en from "../messages/en.json" with { type: "json" };
 import {
   createCode,
   createPatient,
-  field,
+  fillSignIn,
   makeDoctor,
-  PASSWORD,
   press,
   setUpAccounts,
   signIn,
@@ -85,9 +84,7 @@ test("a doctor scans a card, signs in, gives a reason and sees only the card", a
   await expect(doctorPage.getByText(t.signIn.body)).toBeVisible();
   await doctorPage.getByRole("link", { name: t.signIn.action }).click();
   await doctorPage.waitForURL("/sign-in");
-  await field(doctorPage, "email").fill(email);
-  await field(doctorPage, "password").fill(PASSWORD);
-  await press(doctorPage, texts().signIn.submit.PATIENT);
+  await fillSignIn(doctorPage, "DOCTOR", email);
   await doctorPage.waitForURL("/two-step");
   await doctorPage.getByLabel(texts().fields.code.label).fill(createCode(key));
   await press(doctorPage, texts().twoStep.submit);

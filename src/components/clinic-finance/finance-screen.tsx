@@ -14,6 +14,7 @@ import {
   getInvoiceState,
   type InvoiceRow,
 } from "~/components/clinic-finance/use-invoices";
+import { VisitInvoice } from "~/components/clinic-finance/visit-invoice";
 import {
   PortalSearch,
   usePortalSearch,
@@ -26,16 +27,26 @@ import {
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { formatDate, formatMoney } from "~/lib/format";
+import { PORTALS } from "~/lib/portals";
 import { INVOICE_FILTERS, type InvoiceFilter } from "~/schemas/clinic-invoice";
 import { useTRPC } from "~/trpc/react";
+
+const FINANCE = PORTALS.clinic.finance;
+const toInvoice = (id: string) => `${FINANCE}?invoice=${id}`;
 
 /** The invoices of one branch. The owner also sees what it earns and spends. */
 export function FinanceScreen({
   branchId,
   hasReport,
+  visitId,
+  invoiceId,
 }: {
   branchId: string;
   hasReport: boolean;
+  /** A visit that was just completed. Its invoice is made and opened. */
+  visitId?: string;
+  /** Open from the start. */
+  invoiceId?: string;
 }) {
   const t = useTranslations("clinicFinance");
   const tPages = useTranslations("portals.clinic");
@@ -43,8 +54,9 @@ export function FinanceScreen({
   const { text, setText } = usePortalSearch();
   const search = useDelayed(text.trim());
   const [filter, setFilter] = useState<InvoiceFilter>("UNPAID");
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [isAdding, setIsAdding] = useState(false);
+  const [billedVisitId, setBilledVisitId] = useState(visitId ?? null);
+  const [openId, setOpenId] = useState(invoiceId ?? null);
+  const [adding, setAdding] = useState<{ visitId?: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   // The next page with a search starts empty.
@@ -61,6 +73,12 @@ export function FinanceScreen({
       },
     ),
   );
+  /** Also in the address, so a refresh shows the same invoice and doesn't start again with the visit. */
+  const show = (id: string | null) => {
+    setOpenId(id);
+    window.history.replaceState(null, "", id ? toInvoice(id) : FINANCE);
+  };
+
   const invoices = query.data?.pages.flatMap(({ items }) => items);
 
   return (
@@ -71,13 +89,27 @@ export function FinanceScreen({
           size="lg"
           onClick={() => {
             setMessage(null);
-            setIsAdding(true);
+            setAdding({});
           }}
         >
           <Plus aria-hidden />
           {t("new")}
         </Button>
       </div>
+      {billedVisitId && (
+        <VisitInvoice
+          appointmentId={billedVisitId}
+          onReady={(id) => {
+            setBilledVisitId(null);
+            show(id);
+          }}
+          onChoose={() => {
+            setAdding({ visitId: billedVisitId });
+            setBilledVisitId(null);
+            show(null);
+          }}
+        />
+      )}
       {hasReport && <FinanceReport branchId={branchId} />}
       {/* On phones the header has no room for it. */}
       <PortalSearch portal="clinic" className="sm:hidden" />
@@ -124,7 +156,7 @@ export function FinanceScreen({
                 invoice={invoice}
                 onOpen={() => {
                   setMessage(null);
-                  setOpenId(invoice.id);
+                  show(invoice.id);
                 }}
               />
             ))}
@@ -156,20 +188,21 @@ export function FinanceScreen({
       {openId && (
         <InvoiceSheet
           invoiceId={openId}
-          onClose={() => setOpenId(null)}
+          onClose={() => show(null)}
           onCancelled={(text) => {
-            setOpenId(null);
+            show(null);
             setMessage(text);
           }}
         />
       )}
-      {isAdding && (
+      {adding && (
         <NewInvoiceSheet
           branchId={branchId}
-          onClose={() => setIsAdding(false)}
+          visitId={adding.visitId}
+          onClose={() => setAdding(null)}
           onCreated={(id) => {
-            setIsAdding(false);
-            setOpenId(id);
+            setAdding(null);
+            show(id);
           }}
         />
       )}

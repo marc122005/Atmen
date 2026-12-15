@@ -37,7 +37,7 @@ const signIn = (
   email: string,
   password = PASSWORD,
   browser = from("203.0.113.7"),
-) => browser.post("/sign-in/email", { email, password });
+) => browser.signIn({ email, password });
 
 describe("attempt limits (AUTH-07)", () => {
   it("refuses the sixth sign-in to one account, from anywhere", async () => {

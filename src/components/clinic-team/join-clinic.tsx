@@ -35,28 +35,56 @@ export function SignInToJoin() {
   );
 }
 
-export function AcceptButton({ token }: { token: string }) {
+/** For someone signed in, with the right account. */
+export function AnswerButtons({ token }: { token: string }) {
   const t = useTranslations("clinicInvitation");
   const router = useRouter();
   const trpc = useTRPC();
-  const accept = useMutation(
-    trpc.clinicTeam.accept.mutationOptions({
-      onSuccess: () => {
+  const answer = useMutation(
+    trpc.clinicTeam.answerInvitation.mutationOptions({
+      onSuccess: (_, { accept }) => {
+        if (!accept) return;
         router.replace(ROUTES.start);
         router.refresh();
       },
     }),
   );
+  const { variables, isSuccess } = answer;
+  if (isSuccess && !variables.accept)
+    return (
+      <>
+        <div role="status" className="flex flex-col gap-1 text-center">
+          <p className="font-bold">{t("declined.title")}</p>
+          <p className="text-muted-foreground">{t("declined.body")}</p>
+        </div>
+        <Button asChild variant="outline" size="lg">
+          <Link href={ROUTES.start}>{t("continue")}</Link>
+        </Button>
+      </>
+    );
+  // Stays on while the next page loads.
+  const isBusy = answer.isPending || isSuccess;
+  const send = (accept: boolean) =>
+    answer.mutate({ invitation: { token }, accept });
   return (
     <>
-      {accept.isError && <AuthAlert>{t("failed")}</AuthAlert>}
+      {answer.isError && <AuthAlert>{t("failed")}</AuthAlert>}
       <SubmitButton
         type="button"
-        // Stays on while the next page loads.
-        isSending={accept.isPending || accept.isSuccess}
-        onClick={() => accept.mutate({ token })}
+        isSending={isBusy && variables?.accept === true}
+        disabled={isBusy}
+        onClick={() => send(true)}
       >
         {t("accept")}
+      </SubmitButton>
+      <SubmitButton
+        type="button"
+        variant="outline"
+        isSending={isBusy && variables?.accept === false}
+        disabled={isBusy}
+        onClick={() => send(false)}
+      >
+        {t("decline")}
       </SubmitButton>
     </>
   );
@@ -146,7 +174,11 @@ export function StaffAccountForm({ token }: { token: string }) {
         )}
       />
       {create.isError && !formState.isSubmitting && (
-        <AuthAlert>{tInvitation("failed")}</AuthAlert>
+        <AuthAlert>
+          {create.error.message === "HAS_ACCOUNT"
+            ? t("fields.email.taken")
+            : tInvitation("failed")}
+        </AuthAlert>
       )}
       <SubmitButton isSending={formState.isSubmitting || isDone}>
         {tInvitation("createAccount")}
