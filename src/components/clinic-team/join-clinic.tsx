@@ -146,7 +146,11 @@ export function StaffAccountForm({ token }: { token: string }) {
         )}
       />
       {create.isError && !formState.isSubmitting && (
-        <AuthAlert>{tInvitation("failed")}</AuthAlert>
+        <AuthAlert>
+          {create.error.message === "HAS_ACCOUNT"
+            ? t("fields.email.taken")
+            : tInvitation("failed")}
+        </AuthAlert>
       )}
       <SubmitButton isSending={formState.isSubmitting || isDone}>
         {tInvitation("createAccount")}

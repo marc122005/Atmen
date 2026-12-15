@@ -48,6 +48,7 @@ enum Locale {
 model User {
   id               String        @id @default(uuid(7)) @db.Uuid
   name             String
+  /// One account for each, of whatever kind. Always lowercase (CHECK in SQL).
   email            String        @unique
   emailVerified    Boolean       @default(false) @map("email_verified")
   image            String?

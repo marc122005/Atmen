@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Controller, type DefaultValues, useForm } from "react-hook-form";
 import type { z } from "zod";
 
@@ -11,6 +11,7 @@ import {
   type Choice,
   ClinicFields,
   DoctorFields,
+  EMAIL_TAKEN,
   PatientFields,
 } from "~/components/auth/sign-up-fields";
 import { StepIndicator } from "~/components/auth/step-indicator";
@@ -59,6 +60,7 @@ export function SignUpForm({
     control,
     handleSubmit,
     setValue,
+    setError,
     clearErrors,
     formState: { isSubmitting },
   } = useForm<SignUpInput, unknown, SignUp>({
@@ -73,11 +75,20 @@ export function SignUpForm({
     clearError();
   }, [accountType, setValue, clearErrors, clearError]);
 
+  // What the server said no to. Sending it again without a change would only use up an attempt.
+  const [takenEmail, setTakenEmail] = useState<string | null>(null);
+  const showTaken = () =>
+    setError("email", { type: EMAIL_TAKEN }, { shouldFocus: true });
+
   const submit = handleSubmit(async (values) => {
     clearError();
+    const email = values.email.toLowerCase();
+    if (email === takenEmail) return showTaken();
     const { error } = await authClient.signUp.email(values);
-    if (error) showError(error);
-    else onSent(values.email);
+    if (!error) return onSent(values.email);
+    if (error.code !== EMAIL_TAKEN) return showError(error);
+    setTakenEmail(email);
+    showTaken();
   });
   const isPatient = accountType === "PATIENT";
 

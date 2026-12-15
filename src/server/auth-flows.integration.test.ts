@@ -210,34 +210,30 @@ describe("sign-up (AUTH-02, AUTH-03)", () => {
     expect(emails).toEqual([]);
   });
 
-  it("says when a license is taken, the same for new and used emails", async () => {
+  it("says when a license is taken", async () => {
     const fields = await doctorFields();
     await signUp(fields);
-    const used = await signUp(fields);
-    const unused = await signUp({ ...fields, email: "new@example.test" });
-    expect(used).toMatchObject({
-      status: 409,
-      body: { code: "LICENSE_TAKEN" },
-    });
-    expect(unused.body).toEqual(used.body);
+    expect(
+      await signUp({ ...fields, email: "new@example.test" }),
+    ).toMatchObject({ status: 409, body: { code: "LICENSE_TAKEN" } });
 
-    const unknown = { ...fields, specialtyId: crypto.randomUUID() };
+    const unknown = {
+      ...fields,
+      email: "new@example.test",
+      specialtyId: crypto.randomUUID(),
+    };
     expect((await signUp(unknown)).status).toBe(400);
   });
 
-  it("needs a license file of its own, the same for new and used emails", async () => {
+  it("needs a license file of its own", async () => {
     const fields = { ...(await doctorFields()), licenseNumber: "D-2" };
     const { licenseFile: _, ...without } = fields;
     expect((await signUp(without)).status).toBe(400);
 
     await signUp({ ...fields, licenseNumber: "D-1" });
-    const used = await signUp(fields);
-    const unused = await signUp({ ...fields, email: "new@example.test" });
-    expect(used).toMatchObject({
-      status: 400,
-      body: { code: "LICENSE_FILE_EXPIRED" },
-    });
-    expect(unused.body).toEqual(used.body);
+    expect(
+      await signUp({ ...fields, email: "new@example.test" }),
+    ).toMatchObject({ status: 400, body: { code: "LICENSE_FILE_EXPIRED" } });
     expect(await db.user.count()).toBe(1);
   });
 
@@ -289,11 +285,62 @@ describe("sign-up (AUTH-02, AUTH-03)", () => {
     });
   });
 
-  it("answers the same when the email already has an account", async () => {
-    const first = await signUp();
-    const second = await signUp({ password: "another password" });
-    expect(second.status).toBe(first.status);
-    expect(second.body).toEqual(first.body);
+  const EMAIL_TAKEN = { status: 409, body: { code: "EMAIL_TAKEN" } };
+
+  it("refuses an email that has an account of any kind", async () => {
+    const doctor = await doctorFields();
+    const clinic = await clinicFields();
+    await signUp();
+    emails.length = 0;
+    for (const fields of [{}, doctor, clinic, { email: "Person@Example.TEST" }])
+      expect(await signUp(fields)).toMatchObject(EMAIL_TAKEN);
+    expect(await db.user.count()).toBe(1);
+    expect(await db.doctor.count()).toBe(0);
+    expect(await db.clinic.count()).toBe(0);
+    expect(emails).toEqual([]);
+
+    // The other way around too.
+    clearAttempts();
+    expect((await signUp({ ...doctor, email: "dr@example.test" })).status).toBe(
+      200,
+    );
+    expect(await signUp({ email: "dr@example.test" })).toMatchObject(
+      EMAIL_TAKEN,
+    );
+  });
+
+  it("makes one account when many requests come at the same moment", async () => {
+    const answers = await Promise.all(
+      Array.from({ length: 4 }, (_, index) =>
+        // Each from its own address, so the limit on attempts doesn't help.
+        signUp(
+          {},
+          createBrowser({ "X-Forwarded-For": `203.0.113.${index + 20}` }),
+        ),
+      ),
+    );
+    expect(answers.filter(({ status }) => status === 200)).toHaveLength(1);
+    for (const { status, body } of answers)
+      if (status !== 200) expect(body).toMatchObject({ code: "EMAIL_TAKEN" });
+    expect(await db.user.count()).toBe(1);
+    expect(await db.patient.count()).toBe(1);
+    expect(emails).toHaveLength(1);
+  });
+
+  it("is refused by the database itself, whatever the check before said", async () => {
+    await signUp();
+    const check = vi
+      .spyOn(signUpService, "findSignUpProblem")
+      .mockResolvedValueOnce(null);
+    const answer = await signUp({ password: "another password" });
+    check.mockRestore();
+    expect(answer).toMatchObject(EMAIL_TAKEN);
+
+    const { id: _, ...user } = await findUser();
+    for (const email of [EMAIL, EMAIL.toUpperCase()])
+      await expect(
+        db.user.create({ data: { ...user, email } }),
+      ).rejects.toThrow();
     expect(await db.user.count()).toBe(1);
   });
 

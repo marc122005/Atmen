@@ -265,7 +265,8 @@
       "email": {
         "label": "الإيميل",
         "placeholder": "name@example.com",
-        "error": "اكتب إيميل صحيح، زي name@example.com."
+        "error": "اكتب إيميل صحيح، زي name@example.com.",
+        "taken": "الإيميل ده مسجّل بالفعل. استخدم إيميل تاني."
       },
       "password": {
         "label": "كلمة السر",

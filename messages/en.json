@@ -265,7 +265,8 @@
       "email": {
         "label": "Email",
         "placeholder": "name@example.com",
-        "error": "Enter a valid email, such as name@example.com."
+        "error": "Enter a valid email, such as name@example.com.",
+        "taken": "This email address is already registered. Please use a different email address."
       },
       "password": {
         "label": "Password",

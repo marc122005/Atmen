@@ -17,6 +17,7 @@ import { sendEmail } from "~/server/lib/email";
 import { ROLE_IN_CLINIC } from "~/server/lib/permissions";
 import { forgetSlots } from "~/server/services/availability";
 import { forgetDirectory } from "~/server/services/doctor-directory";
+import { Prisma } from "../../../generated/prisma/client";
 
 /** Joining a clinic with the link from an invitation. Sending one is in clinic-members.ts. */
 
@@ -24,6 +25,9 @@ const TOKEN_BYTES = 32;
 
 const notFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "NOT_FOUND" });
+
+const hasAccount = () =>
+  new TRPCError({ code: "CONFLICT", message: "HAS_ACCOUNT" });
 
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -190,25 +194,32 @@ export async function createStaffAccount(
     select: { email: true },
   });
   if (!open) throw notFound();
-  if (await findUser(open.email))
-    throw new TRPCError({ code: "CONFLICT", message: "HAS_ACCOUNT" });
+  if (await findUser(open.email)) throw hasAccount();
   const context = await auth.$context;
   const hash = await context.password.hash(password);
 
   await db.$transaction(async (tx) => {
     const invitation = await useInvitation(tx, token);
-    const { id } = await tx.user.create({
-      data: {
-        name,
-        // How Better Auth saves and looks for it.
-        email: invitation.email.toLowerCase(),
-        emailVerified: true,
-        role: "CLINIC_STAFF",
-        status: "APPROVED",
-        locale,
-      },
-      select: { id: true },
-    });
+    const { id } = await tx.user
+      .create({
+        data: {
+          name,
+          // How Better Auth saves and looks for it.
+          email: invitation.email.toLowerCase(),
+          emailVerified: true,
+          role: "CLINIC_STAFF",
+          status: "APPROVED",
+          locale,
+        },
+        select: { id: true },
+      })
+      .catch((error: unknown) => {
+        // Someone used the email since the check above.
+        const isTaken =
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2002";
+        throw isTaken ? hasAccount() : error;
+      });
     await tx.account.create({
       data: {
         userId: id,

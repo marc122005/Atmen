@@ -196,6 +196,32 @@ describe("inviting staff", () => {
       createStaffAccount({ ...account, token: taken }, FROM),
     ).rejects.toMatchObject({ message: "HAS_ACCOUNT" });
   });
+
+  it("makes one account from two invitations that are used at the same moment", async () => {
+    const tokens = [
+      await invite(a, "desk@example.test", "STAFF"),
+      await invite(b, "desk@example.test", "STAFF"),
+    ];
+    const answers = await Promise.allSettled(
+      tokens.map((token) =>
+        createStaffAccount(
+          {
+            token,
+            name: "Desk",
+            password: PASSWORD,
+            agreesToTerms: true,
+            locale: "en",
+          },
+          FROM,
+        ),
+      ),
+    );
+    const refused = answers.filter(({ status }) => status === "rejected");
+    expect(refused).toMatchObject([{ reason: { message: "HAS_ACCOUNT" } }]);
+    expect(await db.user.count({ where: { email: "desk@example.test" } })).toBe(
+      1,
+    );
+  });
 });
 
 describe("the team", () => {

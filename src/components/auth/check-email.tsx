@@ -14,7 +14,7 @@ import { Button } from "~/components/ui/button";
 import { authClient } from "~/lib/auth-client";
 import { ROUTES } from "~/lib/routes";
 
-/** After signing up. Says the same whether or not the email already had an account (AUTH-09). */
+/** After signing up. */
 export function CheckEmail({ email }: { email: string }) {
   const t = useTranslations("auth.checkEmail");
   const { error, showError, clearError } = useAuthError();
