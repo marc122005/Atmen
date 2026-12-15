@@ -55,8 +55,9 @@ export function CalendarScreen() {
 
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[1.5fr_1fr]">
-      <Card className="min-w-0 gap-4 px-4 sm:px-5.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Little space at the sides, so a day is wide enough for a finger on a phone (UI-04). */}
+      <Card className="min-w-0 gap-4 px-2 sm:px-5.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2 sm:px-0">
           <h2 aria-live="polite" className="text-lg">
             {monthName}
           </h2>

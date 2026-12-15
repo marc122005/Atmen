@@ -25,7 +25,7 @@ export function MonthGrid({
   const today = toCairo(new Date()).date;
   return (
     <div className="flex flex-col gap-2">
-      <div aria-hidden className="grid grid-cols-7 gap-1 sm:gap-2">
+      <div aria-hidden className="grid grid-cols-7 gap-0.5 sm:gap-2">
         {days.slice(0, 7).map(({ date }) => (
           <span
             key={date}
@@ -35,7 +35,7 @@ export function MonthGrid({
           </span>
         ))}
       </div>
-      <ul className="grid grid-cols-7 gap-1 sm:gap-2">
+      <ul className="grid grid-cols-7 gap-0.5 sm:gap-2">
         {days.map(({ date, count, isOff }) => {
           const isToday = date === today;
           const isOther = date.slice(0, 7) !== month.slice(0, 7);
