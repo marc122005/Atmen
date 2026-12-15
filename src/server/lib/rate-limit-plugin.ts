@@ -17,7 +17,10 @@ import {
   takeAttempt,
   WINDOW_MINUTES,
 } from "~/server/lib/ratelimit";
-import { getPendingSignIn } from "~/server/lib/sign-in-plugin";
+import {
+  getPendingSignIn,
+  isWrongAccountType,
+} from "~/server/lib/sign-in-plugin";
 import ar from "../../../messages/ar.json";
 import en from "../../../messages/en.json";
 
@@ -99,10 +102,12 @@ export const rateLimitPlugin = () =>
       after: [
         {
           // A correct sign-in doesn't count. Otherwise a clinic, where everyone shares one IP address,
-          // would be locked out after five people signed in.
+          // would be locked out after five people signed in. Nor does choosing the wrong account type: the
+          // password was right, so it wasn't a guess.
           matcher: ({ path }) => getAction(path) === "sign-in",
           handler: createAuthMiddleware(async (ctx) => {
-            if (!isAPIError(ctx.context.returned))
+            const { returned } = ctx.context;
+            if (!isAPIError(returned) || isWrongAccountType(returned))
               await giveBackAttempt("sign-in", getSender(ctx));
           }),
         },

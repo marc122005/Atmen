@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ACCOUNT_TYPE_HEADER } from "~/lib/constants";
 import { daysAfter, fromCairoLocal, toCairo, weekdayOf } from "~/lib/time";
 import { createCaller } from "~/server/api/root";
 import { auth } from "~/server/auth";
@@ -171,6 +172,7 @@ describe("inviting staff", () => {
     });
     const { user } = await auth.api.signInEmail({
       body: { email: "desk@example.test", password: PASSWORD },
+      headers: { [ACCOUNT_TYPE_HEADER]: "CLINIC" },
     });
     expect(user.name).toBe("Front Desk");
     await expect(createStaffAccount(account, FROM)).rejects.toMatchObject(

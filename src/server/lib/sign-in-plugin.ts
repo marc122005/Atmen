@@ -8,8 +8,11 @@ import {
   isAPIError,
 } from "better-auth/api";
 
+import { ACCOUNT_TYPE_HEADER } from "~/lib/constants";
 import { db } from "~/server/db";
+import type { SignInType } from "~/schemas/auth";
 import { writeAudit } from "~/server/lib/audit";
+import type { UserRole } from "../../../generated/prisma/enums";
 
 type Context = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
@@ -17,6 +20,16 @@ const FIRST_STEP_PATHS = ["/sign-in/email", "/passkey/verify-authentication"];
 const SECOND_STEP_PREFIX = "/two-factor/verify-";
 
 const FAILED_CODE = "SIGN_IN_FAILED";
+const MISMATCH_CODE = "ACCOUNT_TYPE_MISMATCH";
+
+/** What each role has to choose on the sign-in page. Staff use the clinic's. */
+export const SIGN_IN_TYPE_OF = {
+  PATIENT: "PATIENT",
+  DOCTOR: "DOCTOR",
+  CLINIC_OWNER: "CLINIC",
+  CLINIC_STAFF: "CLINIC",
+  ADMIN: "ADMIN",
+} as const satisfies Record<UserRole, SignInType>;
 
 /** The same answer for every reason, so nobody can find out which emails have an account (AUTH-09). */
 const signInFailed = () =>
@@ -25,11 +38,32 @@ const signInFailed = () =>
     message: "The sign-in details are not correct",
   });
 
-const isSignInFailure = (body: unknown) =>
+const hasCode = (body: unknown, code: string) =>
   typeof body === "object" &&
   body !== null &&
   "code" in body &&
-  body.code === FAILED_CODE;
+  body.code === code;
+
+/** Someone with the right password or passkey, who chose another account type than theirs. */
+export const isWrongAccountType = (error: unknown) =>
+  isAPIError(error) && hasCode(error.body, MISMATCH_CODE);
+
+/**
+ * Stops a sign-in as another kind of account than it is. Called just before the session is made, so only
+ * after a correct password or passkey: anyone else gets the usual answer, which says nothing (AUTH-09).
+ */
+export function assertAccountType(
+  ctx: { path?: string; headers?: Headers } | null,
+  role: UserRole,
+) {
+  // The second step and a new password also make a session. There the account is already known.
+  if (!FIRST_STEP_PATHS.includes(ctx?.path ?? "")) return;
+  if (ctx?.headers?.get(ACCOUNT_TYPE_HEADER) === SIGN_IN_TYPE_OF[role]) return;
+  throw new APIError("FORBIDDEN", {
+    code: MISMATCH_CODE,
+    message: "The account is of another type",
+  });
+}
 
 /** Set while someone has given their password but not their code yet. */
 export const getPendingSignIn = (ctx: Context) =>
@@ -67,7 +101,7 @@ export const signInPlugin = () =>
         .clone()
         .json()
         .catch(() => null);
-      if (!isSignInFailure(body)) return;
+      if (!hasCode(body, FAILED_CODE)) return;
       return {
         response: new Response(response.body, {
           status: 401,
@@ -102,7 +136,9 @@ export const signInPlugin = () =>
                 actorRole: actor?.role ?? null,
               });
               // After a correct password, "wrong code" gives nothing away.
-              if (!isSecondStep) throw signInFailed();
+              // And someone who knows the password may hear that they chose the wrong account type.
+              if (!isSecondStep && !isWrongAccountType(ctx.context.returned))
+                throw signInFailed();
               return;
             }
 

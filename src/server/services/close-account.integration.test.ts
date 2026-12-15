@@ -145,7 +145,7 @@ describe("closing an account (PRIV-07)", () => {
     expect(await db.session.count({ where: { userId } })).toBe(0);
     // Also with the right password.
     const again = createBrowser();
-    await again.post("/sign-in/email", { email: EMAIL, password });
+    await again.signIn({ email: EMAIL, password });
     expect(await db.session.count({ where: { userId } })).toBe(0);
 
     const { upcoming, past, consent, link, relative } = made;
@@ -225,7 +225,7 @@ describe("closing an account (PRIV-07)", () => {
     };
     await reactivateAccount(actor, userId);
     const browser = createBrowser();
-    await browser.post("/sign-in/email", { email: EMAIL, password });
+    await browser.signIn({ email: EMAIL, password });
     expect(await db.session.count({ where: { userId } })).toBe(1);
     expect(await findCard(doctor.userId, "token")).not.toBeNull();
     await expect(

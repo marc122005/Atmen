@@ -5,7 +5,7 @@ import { Fingerprint, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { AuthAlert } from "~/components/auth/auth-alert";
@@ -15,6 +15,7 @@ import { SubmitButton } from "~/components/forms/submit-button";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { authClient } from "~/lib/auth-client";
+import { ACCOUNT_TYPE_HEADER } from "~/lib/constants";
 import { takeReturnPath } from "~/lib/return-path";
 import { ROUTES } from "~/lib/routes";
 import { type AccountType, signInSchema } from "~/schemas/auth";
@@ -33,6 +34,12 @@ export function SignInForm({ accountType }: { accountType: AccountType }) {
     defaultValues: { email: "", password: "", rememberMe: true },
   });
 
+  // What went wrong as one kind of account says nothing about another.
+  useEffect(clearError, [accountType, clearError]);
+
+  // The server compares this with the real one, so it can't be used to get into another kind of account.
+  const asChosen = { headers: { [ACCOUNT_TYPE_HEADER]: accountType } };
+
   const enter = () => {
     router.replace(takeReturnPath() ?? ROUTES.start);
     router.refresh();
@@ -41,7 +48,7 @@ export function SignInForm({ accountType }: { accountType: AccountType }) {
   const submit = handleSubmit(async (values) => {
     clearError();
     setIsSending(true);
-    const result = await authClient.signIn.email(values);
+    const result = await authClient.signIn.email(values, asChosen);
     if (result.error) {
       showError(result.error);
       setIsSending(false);
@@ -53,7 +60,9 @@ export function SignInForm({ accountType }: { accountType: AccountType }) {
   const usePasskey = async () => {
     clearError();
     setIsSending(true);
-    const { error } = await authClient.signIn.passkey();
+    const { error } = await authClient.signIn.passkey({
+      fetchOptions: asChosen,
+    });
     if (!error) return enter();
     setIsSending(false);
     const code = "code" in error ? error.code : undefined;

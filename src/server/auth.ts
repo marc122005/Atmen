@@ -26,7 +26,7 @@ import { sendEmail } from "~/server/lib/email";
 import { logger } from "~/server/lib/logger";
 import { rateLimitPlugin } from "~/server/lib/rate-limit-plugin";
 import { getSessionExpiry } from "~/server/lib/session-expiry";
-import { signInPlugin } from "~/server/lib/sign-in-plugin";
+import { assertAccountType, signInPlugin } from "~/server/lib/sign-in-plugin";
 import { SIGN_UP_PATH, signUpPlugin } from "~/server/lib/sign-up-plugin";
 import { claimNationalId, createProfile } from "~/server/services/sign-up";
 import { AccountStatus, UserRole } from "../../generated/prisma/enums";
@@ -189,13 +189,14 @@ export const auth = betterAuth({
     },
     session: {
       create: {
-        before: async ({ userId }) => {
+        before: async ({ userId }, ctx) => {
           const user = await db.user.findUnique({
             where: { id: userId },
             select: { role: true, status: true },
           });
           // No session, so signing in fails like with a wrong password.
           if (!user || isBlocked(user.status)) return false;
+          assertAccountType(ctx, user.role);
           return { data: { expiresAt: getSessionExpiry(user.role) } };
         },
       },

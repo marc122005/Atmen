@@ -335,6 +335,7 @@
       }
     },
     "errors": {
+      "ACCOUNT_TYPE_MISMATCH": "The account type you chose doesn't match this account. Choose the right type, then sign in again.",
       "SIGN_IN_FAILED": "These details are not correct. Check them, and that you opened the link in your email.",
       "CODE_FAILED": "This code is not correct, or too much time has passed.",
       "SIGN_IN_EXPIRED": "This sign-in took too long or had too many wrong codes. Sign in again.",

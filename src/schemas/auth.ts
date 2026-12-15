@@ -13,6 +13,9 @@ import {
 export const accountTypeSchema = z.enum(["PATIENT", "DOCTOR", "CLINIC"]);
 export type AccountType = z.infer<typeof accountTypeSchema>;
 
+/** What people can sign in as. Admins have a page of their own (AUTH-11). */
+export type SignInType = AccountType | "ADMIN";
+
 export const MIN_PASSWORD_LENGTH = 8;
 /** Better Auth's own limit. */
 export const MAX_PASSWORD_LENGTH = 128;

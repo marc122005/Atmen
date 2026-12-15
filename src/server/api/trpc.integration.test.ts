@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { db } from "~/server/db";
+import { SIGN_IN_TYPE_OF } from "~/server/lib/sign-in-plugin";
 import { clearAttempts } from "~/server/lib/ratelimit";
 import {
   catchEmails,
@@ -91,7 +92,10 @@ async function signUp(data: { role?: UserRole; status?: AccountStatus }) {
     where: { email },
     data: { emailVerified: true, ...data },
   });
-  await browser.post("/sign-in/email", { email, password: PASSWORD });
+  await browser.signIn(
+    { email, password: PASSWORD },
+    SIGN_IN_TYPE_OF[user.role],
+  );
   return { browser, userId: user.id, caller: await callAs(browser) };
 }
 
@@ -290,7 +294,7 @@ describe("over HTTP", () => {
   it("renews the cookie of a patient who stays signed in", async () => {
     const { userId } = await signUp({});
     const browser = createBrowser();
-    await browser.post("/sign-in/email", {
+    await browser.signIn({
       email: "user@example.test",
       password: PASSWORD,
       rememberMe: true,
