@@ -10,7 +10,7 @@ import {
   type RoomUpdate,
   type ServiceUpdate,
 } from "~/schemas/clinic";
-import type { Actor } from "~/server/lib/audit";
+import { type Actor, writeAudit } from "~/server/lib/audit";
 import type { createClinicDb } from "~/server/lib/clinic-db";
 import { forgetDirectory } from "~/server/services/doctor-directory";
 import {
@@ -42,6 +42,7 @@ export async function getClinicSettings({
         phone: true,
         email: true,
         logoFileId: true,
+        autoConfirmBookings: true,
         branches: {
           orderBy: [{ isMain: "desc" }, { id: "asc" }],
           select: {
@@ -108,6 +109,29 @@ export async function updateClinicContact(
   });
   if (logoFileId && before.logoFileId && before.logoFileId !== logoFileId)
     await deleteClinicLogo(before.logoFileId);
+}
+
+/** For the doctors the clinic answers for. An owner who is a doctor has their own setting. */
+export async function setClinicAutoConfirm(
+  { actor, clinicId, clinicDb }: ClinicContext,
+  isOn: boolean,
+) {
+  await clinicDb.$transaction(async (tx) => {
+    await tx.clinic.update({
+      where: { id: clinicId },
+      data: { autoConfirmBookings: isOn },
+      select: { id: true },
+    });
+    await writeAudit(
+      {
+        ...actor,
+        action: "SETTINGS_CHANGED",
+        resourceType: "clinic",
+        resourceId: clinicId,
+      },
+      tx,
+    );
+  });
 }
 
 export async function saveBranch(

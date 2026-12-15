@@ -3,7 +3,58 @@ import "server-only";
 import { addDays, fromCairoLocal } from "~/lib/time";
 import type { ClinicDay } from "~/schemas/clinic-calendar";
 import { db } from "~/server/db";
+import { listOwnerDoctors } from "~/server/services/booking-answers";
 import type { ClinicContext } from "~/server/services/clinic-settings";
+import type { Prisma } from "../../../generated/prisma/client";
+
+/** More than anyone answers in one go. The next ones appear as these are answered. */
+const REQUESTS_SHOWN = 50;
+
+/**
+ * What patients asked for and the clinic still has to answer, in all its branches, the first visit first.
+ * Not what a doctor answers who owns the clinic. Like in the calendar, without the reason (AUTHZ-07).
+ */
+export async function listClinicRequests({ clinicDb }: ClinicContext) {
+  const where = {
+    status: "REQUESTED",
+    startsAt: { gt: new Date() },
+    deletedAt: null,
+    doctorId: { notIn: await listOwnerDoctors({ clinicDb }) },
+  } satisfies Prisma.AppointmentWhereInput;
+  const [total, rows] = await Promise.all([
+    clinicDb.appointment.count({ where }),
+    clinicDb.appointment.findMany({
+      where,
+      take: REQUESTS_SHOWN,
+      orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        updatedAt: true,
+        doctorId: true,
+        startsAt: true,
+        visitType: true,
+        branchId: true,
+        proposedStartsAt: true,
+        branch: { select: { name: true } },
+        doctor: { select: { user: { select: { name: true } } } },
+        patient: { select: { fullName: true } },
+        clinicPatient: { select: { fullName: true } },
+      },
+    }),
+  ]);
+  return {
+    total,
+    items: rows.map(
+      ({ updatedAt, branch, doctor, patient, clinicPatient, ...request }) => ({
+        ...request,
+        version: updatedAt,
+        branchName: branch?.name ?? null,
+        doctorName: doctor.user.name,
+        patientName: (clinicPatient ?? patient)!.fullName,
+      }),
+    ),
+  };
+}
 
 /**
  * One day of a branch, with a column for each doctor who works there. Why someone comes is between them
@@ -17,7 +68,7 @@ export async function getClinicDay(
     gte: fromCairoLocal(date, "00:00"),
     lt: fromCairoLocal(addDays(date, 1), "00:00"),
   };
-  const [members, rules, extraHours, visits] = await Promise.all([
+  const [members, rules, extraHours, visits, owners] = await Promise.all([
     clinicDb.clinicMember.findMany({
       where: { status: "ACTIVE", user: { doctor: { isNot: null } } },
       orderBy: { id: "asc" },
@@ -53,10 +104,12 @@ export async function getClinicDay(
         branchId: true,
         feePiasters: true,
         checkedInAt: true,
+        proposedStartsAt: true,
         patient: { select: { fullName: true } },
         clinicPatient: { select: { fullName: true } },
       },
     }),
+    listOwnerDoctors({ clinicDb }),
   ]);
 
   const hasHours = new Set(
@@ -103,6 +156,9 @@ export async function getClinicDay(
         .map(({ updatedAt, patient, clinicPatient, ...visit }) => ({
           ...visit,
           version: updatedAt,
+          /** Whether a request waits for the clinic, and not for the doctor who owns it. */
+          isForClinic:
+            visit.status === "REQUESTED" && !owners.includes(visit.doctorId),
           // The name the clinic knows. One of them is always there (CHECK in SQL).
           patientName: (clinicPatient ?? patient)!.fullName,
         })),

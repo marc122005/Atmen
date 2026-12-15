@@ -109,7 +109,7 @@ erDiagram
 
 | الجدول | الأعمدة | المفاتيح والـ constraints |
 | --- | --- | --- |
-| `clinics` | owner\_user\_id, name\_ar, name\_en, license\_number, verification\_status (`verification_status`), phone?, email?, logo\_file\_id?, ai\_settings (jsonb), verified\_at?, verified\_by\_id? | PK id · FK owner\_user\_id → users · FK logo\_file\_id → files · UQ license\_number |
+| `clinics` | owner\_user\_id, name\_ar, name\_en, license\_number, verification\_status (`verification_status`), phone?, email?, logo\_file\_id?, ai\_settings (jsonb), auto\_confirm\_bookings (default false), verified\_at?, verified\_by\_id? | PK id · FK owner\_user\_id → users · FK logo\_file\_id → files · UQ license\_number |
 | `clinic_branches` | clinic\_id, name, area\_id, address\_line, latitude?, longitude?, phone?, working\_hours (jsonb), timezone, is\_main | PK id · FK clinic\_id → clinics · FK area\_id → areas · IDX clinic\_id · IDX area\_id · UQ (clinic\_id, id) للـ composite FKs · partial UQ (clinic\_id) WHERE is\_main |
 | `rooms` | clinic\_id, branch\_id, name, is\_active | PK id · FK → clinics · FK (clinic\_id, branch\_id) → clinic\_branches · UQ (branch\_id, name) · UQ (branch\_id, id) للـ composite FKs |
 | `clinic_members` | clinic\_id, user\_id, member\_role (`clinic_member_role`), status (`member_status`), default\_branch\_id?, job\_title?, salary\_piasters?, joined\_at? | PK id · FK → clinics · FK → users · FK (clinic\_id, default\_branch\_id) → clinic\_branches · CHECK salary\_piasters >= 0 · UQ (clinic\_id, user\_id) · UQ (clinic\_id, id) للـ composite FKs · IDX user\_id |

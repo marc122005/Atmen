@@ -16,7 +16,7 @@ import ar from "../../../messages/ar.json";
 import en from "../../../messages/en.json";
 
 const MESSAGES = { ar, en };
-const { patient, doctor, admin } = PORTALS;
+const { patient, doctor, clinic, admin } = PORTALS;
 
 /** Everything people are told about, and the page where they can do something with it. */
 const EVENTS = {
@@ -32,6 +32,13 @@ const EVENTS = {
   "visit.clinicMoved": { type: "APPOINTMENT", link: ROUTES.visits },
   "visit.clinicCancelled": { type: "APPOINTMENT", link: ROUTES.visits },
   "visit.reminder": { type: "APPOINTMENT", link: ROUTES.visits },
+  "clinicVisit.requested": {
+    type: "APPOINTMENT",
+    link: ROUTES.clinicRequests,
+  },
+  "clinicVisit.booked": { type: "APPOINTMENT", link: clinic.calendar },
+  "clinicVisit.moved": { type: "APPOINTMENT", link: clinic.calendar },
+  "clinicVisit.cancelled": { type: "APPOINTMENT", link: clinic.calendar },
   "access.requested": { type: "CONSENT", link: patient.access },
   "access.approved": { type: "CONSENT", link: doctor.patients },
   "access.revoked": { type: "CONSENT", link: doctor.patients },

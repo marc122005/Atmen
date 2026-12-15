@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  autoConfirmSchema,
   clinicContactSchema,
   openingHoursSchema,
   saveBranchSchema,
@@ -17,6 +18,7 @@ import {
   saveBranch,
   saveRoom,
   saveService,
+  setClinicAutoConfirm,
   setOpeningHours,
   updateClinicContact,
 } from "~/server/services/clinic-settings";
@@ -29,6 +31,9 @@ export const clinicRouter = createTRPCRouter({
   updateContact: manageProcedure
     .input(clinicContactSchema)
     .mutation(({ ctx, input }) => updateClinicContact(ctx, input)),
+  setAutoConfirm: manageProcedure
+    .input(autoConfirmSchema)
+    .mutation(({ ctx, input }) => setClinicAutoConfirm(ctx, input.isOn)),
   saveBranch: manageProcedure
     .input(saveBranchSchema)
     .mutation(({ ctx, input }) => saveBranch(ctx, input)),

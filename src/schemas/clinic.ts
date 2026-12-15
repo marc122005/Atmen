@@ -22,6 +22,9 @@ export const clinicContactSchema = z.object({
 });
 export type ClinicContact = z.infer<typeof clinicContactSchema>;
 
+/** Whether bookings are confirmed at once. */
+export const autoConfirmSchema = z.object({ isOn: z.boolean() });
+
 export const branchDetailsSchema = z.object({
   name: text(100),
   areaId: z.uuid(),
