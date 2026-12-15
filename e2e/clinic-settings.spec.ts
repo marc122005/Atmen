@@ -32,6 +32,14 @@ test("an owner sets up two branches, and switches between them", async ({
   await press(page, t.details.save);
   await expect(page.getByText(t.details.saved)).toBeVisible();
 
+  // Who answers booking requests stays the same after a reload.
+  const isAutomatic = page.getByRole("switch", { name: t.bookings.auto });
+  await expect(isAutomatic).not.toBeChecked();
+  await isAutomatic.click();
+  await expect(isAutomatic).toBeEnabled();
+  await page.reload();
+  await expect(isAutomatic).toBeChecked();
+
   // Each branch has its own rooms and hours.
   const rooms = page.getByRole("region", { name: t.rooms.title });
   await press(page, t.rooms.add);

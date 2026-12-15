@@ -13,6 +13,7 @@ import { BookSheet } from "~/components/clinic-calendar/book-sheet";
 import {
   type CalendarDoctor,
   useClinicDay,
+  useClinicRequests,
 } from "~/components/clinic-calendar/use-clinic-visits";
 import { VisitSheet } from "~/components/clinic-calendar/visit-sheet";
 import {
@@ -32,6 +33,7 @@ import {
   formatTime,
 } from "~/lib/format";
 import { PORTALS } from "~/lib/portals";
+import { ROUTES } from "~/lib/routes";
 import { fromCairoLocal, toCairo } from "~/lib/time";
 import { type RouterOutputs, useTRPC } from "~/trpc/react";
 
@@ -178,6 +180,7 @@ export function OverviewScreen({
           }}
         />
         <div className="flex min-w-0 flex-col gap-5">
+          <RequestsCard />
           <SettingsCard title={t("week")}>
             {week ? (
               <BarChart
@@ -240,6 +243,36 @@ export function OverviewScreen({
         />
       )}
     </div>
+  );
+}
+
+/** From now on, whatever the day or the branch: nobody looks for them day by day. */
+function RequestsCard() {
+  const t = useTranslations("clinicRequests");
+  const { data, isError, refetch } = useClinicRequests({ isLive: true });
+  return (
+    <SettingsCard title={t("title")}>
+      {data ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p
+            className={
+              data.total ? "font-bold text-terracotta" : "text-muted-foreground"
+            }
+          >
+            {t("count", { count: data.total })}
+          </p>
+          <Button asChild variant="outline">
+            <Link href={ROUTES.clinicRequests}>{t("open")}</Link>
+          </Button>
+        </div>
+      ) : (
+        <CardPlaceholder
+          rows={1}
+          isError={isError}
+          onRetry={() => void refetch()}
+        />
+      )}
+    </SettingsCard>
   );
 }
 

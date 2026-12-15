@@ -28,6 +28,7 @@ import { Card } from "~/components/ui/card";
 import { useVisitError } from "~/components/visits/use-visits";
 import { formatDay, formatTime } from "~/lib/format";
 import { PORTALS } from "~/lib/portals";
+import { ROUTES } from "~/lib/routes";
 import { addDays, fromCairoLocal, toCairo } from "~/lib/time";
 
 export const STATUS_LOOK = {
@@ -46,6 +47,7 @@ export function CalendarScreen({ branchId }: { branchId: string }) {
   const t = useTranslations("clinicCalendar");
   const tPages = useTranslations("portals.clinic");
   const tSchedule = useTranslations("schedule");
+  const tRequests = useTranslations("clinicRequests");
   const locale = useLocale();
   const step = useVisitStep();
   const getError = useVisitError();
@@ -159,10 +161,17 @@ export function CalendarScreen({ branchId }: { branchId: string }) {
         )}
       </Card>
       {waiting > 0 && (
-        <p className="flex items-center gap-3 rounded-lg bg-destructive-soft px-5 py-4 text-sm text-destructive">
-          <Clock aria-hidden className="size-4 shrink-0" />
-          {t("notConfirmed", { count: waiting })}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-destructive-soft px-5 py-4 text-sm text-destructive">
+          <p className="flex items-center gap-3">
+            <Clock aria-hidden className="size-4 shrink-0" />
+            {t("notConfirmed", { count: waiting })}
+          </p>
+          {all.some(({ isForClinic }) => isForClinic) && (
+            <Button asChild variant="outline">
+              <Link href={ROUTES.clinicRequests}>{tRequests("open")}</Link>
+            </Button>
+          )}
+        </div>
       )}
       {opened && openedVisit && (
         <VisitSheet
