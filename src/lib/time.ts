@@ -2,6 +2,7 @@ import {
   addHours,
   addMinutes,
   differenceInMilliseconds,
+  differenceInMinutes,
   isValid,
 } from "date-fns";
 import { millisecondsInDay } from "date-fns/constants";
@@ -73,6 +74,8 @@ export const daysAfter = (instant: Date, days: number) =>
 
 export const minutesAfter = (instant: Date, minutes: number) =>
   addMinutes(instant, minutes);
+export const minutesBetween = (start: Date, end: Date) =>
+  differenceInMinutes(end, start);
 
 /** Calendar arithmetic in UTC, which has no clock changes. */
 export const addDays = (date: string, days: number) =>

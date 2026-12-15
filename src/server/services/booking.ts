@@ -12,6 +12,7 @@ import {
   type Slot,
 } from "~/server/services/availability";
 import { whoAnswers } from "~/server/services/booking-answers";
+import { syncCalendarEvent } from "~/server/services/calendar-events";
 import type { ClinicContext } from "~/server/services/clinic-settings";
 import { openFamilyFile } from "~/server/services/family-access";
 import { assertBookingsOpen } from "~/server/services/platform-settings";
@@ -192,6 +193,7 @@ function saveBooking({
       },
       select: { ...BOOKED, patient: { select: { userId: true } } },
     });
+    if (isConfirmed) await syncCalendarEvent(tx, appointment.id);
     const about = {
       event,
       appointmentId: appointment.id,

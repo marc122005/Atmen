@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import ar from "../messages/ar.json" with { type: "json" };
 import en from "../messages/en.json" with { type: "json" };
+import { toCairo } from "../src/lib/time";
 import {
   createPatient,
   digits,
@@ -80,10 +81,43 @@ test("from finding a doctor to taking the records back", async ({
     patientPage.getByText(t.booking.done.requestedBody),
   ).toBeVisible();
 
-  // The doctor accepts. That opens nothing.
+  // Nothing is in the patient's calendar before the doctor accepts. Opening records is another matter.
+  const calendar = t.patientCalendar;
+  const event = patientPage.getByRole("listitem", {
+    name: t.records.doctor.replace("{name}", doctorName),
+  });
+  const { startsAt } = await db.appointment.findFirstOrThrow({
+    where: { patientId },
+  });
+  const openCalendar = async () => {
+    await patientPage.goto("/patient/calendar");
+    // The visit can be in the next month.
+    if (
+      toCairo(startsAt).date.slice(0, 7) !==
+      toCairo(new Date()).date.slice(0, 7)
+    )
+      await press(patientPage, calendar.after);
+  };
+  await openCalendar();
+  await expect(patientPage.getByText(calendar.emptyMonth)).toBeVisible();
   await page.goto("/doctor/requests");
   await press(page, t.requests.accept);
   await expect(page.getByText(t.requests.empty)).toBeVisible();
+  await openCalendar();
+  await expect(event).toHaveCount(1);
+  await expect(
+    event.getByText(calendar.status.CONFIRMED, { exact: true }),
+  ).toBeVisible();
+  const download = patientPage.waitForEvent("download");
+  await event.getByRole("button", { name: calendar.save }).click();
+  expect((await download).suggestedFilename()).toMatch(/^atmen-visit-.*ics$/);
+  // It fits on a phone.
+  await patientPage.setViewportSize({ width: 375, height: 812 });
+  expect(
+    await patientPage.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+  await patientPage.setViewportSize({ width: 1280, height: 720 });
+
   const record = `/doctor/patient-record/${patientId}`;
   const notShared = page.getByText(t.patientFile.notShared.title);
   await page.goto(record);
@@ -135,5 +169,18 @@ test("from finding a doctor to taking the records back", async ({
   await expect(page.locator("body")).not.toContainText("Atorvastatin");
   await patientPage.goto("/patient/medical-history");
   await expect(patientPage.getByText("Atorvastatin").first()).toBeVisible();
+
+  // Cancelling the visit shows in the calendar too.
+  await patientPage.goto("/patient/visits");
+  await press(patientPage, t.visits.cancel.open);
+  await patientPage
+    .getByRole("alertdialog")
+    .getByRole("button", { name: t.visits.cancel.confirm })
+    .click();
+  await expect(patientPage.getByText(t.visits.cancel.done)).toBeVisible();
+  await openCalendar();
+  await expect(
+    event.getByText(calendar.status.CANCELLED, { exact: true }),
+  ).toBeVisible();
   await context.close();
 });

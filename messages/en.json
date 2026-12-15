@@ -435,6 +435,7 @@
       "medicalHistory": "Medical history",
       "aiAssistant": "AI assistant",
       "book": "Book a doctor",
+      "calendar": "My calendar",
       "labAnalyzer": "Lab analyzer",
       "access": "Access & privacy",
       "emergencyCard": "Emergency card",
@@ -1080,7 +1081,7 @@
       },
       "confirmed": {
         "title": "Your visit is confirmed",
-        "body": "Your visit on {when} is confirmed."
+        "body": "Your visit on {when} is confirmed, and is in your calendar."
       },
       "declined": {
         "title": "Your request wasn't accepted",
@@ -3232,6 +3233,28 @@
           "text": "Write to us at [support email] and we will answer you."
         }
       }
+    }
+  },
+  "patientCalendar": {
+    "eyebrow": "Your visits",
+    "title": "My calendar",
+    "subtitle": "Confirmed visits are added by themselves, and change here when they change.",
+    "visits": "Change or cancel a visit",
+    "before": "Earlier month",
+    "after": "Later month",
+    "wholeMonth": "Whole month",
+    "emptyDay": "No visits on this day.",
+    "emptyMonth": "No visits in this month. A visit appears here once it is confirmed.",
+    "clinic": "Clinic",
+    "address": "Address",
+    "type": "Visit",
+    "fee": "Fee",
+    "reason": "Reason",
+    "save": "Add to my phone",
+    "status": {
+      "CONFIRMED": "Confirmed",
+      "TENTATIVE": "New time, not confirmed yet",
+      "CANCELLED": "Cancelled"
     }
   }
 }

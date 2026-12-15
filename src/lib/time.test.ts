@@ -7,6 +7,7 @@ import {
   fromCairoLocal,
   getAge,
   getDaysLeft,
+  minutesBetween,
   startOfCairoDay,
   toCairo,
   weekdayOf,
@@ -195,6 +196,16 @@ describe.each([
         RangeError,
       );
     });
+  });
+});
+
+describe("minutesBetween", () => {
+  it("counts real minutes, also when the clocks change", () => {
+    // Egypt's summer time began on 24 April 2026 at midnight.
+    const before = fromCairoLocal("2026-04-23", "23:30");
+    const after = fromCairoLocal("2026-04-24", "01:30");
+    expect(minutesBetween(before, after)).toBe(60);
+    expect(minutesBetween(before, before)).toBe(0);
   });
 });
 

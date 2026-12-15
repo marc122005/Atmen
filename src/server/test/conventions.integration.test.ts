@@ -11,13 +11,13 @@ const names = (rows: Names) => rows.map((row) => row.name);
 
 /** Rules every table must follow, checked on the real schema so a new table can't forget one. */
 describe("database conventions", () => {
-  it("has the 62 tables of docs/database-design.md", async () => {
+  it("has the 63 tables of docs/database-design.md", async () => {
     const [row] = await db.$queryRaw<[{ count: number }]>`
       SELECT count(*)::int AS count FROM pg_class
       WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')
         -- The audit log's monthly tables count as one.
         AND NOT relispartition AND relname <> '_prisma_migrations'`;
-    expect(row.count).toBe(62);
+    expect(row.count).toBe(63);
   });
 
   it("uses snake_case for tables and columns (DATA-01)", async () => {

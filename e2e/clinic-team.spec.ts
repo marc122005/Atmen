@@ -8,6 +8,7 @@ import {
   createCode,
   digits,
   field,
+  fillSignIn,
   makeDoctor,
   makeOwner,
   PASSWORD,
@@ -143,9 +144,7 @@ test("a doctor signs in and accepts an invitation", async ({ page }) => {
 
   await page.goto(link);
   await page.getByRole("link", { name: t.signIn, exact: true }).click();
-  await field(page, "email").fill(email);
-  await field(page, "password").fill(PASSWORD);
-  await press(page, texts().signIn.submit.PATIENT);
+  await fillSignIn(page, "DOCTOR", email);
   await page.waitForURL("/two-step");
   await page
     .getByLabel(texts().fields.code.label)
@@ -159,6 +158,88 @@ test("a doctor signs in and accepts an invitation", async ({ page }) => {
     await db.clinicMember.findFirst({ where: { clinicId: clinic.id, userId } }),
   ).toMatchObject({ memberRole: "DOCTOR", status: "ACTIVE" });
 
+  await page.goto(link);
+  await expect(
+    page.getByRole("heading", { name: t.notFound.title }),
+  ).toBeVisible();
+});
+
+test("a doctor answers invitations from their home page, and the clinic sees it", async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  const t = messages().clinicInvitation;
+  const tTeam = messages().clinicTeam;
+  const isArabic = test.info().project.name === "ar";
+  const clinicName = isArabic ? "عيادة القلب" : "Heart Clinic";
+  const { email, userId } = await makeDoctor(page);
+
+  // The owner, in another browser.
+  const { locale, baseURL } = test.info().project.use;
+  const context = await browser.newContext({
+    locale,
+    baseURL,
+    storageState: await page.context().storageState(),
+  });
+  await context.clearCookies({ name: /session/ });
+  const ownerPage = await context.newPage();
+  const clinic = await makeOwner(ownerPage);
+
+  const region = page.getByRole("region", {
+    name: t.region.replace("{name}", clinicName),
+  });
+  const list = ownerPage.getByRole("region", {
+    name: tTeam.invitations.title,
+  });
+  for (const accept of [false, true]) {
+    await createInvitation(clinic, email, "DOCTOR");
+    await page.goto("/doctor");
+    await expect(region).toBeVisible();
+    await region
+      .getByRole("button", { name: accept ? t.accept : t.decline })
+      .click();
+    await expect(
+      page.getByText(
+        (accept ? t.accepted : t.declinedOne).replace("{name}", clinicName),
+      ),
+    ).toBeVisible();
+    await expect(region).toHaveCount(0);
+    expect(
+      await db.clinicMember.count({ where: { clinicId: clinic.id, userId } }),
+    ).toBe(accept ? 1 : 0);
+    await ownerPage.goto("/clinic/doctors");
+    const { status } = tTeam.invitations;
+    await expect(
+      list.getByText(accept ? status.ACCEPTED : status.REJECTED),
+    ).toBeVisible();
+  }
+  await expect(
+    ownerPage.getByRole("group", {
+      name: messages().records.doctor.replace("{name}", "Test Person"),
+    }),
+  ).toBeVisible();
+
+  // It fits on a phone.
+  await ownerPage.setViewportSize({ width: 375, height: 812 });
+  expect(
+    await ownerPage.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+  await context.close();
+});
+
+test("a doctor declines with the link from the email", async ({ page }) => {
+  test.slow();
+  const t = messages().clinicInvitation;
+  const { email, userId } = await makeDoctor(page);
+  const clinic = await createClinic();
+  const link = await createInvitation(clinic, email, "DOCTOR");
+  await page.goto(link);
+  await press(page, t.decline);
+  await expect(page.getByText(t.declined.title)).toBeVisible();
+  expect(
+    await db.clinicMember.count({ where: { clinicId: clinic.id, userId } }),
+  ).toBe(0);
   await page.goto(link);
   await expect(
     page.getByRole("heading", { name: t.notFound.title }),
@@ -180,8 +261,6 @@ test("staff make their account from the invitation", async ({ page }) => {
   await page.getByRole("checkbox").click();
   await press(page, t.createAccount);
   await page.waitForURL("/sign-in");
-  await field(page, "email").fill(email);
-  await field(page, "password").fill(PASSWORD);
-  await press(page, texts().signIn.submit.PATIENT);
+  await fillSignIn(page, "CLINIC", email);
   await page.waitForURL("/clinic");
 });

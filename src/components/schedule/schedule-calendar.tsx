@@ -7,7 +7,8 @@ import {
   type DoctorVisit,
   VisitList,
 } from "~/components/schedule/doctor-visit";
-import { formatDay, formatDayAndMonth, formatTime } from "~/lib/format";
+import { MonthGrid } from "~/components/schedule/month-grid";
+import { formatDayAndMonth, formatTime } from "~/lib/format";
 import type { ScheduleView } from "~/lib/schedule-range";
 import { datesBetween, endOfHours, fromCairoLocal, toCairo } from "~/lib/time";
 
@@ -122,59 +123,16 @@ function Month({
   timeOff,
   onDay,
 }: Props & { days: CalendarDay[] }) {
-  const t = useTranslations("schedule");
-  const locale = useLocale();
   return (
-    <div className="flex flex-col gap-2">
-      <div aria-hidden className="grid grid-cols-7 gap-1 sm:gap-2">
-        {days.slice(0, 7).map((day) => (
-          <span
-            key={day.date}
-            className="truncate text-center text-xs text-muted-foreground"
-          >
-            {formatDayAndMonth(noon(day.date), locale)[0]}
-          </span>
-        ))}
-      </div>
-      <ul className="grid grid-cols-7 gap-1 sm:gap-2">
-        {days.map((day) => {
-          const isOther = day.date.slice(0, 7) !== date.slice(0, 7);
-          return (
-            <li key={day.date} className="min-w-0">
-              <button
-                type="button"
-                aria-label={`${formatDay(noon(day.date), locale)}, ${t("count", { count: day.visits.length })}`}
-                aria-current={day.isToday ? "date" : undefined}
-                onClick={() => onDay(day.date)}
-                className={cn(
-                  "flex h-full min-h-16 w-full flex-col items-center gap-1 rounded-md border p-1.5 outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-ring lg:min-h-24 lg:items-start lg:p-2.5",
-                  day.isToday && "border-primary",
-                  getTimeOff(day.date, timeOff).length > 0 && "bg-secondary",
-                )}
-              >
-                <span
-                  className={cn(
-                    "text-sm font-bold",
-                    isOther && "font-normal text-muted-foreground",
-                    day.isToday && "text-primary",
-                  )}
-                >
-                  {Number(day.date.slice(8))}
-                </span>
-                {day.visits.length > 0 && (
-                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-primary">
-                    <span className="lg:hidden">{day.visits.length}</span>
-                    <span className="hidden lg:inline">
-                      {t("count", { count: day.visits.length })}
-                    </span>
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <MonthGrid
+      days={days.map(({ date, visits }) => ({
+        date,
+        count: visits.length,
+        isOff: getTimeOff(date, timeOff).length > 0,
+      }))}
+      month={date}
+      onDay={onDay}
+    />
   );
 }
 

@@ -929,6 +929,7 @@ model Appointment {
   cancelledBy   User?          @relation("AppointmentCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
   videoSession  VideoSession?
   review        DoctorReview?
+  calendarEvent CalendarEvent?
 
   medicalRecords MedicalRecord[]
 
@@ -948,6 +949,33 @@ model Appointment {
   @@index([bookedById])
   @@index([cancelledById])
   @@map("appointments")
+}
+
+/// How a visit stands in the patient's calendar.
+enum CalendarEventStatus {
+  CONFIRMED
+  /// It has a new time that still has to be confirmed.
+  TENTATIVE
+  CANCELLED
+
+  @@map("calendar_event_status")
+}
+
+/// A visit in the calendar of its patient, from when it is first confirmed. Written by
+/// src/server/services/calendar-events.ts together with the visit, so the times are always the same.
+model CalendarEvent {
+  id            String              @id @default(uuid(7)) @db.Uuid
+  /// Unique, so a visit is in the calendar once.
+  appointmentId String              @unique @map("appointment_id") @db.Uuid
+  status        CalendarEventStatus
+  startsAt      DateTime            @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime            @map("ends_at") @db.Timestamptz(3)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("calendar_events")
 }
 
 model VideoSession {
