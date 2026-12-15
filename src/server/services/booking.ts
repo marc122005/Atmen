@@ -11,10 +11,14 @@ import {
   forgetSlots,
   type Slot,
 } from "~/server/services/availability";
+import { whoAnswers } from "~/server/services/booking-answers";
 import type { ClinicContext } from "~/server/services/clinic-settings";
 import { openFamilyFile } from "~/server/services/family-access";
 import { assertBookingsOpen } from "~/server/services/platform-settings";
-import { notifyAboutVisit } from "~/server/services/visit-notifications";
+import {
+  notifyAboutVisit,
+  notifyClinicAboutVisit,
+} from "~/server/services/visit-notifications";
 import { Prisma } from "../../../generated/prisma/client";
 
 const BOOKED = {
@@ -154,8 +158,19 @@ function saveBooking({
       },
     });
     const isDesk = person.clinicPatientId !== undefined;
-    // The clinic plans for its doctors, so they don't have to answer.
-    const isConfirmed = isDesk || doctor.autoConfirmBookings;
+    // The clinic booked it itself, so there is nothing to answer.
+    const askedClinicId =
+      !isDesk && (await whoAnswers(tx, { doctorId, clinicId })) === "CLINIC"
+        ? clinicId
+        : null;
+    const { autoConfirmBookings } = askedClinicId
+      ? await tx.clinic.findUniqueOrThrow({
+          where: { id: askedClinicId },
+          select: { autoConfirmBookings: true },
+        })
+      : doctor;
+    const isConfirmed = isDesk || autoConfirmBookings;
+    const event = isConfirmed ? "booked" : "requested";
     const { patient, ...appointment } = await tx.appointment.create({
       data: {
         doctorId,
@@ -177,12 +192,16 @@ function saveBooking({
       },
       select: { ...BOOKED, patient: { select: { userId: true } } },
     });
-    await notifyAboutVisit(tx, {
-      userId: doctor.userId,
-      event: isConfirmed ? "booked" : "requested",
+    const about = {
+      event,
       appointmentId: appointment.id,
       startsAt: appointment.startsAt,
-    });
+    } as const;
+    if (askedClinicId)
+      await notifyClinicAboutVisit(tx, { clinicId: askedClinicId, ...about });
+    // What the clinic has to answer isn't the doctor's yet.
+    if (!askedClinicId || isConfirmed)
+      await notifyAboutVisit(tx, { userId: doctor.userId, ...about });
     if (isDesk && patient?.userId)
       await notifyAboutVisit(tx, {
         userId: patient.userId,

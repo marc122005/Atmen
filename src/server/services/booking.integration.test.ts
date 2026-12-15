@@ -70,7 +70,7 @@ const at = (time: string, changes: Partial<Booking> = {}): Booking => ({
 });
 
 describe("booking", () => {
-  it("asks the doctor, with their fee and the break after the visit (TIME-02)", async () => {
+  it("asks the clinic, with the fee of the doctor and the break after the visit (TIME-02)", async () => {
     const { id } = await book(patient.actor, at("17:00", { reason: "Cough" }));
     expect(
       await db.appointment.findUniqueOrThrow({ where: { id } }),
@@ -86,11 +86,13 @@ describe("booking", () => {
       feePiasters: 55_000,
       reason: "Cough",
     });
-    const alerts = await db.notification.findMany({
-      where: { userId: doctor.userId },
-    });
+    const alerts = await db.notification.findMany();
     expect(alerts).toMatchObject([
-      { type: "APPOINTMENT", data: { appointmentId: id } },
+      {
+        userId: clinic.ownerId,
+        type: "APPOINTMENT",
+        data: { appointmentId: id },
+      },
     ]);
     // Nothing about who or why (PRIV-04).
     expect(JSON.stringify(alerts)).not.toMatch(/patient"|Cough/);
@@ -105,7 +107,11 @@ describe("booking", () => {
     ).toEqual(["17:40", "18:20"]);
   });
 
-  it("is confirmed at once when the doctor wants that", async () => {
+  it("is confirmed at once when the doctor wants that, in a clinic they own", async () => {
+    await db.clinicMember.updateMany({
+      where: { userId: doctor.userId },
+      data: { memberRole: "OWNER" },
+    });
     await setAutoConfirm(doctor.actor, true);
     await setNotificationPreference(doctor.userId, {
       type: "APPOINTMENT",

@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { BookingsCard } from "~/components/clinic-settings/bookings-card";
 import { BranchesCard } from "~/components/clinic-settings/branches-card";
 import { DetailsCard } from "~/components/clinic-settings/details-card";
 import { LaterCards } from "~/components/clinic-settings/later-cards";
@@ -52,6 +53,7 @@ export default async function ClinicSettingsPage() {
             {active.branchId && <OpeningHoursCard branchId={active.branchId} />}
           </div>
           <div className="flex min-w-0 flex-col gap-5">
+            <BookingsCard />
             {active.branchId && <RoomsCard branchId={active.branchId} />}
             <SecurityCard />
             <LaterCards />

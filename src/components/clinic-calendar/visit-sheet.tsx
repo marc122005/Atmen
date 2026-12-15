@@ -6,6 +6,12 @@ import { useState } from "react";
 
 import { STATUS_LOOK } from "~/components/clinic-calendar/calendar-screen";
 import {
+  ProposedTime,
+  RequestButtons,
+  RequestDialogs,
+  useRequestAnswers,
+} from "~/components/clinic-calendar/request-answers";
+import {
   type ClinicVisit,
   useVisitStep,
 } from "~/components/clinic-calendar/use-clinic-visits";
@@ -26,7 +32,7 @@ import { toCairo } from "~/lib/time";
 import { NEXT_STEPS } from "~/schemas/visit";
 import { useTRPC } from "~/trpc/react";
 
-/** One visit. The clinic can move or cancel it until it begins, and follows the patient on the day itself. */
+/** One visit. The clinic answers a request, can move or cancel it until it begins, and follows the patient on the day itself. */
 export function VisitSheet({
   doctorName,
   visit,
@@ -48,6 +54,7 @@ export function VisitSheet({
   const getFacts = useVisitFacts();
   const [open, setOpen] = useState<"cancel" | "move" | "missed" | null>(null);
   const step = useVisitStep();
+  const answers = useRequestAnswers(visit, onDone);
   const finish = (message: string) => ({
     onSuccess: () => onDone(message),
     // Also after an error: the visit may have changed.
@@ -66,6 +73,7 @@ export function VisitSheet({
   const now = new Date();
   const canChange =
     (status === "REQUESTED" || status === "CONFIRMED") && startsAt > now;
+  const canAnswer = canChange && visit.isForClinic;
   const steps =
     toCairo(startsAt).date <= toCairo(now).date
       ? NEXT_STEPS[status].filter(
@@ -80,6 +88,8 @@ export function VisitSheet({
     }
     onDone(t("stepSaved", { name: patientName }));
   };
+  if (answers.open === "propose")
+    return <RequestDialogs request={visit} answers={answers} />;
   if (open === "move")
     return (
       <ChooseTime
@@ -130,7 +140,14 @@ export function VisitSheet({
           ))}
         </div>
       )}
-      {canChange && (
+      {canAnswer && (
+        <>
+          <ProposedTime startsAt={visit.proposedStartsAt} />
+          <RequestButtons answers={answers} />
+          <RequestDialogs request={visit} answers={answers} />
+        </>
+      )}
+      {canChange && !canAnswer && (
         <div className="flex flex-col gap-2.5">
           <Button
             variant={steps.length ? "outline" : "default"}

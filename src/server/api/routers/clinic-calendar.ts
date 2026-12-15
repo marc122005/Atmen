@@ -1,17 +1,28 @@
 import "server-only";
 
 import { clinicDaySchema, deskBookingSchema } from "~/schemas/clinic-calendar";
-import { moveVisitSchema, visitSchema, visitStepSchema } from "~/schemas/visit";
+import {
+  declineVisitSchema,
+  moveVisitSchema,
+  visitSchema,
+  visitStepSchema,
+} from "~/schemas/visit";
 import {
   clinicProcedure,
   createTRPCRouter,
   requirePermission,
 } from "~/server/api/trpc";
 import { bookAtDesk } from "~/server/services/booking";
-import { getClinicDay } from "~/server/services/clinic-calendar";
 import {
+  getClinicDay,
+  listClinicRequests,
+} from "~/server/services/clinic-calendar";
+import {
+  acceptClinicRequest,
   cancelClinicVisit,
+  declineClinicRequest,
   moveClinicVisit,
+  proposeClinicTime,
   setClinicVisitStep,
 } from "~/server/services/visits";
 
@@ -24,6 +35,16 @@ export const clinicCalendarRouter = createTRPCRouter({
   day: manageProcedure
     .input(clinicDaySchema)
     .query(({ ctx, input }) => getClinicDay(ctx, input)),
+  requests: manageProcedure.query(({ ctx }) => listClinicRequests(ctx)),
+  accept: manageProcedure
+    .input(visitSchema)
+    .mutation(({ ctx, input }) => acceptClinicRequest(ctx, input)),
+  propose: manageProcedure
+    .input(moveVisitSchema)
+    .mutation(({ ctx, input }) => proposeClinicTime(ctx, input)),
+  decline: manageProcedure
+    .input(declineVisitSchema)
+    .mutation(({ ctx, input }) => declineClinicRequest(ctx, input)),
   book: manageProcedure
     .input(deskBookingSchema)
     .mutation(({ ctx, input }) => bookAtDesk(ctx, input)),

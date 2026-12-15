@@ -1,13 +1,21 @@
 import "server-only";
 
 import type { Transaction } from "~/server/lib/audit";
+import { can, ROLE_IN_CLINIC } from "~/server/lib/permissions";
 import {
   type NotificationEvent,
   notify,
 } from "~/server/services/notifications";
+import { ClinicMemberRole } from "../../../generated/prisma/enums";
 
 export type VisitEvent = NotificationEvent extends infer Event
   ? Event extends `visit.${infer Name}`
+    ? Name
+    : never
+  : never;
+
+export type ClinicVisitEvent = NotificationEvent extends infer Event
+  ? Event extends `clinicVisit.${infer Name}`
     ? Name
     : never
   : never;
@@ -36,3 +44,40 @@ export const notifyAboutVisit = (
     values: { when: startsAt },
     data: { appointmentId },
   });
+
+/** The same for everyone who plans the visits of a clinic: its owner and staff, not its doctors. */
+export async function notifyClinicAboutVisit(
+  tx: Transaction,
+  {
+    clinicId,
+    event,
+    appointmentId,
+    startsAt,
+  }: {
+    clinicId: string;
+    event: ClinicVisitEvent;
+    appointmentId: string;
+    startsAt: Date;
+  },
+) {
+  const members = await tx.clinicMember.findMany({
+    where: {
+      clinicId,
+      status: "ACTIVE",
+      memberRole: {
+        in: Object.values(ClinicMemberRole).filter((role) =>
+          can(ROLE_IN_CLINIC[role], "clinic-bookings:manage"),
+        ),
+      },
+    },
+    orderBy: { id: "asc" },
+    select: { userId: true },
+  });
+  for (const { userId } of members)
+    await notify(tx, {
+      userId,
+      event: `clinicVisit.${event}`,
+      values: { when: startsAt },
+      data: { appointmentId },
+    });
+}

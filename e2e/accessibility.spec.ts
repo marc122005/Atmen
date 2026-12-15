@@ -391,6 +391,19 @@ test("the clinic portal", async ({ page }) => {
       endsAt,
     },
   });
+  await db.appointment.create({
+    data: {
+      doctorId: doctor!.id,
+      clinicPatientId,
+      clinicId: clinic.id,
+      branchId: branch.id,
+      bookedById: clinic.ownerUserId,
+      visitType: "IN_CLINIC",
+      status: "REQUESTED",
+      source: "PATIENT_APP",
+      ...soon(),
+    },
+  });
   await db.clinicTask.create({
     data: { ...common, title: "Call the lab" },
   });
@@ -399,6 +412,8 @@ test("the clinic portal", async ({ page }) => {
   await check(page, [
     ...pagesOf("clinic"),
     ["/clinic/calendar", messages().clinicCalendar.new],
+    "/clinic/requests",
+    ["/clinic/requests", messages().requests.propose.open],
     ["/clinic/finance", messages().clinicFinance.new],
     ["/clinic/tasks", messages().clinicTasks.new],
   ]);

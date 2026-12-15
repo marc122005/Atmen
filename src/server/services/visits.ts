@@ -17,10 +17,17 @@ import type { Actor, Transaction } from "~/server/lib/audit";
 import { pageArgs, toPage } from "~/server/lib/pagination";
 import { ACTIVE_VISITS, findSlot } from "~/server/services/availability";
 import { holdTime, slotTaken } from "~/server/services/booking";
+import {
+  answeredByDoctor,
+  type Answerer,
+  whoAnswers,
+} from "~/server/services/booking-answers";
 import type { ClinicContext } from "~/server/services/clinic-settings";
 import { approvedDoctor, isActiveConsent } from "~/server/services/consent";
 import {
+  type ClinicVisitEvent,
   notifyAboutVisit,
+  notifyClinicAboutVisit,
   type VisitEvent,
 } from "~/server/services/visit-notifications";
 import type { Prisma } from "../../../generated/prisma/client";
@@ -126,7 +133,7 @@ export async function listPatientVisits(
         patientName: patient?.userId === actorUserId ? null : patient?.fullName,
         /** The stars they gave. Null when they didn't yet. */
         rating: review?.rating ?? null,
-        /** Why the doctor said no. */
+        /** Why the doctor or the clinic said no. */
         declineReason: visit.status === "DECLINED" ? cancelReason : null,
       }),
     ),
@@ -134,10 +141,12 @@ export async function listPatientVisits(
   };
 }
 
-/** The requests a doctor still has to answer, the urgent ones first. */
+/** The requests a doctor still has to answer, the urgent ones first. Not what a clinic answers. */
 export async function listRequests(actor: Actor) {
+  const doctorId = await getApprovedDoctorId(actor);
   const where = {
-    doctorId: await getApprovedDoctorId(actor),
+    doctorId,
+    ...answeredByDoctor(doctorId),
     status: "REQUESTED",
     startsAt: { gt: new Date() },
     // Only the app sends requests, and only for someone with a file.
@@ -179,7 +188,10 @@ export async function listRequests(actor: Actor) {
   };
 }
 
-/** Everything in the doctor's days from `from` on, also what still waits for their answer. */
+/**
+ * Everything in the doctor's days from `from` on, also what still waits for their answer. What waits for
+ * the answer of a clinic isn't theirs yet.
+ */
 export async function listDoctorVisits(
   actor: Actor,
   { from, days }: ScheduleInput,
@@ -188,7 +200,10 @@ export async function listDoctorVisits(
   const visits = await db.appointment.findMany({
     where: {
       doctorId,
-      status: { notIn: ["CANCELLED", "DECLINED"] },
+      OR: [
+        { status: { notIn: ["REQUESTED", "CANCELLED", "DECLINED"] } },
+        { status: "REQUESTED", ...answeredByDoctor(doctorId) },
+      ],
       startsAt: {
         gte: fromCairoLocal(from, "00:00"),
         lt: fromCairoLocal(addDays(from, days), "00:00"),
@@ -274,21 +289,39 @@ async function getApprovedDoctorId({ actorUserId }: Actor) {
   return doctor.id;
 }
 
-export async function acceptRequest(actor: Actor, input: VisitInput) {
-  const visit = await findDoctorVisit(actor, input);
-  await change(visit, input, {
+export const acceptRequest = async (actor: Actor, input: VisitInput) =>
+  accept(await findDoctorRequest(actor, input), input);
+
+/** The clinic says yes for its doctor, who hears about the visit now. */
+export const acceptClinicRequest = async (
+  context: ClinicContext,
+  input: VisitInput,
+) =>
+  accept(await findClinicRequest(context, input), input, [
+    { tell: "doctor", event: "booked" },
+  ]);
+
+const accept = (visit: Visit, input: VisitInput, alsoTell: Message[] = []) =>
+  change(visit, input, {
     from: ["REQUESTED"],
     data: { status: "CONFIRMED", proposedStartsAt: null },
-    message: { tell: "patient", event: "confirmed" },
+    message: [{ tell: "patient", event: "confirmed" }, ...alsoTell],
   });
-}
 
-export async function declineRequest(
+export const declineRequest = async (actor: Actor, input: VisitDecline) =>
+  decline(await findDoctorRequest(actor, input), actor, input);
+
+export const declineClinicRequest = async (
+  context: ClinicContext,
+  input: VisitDecline,
+) => decline(await findClinicRequest(context, input), context.actor, input);
+
+const decline = (
+  visit: Visit,
   actor: Actor,
   { reason, ...input }: VisitDecline,
-) {
-  const visit = await findDoctorVisit(actor, input);
-  await change(visit, input, {
+) =>
+  change(visit, input, {
     from: ["REQUESTED"],
     data: {
       status: "DECLINED",
@@ -298,14 +331,17 @@ export async function declineRequest(
     },
     message: { tell: "patient", event: "declined" },
   });
-}
 
 /** Suggests another time. The patient keeps the first one until they answer. */
-export async function proposeTime(
-  actor: Actor,
-  { startsAt, ...input }: VisitMove,
-) {
-  const visit = await findDoctorVisit(actor, input);
+export const proposeTime = async (actor: Actor, input: VisitMove) =>
+  propose(await findDoctorRequest(actor, input), input);
+
+export const proposeClinicTime = async (
+  context: ClinicContext,
+  input: VisitMove,
+) => propose(await findClinicRequest(context, input), input);
+
+async function propose(visit: Visit, { startsAt, ...input }: VisitMove) {
   await getSlot(visit, startsAt);
   await change(visit, input, {
     from: ["REQUESTED"],
@@ -320,7 +356,7 @@ export async function moveUpRequest(
   actor: Actor,
   { startsAt, ...input }: VisitMove,
 ) {
-  const visit = await findDoctorVisit(actor, input);
+  const visit = await findDoctorRequest(actor, input);
   if (startsAt >= visit.startsAt) throw changed();
   await move(visit, input, {
     startsAt,
@@ -336,7 +372,7 @@ export async function cancelVisit(actor: Actor, input: VisitInput) {
   await change(visit, input, {
     from: [...CHANGEABLE],
     data: { status: "CANCELLED", proposedStartsAt: null, ...endedBy(actor) },
-    message: { tell: "doctor", event: "cancelled" },
+    message: tellCancelled(await whoAnswers(db, visit), visit),
   });
 }
 
@@ -346,45 +382,84 @@ export async function cancelVisit(actor: Actor, input: VisitInput) {
  */
 export async function cancelAllVisits(tx: Transaction, actor: Actor) {
   if (!actor.actorUserId) throw notFound();
-  const visits = await tx.appointment.updateManyAndReturn({
-    where: {
-      ...visitsOf(actor.actorUserId),
-      status: { in: [...CHANGEABLE] },
-      startsAt: { gt: new Date() },
-      deletedAt: null,
-    },
-    data: { status: "CANCELLED", proposedStartsAt: null, ...endedBy(actor) },
-    select: {
-      id: true,
-      startsAt: true,
-      doctor: { select: { userId: true } },
-    },
+  const where = {
+    ...visitsOf(actor.actorUserId),
+    status: { in: [...CHANGEABLE] },
+    startsAt: { gt: new Date() },
+    deletedAt: null,
+  } satisfies Prisma.AppointmentWhereInput;
+  // Who is told depends on the status before.
+  const before = await tx.appointment.findMany({
+    where,
+    select: CHANGED_VISIT,
   });
-  for (const { id, startsAt, doctor } of visits)
-    await notifyAboutVisit(tx, {
-      userId: doctor.userId,
-      event: "cancelled",
-      appointmentId: id,
-      startsAt,
-    });
+  const cancelled = await tx.appointment.updateManyAndReturn({
+    where,
+    data: { status: "CANCELLED", proposedStartsAt: null, ...endedBy(actor) },
+    select: { id: true },
+  });
+  const ids = new Set(cancelled.map(({ id }) => id));
+  for (const visit of before.filter(({ id }) => ids.has(id)))
+    await tellAll(
+      tx,
+      visit,
+      tellCancelled(await whoAnswers(tx, visit), visit),
+      visit.startsAt,
+    );
 }
 
-/** Another time with the same doctor in the same place. The doctor answers again, unless they never do. */
+/** Another time with the same doctor in the same place. It needs an answer again, unless that is automatic. */
 export async function rescheduleVisit(
   actor: Actor,
   { startsAt, ...input }: VisitMove,
 ) {
   const visit = await findPatientVisit(actor, input);
-  const isConfirmed = visit.doctor.autoConfirmBookings;
+  const answerer = await whoAnswers(db, visit);
+  const { autoConfirmBookings: isConfirmed } =
+    answerer === "CLINIC" ? visit.clinic! : visit.doctor;
   await move(visit, input, {
     startsAt,
     from: [...CHANGEABLE],
     data: { status: isConfirmed ? "CONFIRMED" : "REQUESTED" },
-    message: { tell: "doctor", event: isConfirmed ? "moved" : "requested" },
+    message: tellRescheduled(answerer, visit, isConfirmed),
   });
 }
 
-/** The clinic gives a visit another time. Whether the doctor has confirmed it stays the same. */
+/** Whoever answers hears that a patient cancelled, and so does a doctor who has the visit in their days. */
+const tellCancelled = (
+  answerer: Answerer,
+  { status }: Pick<Visit, "status">,
+): Message[] => [
+  ...(answerer === "CLINIC"
+    ? [{ tell: "clinic", event: "cancelled" } as const]
+    : []),
+  ...(isWithDoctor(answerer, status)
+    ? [{ tell: "doctor", event: "cancelled" } as const]
+    : []),
+];
+
+function tellRescheduled(
+  answerer: Answerer,
+  { status, startsAt }: Visit,
+  isConfirmed: boolean,
+): Message[] {
+  const event = isConfirmed ? "moved" : "requested";
+  if (answerer === "DOCTOR") return [{ tell: "doctor", event }];
+  const wasConfirmed = isWithDoctor(answerer, status);
+  const toDoctor: Message[] = isConfirmed
+    ? [{ tell: "doctor", event: wasConfirmed ? "moved" : "booked" }]
+    : wasConfirmed
+      ? // It leaves their days until the clinic answers again.
+        [{ tell: "doctor", event: "cancelled", when: startsAt }]
+      : [];
+  return [{ tell: "clinic", event }, ...toDoctor];
+}
+
+/** A doctor knows nothing about a visit that a clinic hasn't confirmed. */
+const isWithDoctor = (answerer: Answerer, status: AppointmentStatus) =>
+  answerer === "DOCTOR" || status !== "REQUESTED";
+
+/** The clinic gives a visit another time. Whether it is confirmed stays the same. */
 export async function moveClinicVisit(
   { clinicId }: ClinicContext,
   { startsAt, ...input }: VisitMove,
@@ -395,10 +470,14 @@ export async function moveClinicVisit(
     from: [...CHANGEABLE],
     data: {},
     message: [
-      {
-        tell: "doctor",
-        event: visit.status === "REQUESTED" ? "requested" : "moved",
-      },
+      ...(isWithDoctor(await whoAnswers(db, visit), visit.status)
+        ? [
+            {
+              tell: "doctor",
+              event: visit.status === "REQUESTED" ? "requested" : "moved",
+            } as const,
+          ]
+        : []),
       { tell: "patient", event: "clinicMoved" },
     ],
   });
@@ -413,13 +492,15 @@ export async function cancelClinicVisit(
     from: [...CHANGEABLE],
     data: { status: "CANCELLED", proposedStartsAt: null, ...endedBy(actor) },
     message: [
-      { tell: "doctor", event: "cancelled" },
+      ...(isWithDoctor(await whoAnswers(db, visit), visit.status)
+        ? [{ tell: "doctor", event: "cancelled" } as const]
+        : []),
       { tell: "patient", event: "clinicCancelled" },
     ],
   });
 }
 
-/** Takes the time the doctor suggested. */
+/** Takes the time that the doctor or the clinic suggested. Whoever suggested it is told. */
 export async function acceptProposal(actor: Actor, input: VisitInput) {
   const visit = await findPatientVisit(actor, input);
   if (!visit.proposedStartsAt) throw changed();
@@ -427,7 +508,10 @@ export async function acceptProposal(actor: Actor, input: VisitInput) {
     startsAt: visit.proposedStartsAt,
     from: ["REQUESTED"],
     data: { status: "CONFIRMED" },
-    message: { tell: "doctor", event: "moved" },
+    message:
+      (await whoAnswers(db, visit)) === "CLINIC"
+        ? { tell: "clinic", event: "moved" }
+        : { tell: "doctor", event: "moved" },
   });
 }
 
@@ -439,12 +523,14 @@ const endedBy = ({ actorUserId }: Actor) => ({
 const CHANGED_VISIT = {
   id: true,
   doctorId: true,
+  clinicId: true,
   status: true,
   startsAt: true,
   visitType: true,
   branchId: true,
   proposedStartsAt: true,
   bookedById: true,
+  clinic: { select: { autoConfirmBookings: true } },
   patient: { select: { userId: true } },
   doctor: { select: { userId: true, autoConfirmBookings: true } },
 } as const satisfies Prisma.AppointmentSelect;
@@ -461,6 +547,23 @@ type Visit = Awaited<ReturnType<typeof findVisit>>;
 
 const findDoctorVisit = async (actor: Actor, { appointmentId }: VisitInput) =>
   findVisit({ id: appointmentId, doctorId: await getApprovedDoctorId(actor) });
+
+/** A visit that the doctor answers. To them, one that a clinic answers isn't there. */
+async function findDoctorRequest(actor: Actor, input: VisitInput) {
+  const visit = await findDoctorVisit(actor, input);
+  if ((await whoAnswers(db, visit)) !== "DOCTOR") throw notFound();
+  return visit;
+}
+
+/** A visit that the clinic answers, not one that its doctor answers as the owner. */
+async function findClinicRequest(
+  { clinicId }: ClinicContext,
+  { appointmentId }: VisitInput,
+) {
+  const visit = await findVisit({ id: appointmentId, clinicId });
+  if ((await whoAnswers(db, visit)) !== "CLINIC") throw notFound();
+  return visit;
+}
 
 async function findPatientVisit(
   { actorUserId }: Actor,
@@ -480,7 +583,14 @@ async function getSlot(
   return slot;
 }
 
-type Message = { tell: "patient" | "doctor"; event: VisitEvent };
+type Message = (
+  | { tell: "patient" | "doctor"; event: VisitEvent }
+  /** Its owner and staff. */
+  | { tell: "clinic"; event: ClinicVisitEvent }
+) & {
+  /** The time in this message, when it isn't the one in the others. */
+  when?: Date;
+};
 type Change = {
   from: AppointmentStatus[];
   data: Prisma.AppointmentUncheckedUpdateManyInput;
@@ -531,21 +641,34 @@ async function change(
         data,
       });
       if (!count) throw changed();
-      for (const { tell, event } of [message].flat()) {
-        const { doctor, patient, bookedById } = visit;
-        // A child has no account, so whoever booked is told. Someone only the clinic knows has nobody.
-        const userId =
-          tell === "doctor"
-            ? doctor.userId
-            : patient && (patient.userId ?? bookedById);
-        if (userId)
-          await notifyAboutVisit(tx, {
-            userId,
-            event,
-            appointmentId: visit.id,
-            startsAt: when,
-          });
-      }
+      await tellAll(tx, visit, [message].flat(), when);
     }),
   );
+}
+
+async function tellAll(
+  tx: Transaction,
+  { id, clinicId, doctor, patient, bookedById }: Visit,
+  messages: Message[],
+  when: Date,
+) {
+  for (const message of messages) {
+    const about = { appointmentId: id, startsAt: message.when ?? when };
+    if (message.tell === "clinic") {
+      if (clinicId)
+        await notifyClinicAboutVisit(tx, {
+          clinicId,
+          event: message.event,
+          ...about,
+        });
+      continue;
+    }
+    // A child has no account, so whoever booked is told. Someone only the clinic knows has nobody.
+    const userId =
+      message.tell === "doctor"
+        ? doctor.userId
+        : patient && (patient.userId ?? bookedById);
+    if (userId)
+      await notifyAboutVisit(tx, { userId, event: message.event, ...about });
+  }
 }

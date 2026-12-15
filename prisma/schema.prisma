@@ -477,21 +477,23 @@ enum LinkStatus {
 }
 
 model Clinic {
-  id                 String             @id @default(uuid(7)) @db.Uuid
-  ownerUserId        String             @map("owner_user_id") @db.Uuid
-  nameAr             String             @map("name_ar")
-  nameEn             String             @map("name_en")
-  licenseNumber      String             @unique @map("license_number")
-  verificationStatus VerificationStatus @default(PENDING) @map("verification_status")
+  id                  String             @id @default(uuid(7)) @db.Uuid
+  ownerUserId         String             @map("owner_user_id") @db.Uuid
+  nameAr              String             @map("name_ar")
+  nameEn              String             @map("name_en")
+  licenseNumber       String             @unique @map("license_number")
+  verificationStatus  VerificationStatus @default(PENDING) @map("verification_status")
   /// Public contact details of the business, so not encrypted.
-  phone              String?
-  email              String?
-  logoFileId         String?            @map("logo_file_id") @db.Uuid
-  aiSettings         Json               @default("{}") @map("ai_settings")
-  verifiedAt         DateTime?          @map("verified_at") @db.Timestamptz(3)
-  verifiedById       String?            @map("verified_by_id") @db.Uuid
-  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  phone               String?
+  email               String?
+  logoFileId          String?            @map("logo_file_id") @db.Uuid
+  aiSettings          Json               @default("{}") @map("ai_settings")
+  /// For doctors who don't own the clinic. An owner's own bookings follow `Doctor.autoConfirmBookings`.
+  autoConfirmBookings Boolean            @default(false) @map("auto_confirm_bookings")
+  verifiedAt          DateTime?          @map("verified_at") @db.Timestamptz(3)
+  verifiedById        String?            @map("verified_by_id") @db.Uuid
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   owner                User                    @relation("ClinicOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
   verifiedBy           User?                   @relation("ClinicVerifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
