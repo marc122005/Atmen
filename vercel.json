@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "if [ \"$VERCEL_ENV\" = production ]; then pnpm exec prisma migrate deploy; fi && pnpm build",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = production ]; then pnpm exec prisma migrate deploy; fi && pnpm db:generate && pnpm build",
   "crons": [
     { "path": "/api/cron/expire-consents", "schedule": "0 1 * * *" },
     { "path": "/api/cron/appointment-reminders", "schedule": "0 4 * * *" },
