@@ -3,13 +3,8 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import familyAtHome from "~/assets/landing/family-at-home.jpg";
-import {
-  ArrowLink,
-  CONTAINER,
-  em,
-  Photo,
-  SECTIONS,
-} from "~/components/landing/parts";
+import { ArrowLink, CONTAINER, em, SECTIONS } from "~/components/landing/parts";
+import { Photo } from "~/components/media/photo";
 import { Button } from "~/components/ui/button";
 import { ROUTES } from "~/lib/routes";
 

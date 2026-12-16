@@ -63,18 +63,24 @@ test("every link on the home page leads somewhere, also on a phone", async ({
   }
 });
 
-test("every photo on the home page loads", async ({ page }) => {
-  await page.goto("/");
+for (const { path, count } of [
+  { path: "/", count: 9 },
+  { path: "/sign-in", count: 1 },
+  { path: "/sign-up", count: 1 },
+]) {
+  test(`every photo on ${path} loads`, async ({ page }) => {
+    await page.goto(path);
 
-  const images = page.locator("main img");
-  expect(await images.count()).toBeGreaterThan(5);
-  for (const image of await images.all()) {
-    // Photos further down only load once they are near the screen.
-    await image.scrollIntoViewIfNeeded();
-    await expect
-      .poll(() =>
-        image.evaluate((element: HTMLImageElement) => element.naturalWidth),
-      )
-      .toBeGreaterThan(0);
-  }
-});
+    const images = page.locator("main img");
+    await expect(images).toHaveCount(count);
+    for (const image of await images.all()) {
+      // Photos further down only load once they are near the screen.
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          image.evaluate((element: HTMLImageElement) => element.naturalWidth),
+        )
+        .toBeGreaterThan(0);
+    }
+  });
+}

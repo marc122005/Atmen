@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import doctorInClinic from "~/assets/auth/doctor-in-clinic.jpg";
 import { AuthAlert } from "~/components/auth/auth-alert";
 import { RoleCards } from "~/components/auth/role-cards";
 import { SignInForm } from "~/components/auth/sign-in-form";
+import { Photo } from "~/components/media/photo";
 import { ROUTES } from "~/lib/routes";
 import type { AccountType } from "~/schemas/auth";
 
@@ -25,7 +27,15 @@ export function SignInScreen({ notice }: { notice: Notice | null }) {
 
   return (
     <div className="mx-auto grid w-full max-w-[63.125rem] gap-2 rounded-3xl border bg-card p-3.5 shadow-card lg:grid-cols-[28.5rem_1fr]">
-      <section className="flex flex-col justify-between gap-8 rounded-xl bg-primary p-6 text-primary-foreground sm:p-9 lg:min-h-[42rem]">
+      <section className="relative isolate flex flex-col justify-between gap-8 overflow-hidden rounded-xl bg-primary p-6 text-primary-foreground sm:p-9 lg:min-h-[42rem]">
+        <Photo
+          src={doctorInClinic}
+          preload
+          sizes="(min-width: 1024px) 29rem, 100vw"
+          className="absolute! inset-x-0 -top-[6%] bottom-0 -z-20"
+        />
+        {/* Dark enough for the text. On a computer it is lighter between the title and the cards, where the face is. */}
+        <div className="absolute inset-0 -z-10 bg-primary-hover/85 lg:bg-transparent lg:bg-linear-to-b lg:from-primary-hover/85 lg:from-22% lg:via-primary-hover/35 lg:via-31% lg:to-primary-hover/85 lg:to-41%" />
         <div className="flex flex-col gap-2">
           <p className="text-xs font-bold tracking-wide text-mint uppercase">
             {t("eyebrow")}
