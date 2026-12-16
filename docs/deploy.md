@@ -8,7 +8,7 @@ Never paste a key into a chat, an issue or a commit: only into the screens named
 - [ ] Every pull request is merged into `main`, and its checks are green.
 - [ ] Review Egypt's data protection law (151/2020) for health data kept outside Egypt. **Until that is done, only made-up data goes in** (ENV-05).
 - [ ] A lawyer has read `/privacy` and `/terms`, and the `[privacy email]` and `[support email]` in `messages/*.json` are real addresses.
-- [ ] The placeholders of the landing page are replaced: the photos, the `[00]` numbers and the bracketed testimonials.
+- [ ] The placeholders of the landing page are replaced: the photos of three care cards (medical file, lab results, emergency card), the `[00]` numbers and the bracketed testimonials.
 - [ ] You have a domain, and can change its DNS.
 - [ ] You have a shared password manager. Two people of the team can open it (ENV-04).
 

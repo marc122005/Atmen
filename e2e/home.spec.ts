@@ -62,3 +62,19 @@ test("every link on the home page leads somewhere, also on a phone", async ({
     else expect((await request.get(href)).status(), href).toBe(200);
   }
 });
+
+test("every photo on the home page loads", async ({ page }) => {
+  await page.goto("/");
+
+  const images = page.locator("main img");
+  expect(await images.count()).toBeGreaterThan(5);
+  for (const image of await images.all()) {
+    // Photos further down only load once they are near the screen.
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        image.evaluate((element: HTMLImageElement) => element.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+  }
+});

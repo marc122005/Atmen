@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { useTranslations } from "next-intl";
 
+import clinicLobby from "~/assets/landing/clinic-lobby.jpg";
 import { CONTAINER, emOnDark, Photo } from "~/components/landing/parts";
 
 const STATS = ["visits", "labs", "minutes", "waiting"] as const;
@@ -10,7 +11,11 @@ export function Results() {
   const t = useTranslations("landing.results");
   return (
     <section className="relative isolate text-white">
-      <Photo sizes="100vw" className="absolute! inset-0 -z-20" />
+      <Photo
+        src={clinicLobby}
+        sizes="100vw"
+        className="absolute! inset-0 -z-20"
+      />
       <div className="absolute inset-0 -z-10 bg-primary-hover/90" />
       <div className={cn(CONTAINER, "flex flex-col gap-12 py-16 lg:py-24")}>
         <h2 className="max-w-2xl text-4xl leading-tight tracking-tight sm:text-5xl">

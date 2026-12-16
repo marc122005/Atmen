@@ -2,6 +2,7 @@ import { cn } from "cn";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import familyAtHome from "~/assets/landing/family-at-home.jpg";
 import {
   ArrowLink,
   CONTAINER,
@@ -29,6 +30,8 @@ export function Audiences() {
         {t.rich("title", { em })}
       </h2>
       <Photo
+        src={familyAtHome}
+        focus="object-[50%_30%]"
         sizes="(min-width: 1280px) 77rem, 100vw"
         className="h-64 rounded-3xl sm:h-96"
       />

@@ -2,6 +2,8 @@ import { cn } from "cn";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import doctorShowsAtmen from "~/assets/landing/doctor-shows-atmen.jpg";
+import familyAtPediatrician from "~/assets/landing/family-at-pediatrician.jpg";
 import { CONTAINER, em, Eyebrow, Photo } from "~/components/landing/parts";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -37,7 +39,10 @@ export function Hero() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="relative min-h-96 sm:min-h-[31rem]">
           <Photo
-            sizes="(min-width: 1024px) 18rem, (min-width: 640px) 50vw, 100vw"
+            src={doctorShowsAtmen}
+            preload
+            focus="object-[60%_50%]"
+            sizes="(min-width: 1024px) 24rem, (min-width: 640px) 50vw, 100vw"
             className="absolute inset-0 rounded-3xl"
           />
           <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-2xl bg-card p-4 shadow-card">
@@ -57,6 +62,7 @@ export function Hero() {
         <div className="grid gap-4">
           <div className="relative min-h-52">
             <Photo
+              src={familyAtPediatrician}
               sizes="(min-width: 1024px) 18rem, (min-width: 640px) 50vw, 100vw"
               className="absolute inset-0 rounded-3xl"
             />
