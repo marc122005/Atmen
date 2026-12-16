@@ -2,7 +2,8 @@ import { cn } from "cn";
 import { useTranslations } from "next-intl";
 
 import clinicLobby from "~/assets/landing/clinic-lobby.jpg";
-import { CONTAINER, emOnDark, Photo } from "~/components/landing/parts";
+import { CONTAINER, emOnDark } from "~/components/landing/parts";
+import { Photo } from "~/components/media/photo";
 
 const STATS = ["visits", "labs", "minutes", "waiting"] as const;
 

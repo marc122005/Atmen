@@ -1,14 +1,15 @@
 "use client";
 
-import { HeartPulse } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import motherAndDaughter from "~/assets/auth/mother-and-daughter.jpg";
 import { CheckEmail } from "~/components/auth/check-email";
 import { RoleCards } from "~/components/auth/role-cards";
 import { SignUpForm } from "~/components/auth/sign-up-form";
 import type { Choice } from "~/components/auth/sign-up-fields";
 import type { AreaChoice } from "~/components/forms/area-field";
+import { Photo } from "~/components/media/photo";
 import type { AccountType } from "~/schemas/auth";
 
 export function SignUpScreen({
@@ -27,10 +28,11 @@ export function SignUpScreen({
   return (
     <div className="mx-auto grid w-full max-w-[74.5rem] gap-9 lg:grid-cols-[28.75rem_1fr]">
       <aside className="relative hidden h-[45rem] flex-col justify-end rounded-3xl bg-sage p-4.5 lg:flex">
-        <HeartPulse
-          aria-hidden
-          strokeWidth={1}
-          className="absolute inset-x-0 top-1/4 mx-auto size-60 text-mint"
+        <Photo
+          src={motherAndDaughter}
+          preload
+          sizes="(min-width: 1024px) 30rem, 1px"
+          className="absolute! inset-0 rounded-3xl"
         />
         <div className="relative flex flex-col gap-2 rounded-lg bg-card p-4.5">
           <p className="text-lg font-bold">{t("panelTitle")}</p>

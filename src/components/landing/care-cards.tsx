@@ -2,22 +2,19 @@ import { cn } from "cn";
 import { useTranslations } from "next-intl";
 
 import doctorWithCouple from "~/assets/landing/doctor-with-couple.jpg";
-import {
-  ArrowLink,
-  CONTAINER,
-  em,
-  Photo,
-  SECTIONS,
-} from "~/components/landing/parts";
+import labTechnician from "~/assets/landing/lab-technician.jpg";
+import paramedicScansCard from "~/assets/landing/paramedic-scans-card.jpg";
+import womanWithTablet from "~/assets/landing/woman-with-tablet.jpg";
+import { ArrowLink, CONTAINER, em, SECTIONS } from "~/components/landing/parts";
+import { Photo } from "~/components/media/photo";
 import { Badge } from "~/components/ui/badge";
 import { ROUTES } from "~/lib/routes";
 
 const CARDS = [
   { name: "book", href: ROUTES.doctors, photo: doctorWithCouple },
-  // No photos of these three yet.
-  { name: "file", href: `#${SECTIONS.file}`, photo: undefined },
-  { name: "labs", href: `#${SECTIONS.ai}`, photo: undefined },
-  { name: "emergency", href: ROUTES.signUp, photo: undefined },
+  { name: "file", href: `#${SECTIONS.file}`, photo: womanWithTablet },
+  { name: "labs", href: `#${SECTIONS.ai}`, photo: labTechnician },
+  { name: "emergency", href: ROUTES.signUp, photo: paramedicScansCard },
 ] as const;
 
 export function CareCards() {

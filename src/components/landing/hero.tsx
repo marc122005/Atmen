@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 
 import doctorShowsAtmen from "~/assets/landing/doctor-shows-atmen.jpg";
 import familyAtPediatrician from "~/assets/landing/family-at-pediatrician.jpg";
-import { CONTAINER, em, Eyebrow, Photo } from "~/components/landing/parts";
+import { CONTAINER, em, Eyebrow } from "~/components/landing/parts";
+import { Photo } from "~/components/media/photo";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { ROUTES } from "~/lib/routes";

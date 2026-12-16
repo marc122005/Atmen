@@ -49,7 +49,7 @@
 6. **Admin, hidden (8)**: Private sign in (no public link, 2FA), Overview, Verifications, Users & roles, Clinics & plans, AI safety & audit log, Security, Settings.
 
 ## Open items before launch
-- Photos on landing/auth in the canvas are references taken from mavenclinic.com: replace with licensed photos (ideally Egyptian people/clinics). The landing page in the code has its own AI-generated photos in `src/assets/landing/`; three care cards (medical file, lab results, emergency card) still show the stand-in drawing.
+- Photos on landing/auth in the canvas are references taken from mavenclinic.com: replace with licensed photos (ideally Egyptian people/clinics). The code has its own AI-generated photos in `src/assets/landing/` and `src/assets/auth/`.
 - Stats (`[00]%`) and testimonials are placeholders.
 - Arabic (RTL) versions of the screens are not designed yet: mirror the layout with logical properties.
 - No dedicated phone artboards yet: pages must be fluid/responsive.
