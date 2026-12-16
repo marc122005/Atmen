@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ArrowRight } from "lucide-react";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 
 /** The width of every section, and the space around it. */
@@ -22,23 +22,36 @@ export const FOCUS_RING =
 export const FOCUS_RING_INVERSE =
   "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-mint";
 
-/** Stands in for a photo until there are licensed ones. Decorative, so it has no text. */
+/**
+ * Fills its box, so the edges can be cut off. Decorative, so it has no text. Without a `src`, a drawing stands in
+ * until there is a photo.
+ */
 export function Photo({
+  src,
   sizes,
+  preload,
+  focus,
   className,
 }: {
+  src?: StaticImageData;
   sizes: string;
+  /** For what shows before scrolling. */
+  preload?: boolean;
+  /** An object-position class, for when the middle of the photo would cut someone off. */
+  focus?: string;
   className?: string;
 }) {
   return (
     <div className={cn("relative overflow-hidden bg-sage", className)}>
       <Image
-        src="/placeholders/photo.svg"
+        src={src ?? "/placeholders/photo.svg"}
         alt=""
         fill
         sizes={sizes}
-        className="object-cover"
-        unoptimized
+        preload={preload}
+        placeholder={src ? "blur" : "empty"}
+        className={cn("object-cover", focus)}
+        unoptimized={!src}
       />
     </div>
   );

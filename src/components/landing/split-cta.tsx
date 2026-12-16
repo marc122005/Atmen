@@ -2,6 +2,7 @@ import { cn } from "cn";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import threeGenerations from "~/assets/landing/three-generations.jpg";
 import { CONTAINER, emOnDark, Photo } from "~/components/landing/parts";
 import { Button } from "~/components/ui/button";
 import { ROUTES } from "~/lib/routes";
@@ -17,6 +18,7 @@ export function SplitCta() {
         )}
       >
         <Photo
+          src={threeGenerations}
           sizes="(min-width: 1024px) 37rem, 100vw"
           className="h-72 rounded-3xl lg:h-[32rem]"
         />

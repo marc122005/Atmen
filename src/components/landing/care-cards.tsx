@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { useTranslations } from "next-intl";
 
+import doctorWithCouple from "~/assets/landing/doctor-with-couple.jpg";
 import {
   ArrowLink,
   CONTAINER,
@@ -12,10 +13,11 @@ import { Badge } from "~/components/ui/badge";
 import { ROUTES } from "~/lib/routes";
 
 const CARDS = [
-  { name: "book", href: ROUTES.doctors },
-  { name: "file", href: `#${SECTIONS.file}` },
-  { name: "labs", href: `#${SECTIONS.ai}` },
-  { name: "emergency", href: ROUTES.signUp },
+  { name: "book", href: ROUTES.doctors, photo: doctorWithCouple },
+  // No photos of these three yet.
+  { name: "file", href: `#${SECTIONS.file}`, photo: undefined },
+  { name: "labs", href: `#${SECTIONS.ai}`, photo: undefined },
+  { name: "emergency", href: ROUTES.signUp, photo: undefined },
 ] as const;
 
 export function CareCards() {
@@ -29,12 +31,13 @@ export function CareCards() {
         <ArrowLink href={ROUTES.signUp}>{t("signUp")}</ArrowLink>
       </div>
       <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {CARDS.map(({ name, href }) => (
+        {CARDS.map(({ name, href, photo }) => (
           <li
             key={name}
             className="flex flex-col overflow-hidden rounded-3xl border bg-card"
           >
             <Photo
+              src={photo}
               sizes="(min-width: 1280px) 18rem, (min-width: 640px) 50vw, 100vw"
               className="h-52"
             />
